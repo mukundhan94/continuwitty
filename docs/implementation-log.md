@@ -6462,3 +6462,13 @@
 - Final validation: all 28 Docker acceptance scenarios passed; CodeScene MCP
   safeguard passed with no findings. Graphify extraction completed; HTML rendering
   remains above the graph node limit.
+
+## 2026-09-26 — Agent visibility planning
+
+- Audited native status and verification output plus MCP transport/token usage signals.
+- Added a staged plan for diagnostic details, config inventory, authenticated bridge
+  presence, real activity, menu summary, and repair actions. Token last-used and
+  client installation are explicitly insufficient proof of a live agent.
+- Planning-only change; runtime and schemas unchanged. Validation recorded below.
+- Validation: make check passed (including eight evals); CodeScene MCP safeguard
+  passed with no findings for the documentation change.

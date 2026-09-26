@@ -72,3 +72,5 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - [x] Read-only MCP verification from CLI and native agent setup; document private-source Homebrew access.
 
 - [x] Native scoped and global read/write token creation with expiry choices up to 365 days.
+
+- [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](docs/agent-status-menubar-plan.md), starting with detailed MCP test results.

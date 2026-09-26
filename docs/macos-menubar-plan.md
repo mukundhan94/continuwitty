@@ -63,3 +63,9 @@ Signing/notarization needs an Apple Developer signing identity and release
 credentials; source-built local bundles can be tested before those are available.
 
 UX findings and follow-up priorities: [2026-09-26 audit](ux-audit-2026-09-26.md).
+
+## Agent status and diagnostics refinement
+
+See [the detailed status plan](agent-status-menubar-plan.md). Implement rich test
+results, integration inventory, authenticated presence/activity, then the menu bar
+dashboard and repair actions in that order. These are planned, not yet complete.

@@ -2559,3 +2559,5 @@ The public Homebrew tap is published. Source is private; source installation and
 
 Native token setup offers selected-project or explicit global read/write access,
 with 7/30/90/180/365-day expiry options and private token files.
+
+- [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](docs/agent-status-menubar-plan.md), starting with detailed MCP test results.
