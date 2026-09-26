@@ -32,3 +32,7 @@ Default acceptance excludes `@sessions`. To exercise the optional workbench, set
 ### Follow-up shipped: sharing and project access
 
 Memory detail now explains its audience and offers confirmed share/private transitions under existing permissions. Projects include owner/admin membership management, named account selection for administrators, ID-based selection for project owners, and a copyable personal account ID. Existing accounts must be on the same server; this is not an invitation or remote hosting flow. Covered by frontend permission/error tests and a real-account Docker acceptance scenario.
+
+### Follow-up shipped: document reading
+
+Documents support a focused upload editor, paginated library, passage search, bookmarkable source readers, and copying full normalized text. Access remains owner/admin or active membership for project-shared documents; a cross-project membership correlation bug in listing is fixed. Handoff composition and document lifecycle actions remain next.

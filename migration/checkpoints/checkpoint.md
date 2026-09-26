@@ -1329,3 +1329,13 @@
 - Validation: 167 frontend tests and production build, backend checks plus 8 evals, BDD generation/typecheck, and all 28 Docker acceptance scenarios passed. The new real-account scenario verifies private denial, project-sharing read access, unsharing denial, and membership removal. CodeScene MCP safeguard passed with no findings. Sharing and project access were visually inspected on desktop; the 390px project access layout has no horizontal overflow.
 - Graphify extracted 2,754 files; HTML rendering hit the existing 12,439-node visualization limit.
 - Next: document management, shareable handoff bundles, and meaningful live agent activity.
+
+## Document reading and retrieval (2026-09-26)
+
+- Documents now provide paginated 48-item browsing, server-side passage search (up to 50 results), clickable source documents, full stored-text reading/copy, and bookmarkable `?document=ID` URLs.
+- Replaced the always-open upload form with a focused private-by-default editor. Failed uploads retain text/file drafts; cancellation, in-app navigation, and browser close warn about unsaved changes. File guidance reflects UTF-8 text-based formats supported by the server.
+- Added `GET /api/v1/ingestion/documents/{document_id}` through API/service/repository layers. It returns document metadata and complete normalized `content_text`, not reconstructed snippets or original file bytes. Missing and inaccessible records both return 404. The reader renders source content as plain text, not executable HTML.
+- Fixed a pre-existing document-list access query: the membership subquery now explicitly correlates `pm.project_id` with `d.project_id`. Unqualified column resolution could previously match membership in an unrelated project. The new reader uses the same correctly correlated owner/admin/active-member policy. No schema or write-permission changes.
+- Validation: 173 frontend tests and production build, backend checks and 8 evals, BDD generation/typecheck passed. CodeScene MCP safeguard passed after simplifying the form. All 30 Docker acceptance scenarios passed, including real-account project-boundary and revocation regression coverage. The document reader was visually checked on desktop and at 390px with no horizontal overflow.
+- Graphify extracted 2,765 files; its HTML visualization hit the existing 12,472-node graph size limit.
+- Next: handoff composition and document lifecycle controls; document archiving/deletion is not exposed in this phase.

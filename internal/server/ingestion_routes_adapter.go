@@ -162,3 +162,7 @@ func resolveOptionalInt(value *int, fallback int) int {
 	}
 	return *value
 }
+
+func (adapter ingestionRouteServiceAdapter) ReadDocument(ctx context.Context, request ingestion.ReadDocumentRequest) (*models.DocumentDetail, error) {
+	return adapter.service.ReadDocument(ctx, request)
+}

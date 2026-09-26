@@ -12,12 +12,12 @@ export function LibrarySidebar({ user, path, project, projects, loading, dirty, 
   return <Sidebar onClickCapture={event => {
     if (!dirty) return
     const target = event.target as HTMLElement
-    if (target.closest('a') && !window.confirm('Discard this unsaved memory?')) event.preventDefault()
+    if (target.closest('a') && !window.confirm('Discard unsaved changes?')) event.preventDefault()
   }}>
     <div><h1>Continuwitty</h1><Message>Your shared context</Message></div>
     <ProjectPicker project={project} projects={projects} loading={loading} onSelect={onSelect} />
     <Navigation path={path} isAdmin={user.role === 'admin'} />
-    <footer><Message>{user.username}</Message><Secondary onClick={toggleMode}>{mode === 'dark' ? 'Light appearance' : 'Dark appearance'}</Secondary><Secondary onClick={() => { if (!dirty || window.confirm('Discard this unsaved memory and sign out?')) void onLogout() }}>Sign out</Secondary></footer>
+    <footer><Message>{user.username}</Message><Secondary onClick={toggleMode}>{mode === 'dark' ? 'Light appearance' : 'Dark appearance'}</Secondary><Secondary onClick={() => { if (!dirty || window.confirm('Discard unsaved changes and sign out?')) void onLogout() }}>Sign out</Secondary></footer>
   </Sidebar>
 }
 function ProjectPicker({ project, projects, loading, onSelect }: Pick<SidebarProps, 'project' | 'projects' | 'loading' | 'onSelect'>) {

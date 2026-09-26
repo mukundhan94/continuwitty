@@ -25,8 +25,8 @@ interface IngestResponse {
   document: DocumentRecord
 }
 
-export async function listProjectDocuments(projectId: string): Promise<DocumentRecord[]> {
-  const query = new URLSearchParams({ project_id: projectId, limit: '200', offset: '0' })
+export async function listProjectDocuments(projectId: string, offset = 0, limit = 200): Promise<DocumentRecord[]> {
+  const query = new URLSearchParams({ project_id: projectId, limit: String(limit), offset: String(offset) })
   return apiJson<DocumentRecord[]>(`/api/v1/ingestion/documents?${query.toString()}`)
 }
 
@@ -64,4 +64,18 @@ export async function ingestFileDocument(payload: IngestFilePayload): Promise<Do
 
   const parsed = (await response.json()) as IngestResponse
   return parsed.document
+}
+
+export interface DocumentDetail { document: DocumentRecord; content_text: string }
+export interface DocumentPassage {
+  chunk_id: string; document_id: string; title: string; snippet: string; chunk_index: number
+  source_name?: string | null; project_id: string; visibility_scope: VisibilityScope
+}
+export function readDocument(id: string) {
+  return apiJson<DocumentDetail>(`/api/v1/ingestion/documents/${encodeURIComponent(id)}`)
+}
+export function searchDocumentPassages(project: string, query: string) {
+  return apiJson<DocumentPassage[]>('/api/v1/ingestion/query', {
+    method: 'POST', body: JSON.stringify({ project_id: project, query, top_k: 50 }),
+  })
 }

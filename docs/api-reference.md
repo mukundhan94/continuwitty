@@ -108,7 +108,8 @@ Sign in via `POST /api/v1/session/login` (JSON) or `/login` (UI form) to obtain 
 |--------|------|-------------|
 | `POST` | `/api/v1/ingestion/text` | Ingest text |
 | `POST` | `/api/v1/ingestion/file` | Upload file |
-| `GET` | `/api/v1/ingestion/documents` | List documents |
+| `GET` | `/api/v1/ingestion/documents` | List visible documents (limit/offset pagination) |
+| `GET` | `/api/v1/ingestion/documents/{document_id}` | Read metadata and normalized indexed text; 404 for missing or inaccessible documents |
 | `POST` | `/api/v1/ingestion/query` | Query documents |
 | `POST` | `/api/v1/ingestion/query/blended` | Blended query (engrams + documents) |
 
@@ -396,3 +397,7 @@ Planned upgrade: swap to a local embedding model (e.g. sentence-transformers) or
 - DB credentials from environment variables
 - Keep sensitive source text in local database only
 - Add encryption, secrets manager, and RBAC before production
+
+### Reading document content
+
+`GET /api/v1/ingestion/documents/{document_id}` requires an authenticated actor and returns `{ "document": <DocumentRecord>, "content_text": "..." }`. The document owner, active administrators, or active members of the same project for project-visible documents may read it. Missing/inaccessible IDs return 404; malformed UUIDs return 400. The text is the normalized content stored during ingestion, not original uploaded bytes. Listing uses the same project-correlated visibility policy.

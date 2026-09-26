@@ -55,7 +55,7 @@ function LibraryWorkspace({ user, onLogout, authError }: { user: UserProfile; on
   const [dirty, setDirty] = useState(false)
   const { projects, project, loading, error, load, setProject } = useLibraryProjects()
   function select(id: string) {
-    if (dirty && !window.confirm('Discard this unsaved memory?')) return
+    if (dirty && !window.confirm('Discard unsaved changes?')) return
     setDirty(false); setProject(id); navigate('/app/engrams')
   }
   const path = location.pathname

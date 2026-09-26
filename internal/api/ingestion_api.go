@@ -135,6 +135,7 @@ type IngestionBlendedQueryRouteRequest struct {
 
 // IngestionService captures ingestion route behavior used by REST handlers.
 type IngestionService interface {
+	ReadDocument(context.Context, ingestion.ReadDocumentRequest) (*models.DocumentDetail, error)
 	IngestText(ctx context.Context, request IngestionTextRouteRequest) (ingestion.DocumentIngestResponse, error)
 	IngestFile(ctx context.Context, request IngestionFileRouteRequest) (ingestion.DocumentIngestResponse, error)
 	ListDocuments(ctx context.Context, request IngestionListDocumentsRouteRequest) ([]models.DocumentRecord, error)
@@ -676,6 +677,7 @@ func MountIngestionRoutes(router chi.Router, service IngestionService, options I
 	router.Post("/api/v1/ingestion/text", ingestTextHandler(service))
 	router.Post("/api/v1/ingestion/file", ingestFileHandler(service, options))
 	router.Get("/api/v1/ingestion/documents", listDocumentsHandler(service))
+	router.Get("/api/v1/ingestion/documents/{document_id}", readDocumentHandler(service))
 	router.Post(
 		"/api/v1/ingestion/query",
 		ingestionQueryRouteHandler(

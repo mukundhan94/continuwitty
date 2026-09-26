@@ -62,3 +62,9 @@ type DocumentChunkQueryResult struct {
 	VisibilityScope VisibilityScope `json:"visibility_scope"`
 	Distance        float64         `json:"distance"`
 }
+
+// DocumentDetail exposes the normalized text used for indexing, not original file bytes.
+type DocumentDetail struct {
+	Document    DocumentRecord `json:"document"`
+	ContentText string         `json:"content_text"`
+}
