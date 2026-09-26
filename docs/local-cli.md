@@ -297,3 +297,25 @@ brew install --HEAD mukundhan94/continuwitty/continuwitty
 Uninstalling the formula retains your database and settings in Application Support.
 The public tap is `mukundhan94/homebrew-continuwitty`; it has a normal origin remote.
 Upgrade with `brew upgrade --fetch-HEAD continuwitty`.
+
+## Guided menu bar setup
+
+Open **Connect agents…**, choose an installed client, then **Create scoped token…**.
+Select its project, read or read/write access, and an expiry (7, 30, or 90 days).
+The default is read-only access for 30 days. A new private token file is saved under
+`~/Library/Application Support/continuwitty/tokens/`; its secret is never displayed
+or copied into client settings. Named project IDs are supported.
+
+Preview and apply registration separately. If registration fails, the token remains
+available for retry. Revoke unused tokens in the web token manager or with
+`continuwitty token revoke --id TOKEN_ID`. Bulk setup and automatic rollback are
+not yet implemented. “Configured” still requires restart/trust approval in the client;
+it does not claim a verified MCP connection.
+
+The memory browser has Search, Recent, and Pinned tabs. Select a row to retrieve
+its full context with current permissions; **Copy context** becomes available only
+after retrieval succeeds. Closing an unsaved capture asks whether to keep editing.
+
+The web sign-in has no prefilled password. Use `continuwitty credentials` to obtain
+your managed login. The empty workspace explains how to begin; advanced memory
+recall controls are under **Memory recall settings** once a session is selected.

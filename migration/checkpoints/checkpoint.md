@@ -1163,3 +1163,31 @@
   `brew test` passed. User database/settings retained outside the package.
 - Updated install/migration instructions. `make check` passed; CodeScene MCP
   pre-commit safeguard passed with no findings. Versioned bottles remain planned.
+
+### 2026-09-26: UX audit and guided agent tokens
+
+- Audited installation, first sign-in, empty workspace, capture, memory browsing,
+  and agent setup; recorded findings and ordered follow-ups in the UX audit document.
+- Replaced demo login defaults with required empty fields and local credential
+  guidance; added an actionable empty chat state and optional recall settings.
+- Fixed session-creator clipping: natural-height fields, a single sidebar scroll,
+  and page scrolling at narrow widths. Verified the complete form visually.
+- Native search now has a table and Search/Recent/Pinned tabs, fresh full-context
+  retrieval before copy, stale-response protection, and actionable empty/error states.
+- Added native per-client token creation with selected project, read/write access,
+  and 7/30/90-day expiry; defaults to read/30 days. Named project IDs are supported.
+  Secrets remain in private files; setup previews and apply are separate.
+- Added unsaved-capture confirmation, busy input locking, accessible labels, form
+  layout fixes, and an accurately named data-folder menu item. Configuration details
+  are optional in the three-step agent setup flow.
+- Validation: make check (8 evals), make web-check (148 tests), seven native checks,
+  app build/signature verification, scoped-token native DB/MCP smoke, BDD generation,
+  and acceptance type-check passed. CodeScene outcome and final acceptance below.
+- Native UI verified with synthetic populated memories and an unsaved draft; web
+  sign-in/first-run/responsive flow verified against a disposable database. Real
+  client configs were not modified. Schema/API contracts are unchanged.
+- Graphify extraction refreshed; HTML rendering remains above its node limit.
+- Remaining: bulk setup, connection verification, repair/disconnect/rollback,
+  handoffs, signing/login validation, and the full accessibility/device matrix.
+- Final CodeScene MCP safeguard passed with no findings.
+- Final responsive-layout Docker acceptance: all 28 scenarios passed.

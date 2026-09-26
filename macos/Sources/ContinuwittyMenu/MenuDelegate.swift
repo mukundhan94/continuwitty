@@ -23,6 +23,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName: "brain", accessibilityDescription: "Continuwitty")
         let menu = NSMenu()
+        menu.autoenablesItems = false; status.isEnabled = false
         menu.addItem(status); menu.addItem(.separator())
         add("Search memories…  ⌃⌥⌘K", #selector(openSearch), to: menu)
         add("Recent memories…", #selector(openRecent), to: menu)
@@ -44,10 +45,21 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         shortcuts.onSearch = { [weak self] in self?.openSearch() }
         shortcuts.onCapture = { [weak self] in self?.newMemory() }
         configureShortcuts()
-        add("Open logs", #selector(openLogs), to: menu)
+        add("Open data folder", #selector(openLogs), to: menu)
         add("Quit menu bar", #selector(quit), to: menu)
         statusItem.menu = menu
         refreshLogin(); refreshHealth()
+        let args = CommandLine.arguments
+        if let index = args.firstIndex(of: "--view"), args.indices.contains(index + 1) {
+            switch args[index + 1] {
+            case "agents": openAgents()
+            case "capture": newMemory()
+            case "recent": openRecent()
+            case "pinned": openPinned()
+            case "search": openSearch()
+            default: break
+            }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshHealth() }
         }

@@ -12,7 +12,8 @@ partial milestones explicit. CLI, native app, and web UI use one API/database.
 - [ ] Manually verify login registration on a signed/distributed app.
 - [x] Source app bundle build, CLI launcher, Homebrew packaging, help, and macOS CI.
 - [x] Go API-boundary tests, native model/process checks, native build, real DB smoke.
-- [ ] Manual UI verification: computer-use service times out; app process launch verified.
+- [x] Native UI inspection: setup, token defaults, memory tabs, and unsaved-draft protection.
+- [ ] Full VoiceOver, small-screen, and signed login-item validation.
 - [x] Global search/capture shortcuts with conflict reporting and disable toggle.
 - [x] Local pinned references with fresh API retrieval, unpin, and unavailable states.
 - [ ] Manually verify global shortcut delivery in another foreground app.
@@ -20,7 +21,8 @@ partial milestones explicit. CLI, native app, and web UI use one API/database.
 ## 2. Connect agents
 - [x] Detect Codex, Claude Code, Claude Desktop, Copilot CLI, and VS Code.
 - [x] Menu bar client selector, token-file chooser, setup preview, and apply action.
-- [ ] Connect selected clients with individual scoped tokens.
+- [x] Create individual project-scoped, expiring tokens from the native setup window.
+- [ ] Bulk connection with per-client plans, outcomes, and rollback.
 - [ ] Preview, preserve existing settings, repair, disconnect, and rollback.
 - [x] Claude Desktop config adapter with conflict checks, private backup, and atomic write.
 - [ ] Optional MCPB distribution.
@@ -59,3 +61,5 @@ for short workflows; detailed editing/admin stays in the web workspace.
 
 Signing/notarization needs an Apple Developer signing identity and release
 credentials; source-built local bundles can be tested before those are available.
+
+UX findings and follow-up priorities: [2026-09-26 audit](ux-audit-2026-09-26.md).

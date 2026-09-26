@@ -6,6 +6,7 @@ func makePanel(title: String, width: CGFloat = 560, height: CGFloat = 480) -> NS
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
                           styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
     window.title = title; window.center(); window.isReleasedWhenClosed = false
+    window.minSize = NSSize(width: width, height: height)
     return window
 }
 
@@ -19,9 +20,29 @@ func layout(_ views: [NSView], in window: NSWindow) {
         stack.leadingAnchor.constraint(equalTo: window.contentView!.leadingAnchor, constant: 20),
         stack.trailingAnchor.constraint(equalTo: window.contentView!.trailingAnchor, constant: -20),
         stack.topAnchor.constraint(equalTo: window.contentView!.topAnchor, constant: 20),
-        stack.bottomAnchor.constraint(equalTo: window.contentView!.bottomAnchor, constant: -20)
+        stack.bottomAnchor.constraint(lessThanOrEqualTo: window.contentView!.bottomAnchor, constant: -20)
     ])
     for view in views { view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+}
+
+@MainActor
+func labeled(_ title: String, _ view: NSView) -> NSStackView {
+    view.setAccessibilityLabel(title)
+    let label = NSTextField(labelWithString: title)
+    label.font = .systemFont(ofSize: 12, weight: .semibold)
+    label.textColor = .secondaryLabelColor
+    let stack = NSStackView(views: [label, view])
+    stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 5
+    stack.setContentHuggingPriority(.required, for: .vertical)
+    view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+    return stack
+}
+
+@MainActor
+func actionRow(_ views: [NSView]) -> NSStackView {
+    let stack = NSStackView(views: views)
+    stack.orientation = .horizontal; stack.spacing = 8; stack.distribution = .fillEqually
+    return stack
 }
 
 @MainActor
@@ -35,7 +56,7 @@ func textArea(_ text: NSTextView) -> NSScrollView {
 }
 
 @MainActor
-final class CaptureWindow: NSWindowController {
+final class CaptureWindow: NSWindowController, NSWindowDelegate {
     let binary: String
     let titleField = NSTextField(string: "")
     let bodyField = NSTextView()
@@ -43,15 +64,18 @@ final class CaptureWindow: NSWindowController {
     let status = NSTextField(wrappingLabelWithString: "Private memory · visible only to your account")
     let save = NSButton(title: "Save engram", target: nil, action: nil)
     var projectRecords: [Project] = []
+    private var saving = false
+    private var saved = false
 
     init(binary: String, body: String) {
         self.binary = binary
         super.init(window: makePanel(title: "Save an engram"))
-        titleField.placeholderString = "Title"
+        window?.delegate = self
+        titleField.placeholderString = "e.g. Why we chose Postgres"
         bodyField.string = body
         projects.addItem(withTitle: "Default project")
         save.target = self; save.action = #selector(submit)
-        layout([titleField, projects, textArea(bodyField), status, save], in: window!)
+        layout([labeled("Title", titleField), labeled("Project", projects), labeled("Context to remember", textArea(bodyField)), status, save], in: window!)
         loadProjects()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
@@ -61,12 +85,23 @@ final class CaptureWindow: NSWindowController {
         Task {
             do {
                 let data = try await CommandRunner.run(binary, arguments: ["memory", "projects"])
-                projectRecords = try JSONDecoder().decode([Project].self, from: data)
+                projectRecords = try JSONDecoder().decode([Project]?.self, from: data) ?? []
                 projects.addItems(withTitles: projectRecords.map(\.name))
                 let previous = UserDefaults.standard.string(forKey: "captureProject")
                 if let index = projectRecords.firstIndex(where: { $0.project_id == previous }) { projects.selectItem(at: index + 1) }
             } catch { status.stringValue = "Could not load projects: \(error.localizedDescription)" }
         }
+    }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if saving { return false }
+        if saved { return true }
+        let hasDraft = !titleField.stringValue.isEmpty || !bodyField.string.isEmpty
+        if !hasDraft { return true }
+        let alert = NSAlert()
+        alert.messageText = "Discard this unsaved memory?"
+        alert.informativeText = "Keep editing to save your context before closing."
+        alert.addButton(withTitle: "Keep editing"); alert.addButton(withTitle: "Discard")
+        return alert.runModal() == .alertSecondButtonReturn
     }
     @objc private func submit() {
         guard save.isEnabled else { return }
@@ -74,114 +109,15 @@ final class CaptureWindow: NSWindowController {
         let project = projectRecords.indices.contains(index) ? projectRecords[index].project_id : ""
         let capture = Capture(title: titleField.stringValue, body: bodyField.string, project: project)
         guard capture.isValid else { status.stringValue = "Enter a title and some content."; return }
-        save.isEnabled = false; status.stringValue = "Saving…"
+        saving = true; save.isEnabled = false; titleField.isEnabled = false; bodyField.isEditable = false; projects.isEnabled = false
+        status.stringValue = "Saving…"
         Task {
-            defer { save.isEnabled = true }
+            defer { saving = false; save.isEnabled = true; titleField.isEnabled = true; bodyField.isEditable = true; projects.isEnabled = true }
             do {
                 _ = try await CommandRunner.run(binary, arguments: ["memory", "create"], input: JSONEncoder().encode(capture))
                 UserDefaults.standard.set(project, forKey: "captureProject")
-                close()
+                saved = true; close()
             } catch { status.stringValue = "Not saved: \(error.localizedDescription)" }
         }
-    }
-}
-
-@MainActor
-final class SearchWindow: NSWindowController, NSWindowDelegate {
-    let binary: String
-    let query = NSSearchField()
-    let results = NSPopUpButton()
-    let preview = NSTextView()
-    let status = NSTextField(wrappingLabelWithString: "Search shared context or browse recent memories.")
-    let searchButton = NSButton(title: "Search", target: nil, action: nil)
-    let pinButton = NSButton(title: "Pin memory", target: nil, action: nil)
-    let pins = PinnedMemories()
-    let copyButton = NSButton(title: "Copy preview", target: nil, action: nil)
-    var memories: [Memory] = []
-    var busy = false
-    private var pinTask: Task<Void, Never>?
-
-    init(binary: String, mode: MemoryViewMode) {
-        self.binary = binary
-        super.init(window: makePanel(title: "Find an engram"))
-        window?.delegate = self
-        query.placeholderString = "What do you want to recall?"
-        query.target = self; query.action = #selector(search)
-        searchButton.target = self; searchButton.action = #selector(search)
-        results.target = self; results.action = #selector(selectMemory)
-        copyButton.target = self; copyButton.action = #selector(copyMemory); copyButton.isEnabled = false
-        pinButton.target = self; pinButton.action = #selector(togglePin); pinButton.isEnabled = false
-        preview.isEditable = false
-        layout([query, searchButton, results, textArea(preview), status, pinButton, copyButton], in: window!)
-        switch mode {
-        case .recent: load(action: "recent", payload: [:])
-        case .pinned: loadPinned()
-        case .search: break
-        }
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
-    func show() { showWindow(nil); NSApp.activate(ignoringOtherApps: true) }
-    @objc private func search() {
-        let text = query.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        load(action: text.isEmpty ? "recent" : "search", payload: ["query": text])
-    }
-    private func load(action: String, payload: [String: String]) {
-        guard !busy else { return }
-        busy = true; searchButton.isEnabled = false; status.stringValue = "Loading…"
-        Task {
-            defer { busy = false; searchButton.isEnabled = true }
-            do {
-                let data = try await CommandRunner.run(binary, arguments: ["memory", action], input: JSONEncoder().encode(payload))
-                memories = try JSONDecoder().decode([Memory]?.self, from: data) ?? []
-                results.removeAllItems(); results.addItems(withTitles: memories.map(\.title))
-                status.stringValue = memories.isEmpty ? "No memories found." : "\(memories.count) memories"
-                selectMemory()
-            } catch { status.stringValue = error.localizedDescription }
-        }
-    }
-    @objc private func selectMemory() {
-        let index = results.indexOfSelectedItem
-        pinButton.isEnabled = memories.indices.contains(index)
-        preview.string = pinButton.isEnabled ? memories[index].preview : ""
-        copyButton.isEnabled = !preview.string.isEmpty
-        pinButton.title = pinButton.isEnabled && pins.contains(memories[index].engram_id) ? "Unpin memory" : "Pin memory"
-    }
-    @objc private func togglePin() {
-        guard memories.indices.contains(results.indexOfSelectedItem) else { return }
-        do {
-            try pins.toggle(memories[results.indexOfSelectedItem].engram_id)
-            selectMemory()
-        } catch { status.stringValue = error.localizedDescription }
-    }
-    private func loadPinned() {
-        busy = true; searchButton.isEnabled = false; status.stringValue = "Loading pinned context…"
-        pinTask = Task {
-            defer { busy = false; searchButton.isEnabled = true }
-            var loaded: [Memory] = []
-            var unavailable = 0
-            for id in pins.ids {
-                if Task.isCancelled { return }
-                do {
-                    let data = try await CommandRunner.run(binary, arguments: ["memory", "get"], input: JSONEncoder().encode(["engram_id": id]))
-                    loaded.append(try JSONDecoder().decode(Memory.self, from: data))
-                } catch {
-                    unavailable += 1
-                    loaded.append(Memory(id: id, title: "Unavailable · \(id.prefix(8))"))
-                }
-            }
-            memories = loaded
-            results.removeAllItems(); results.addItems(withTitles: memories.map(\.title))
-            status.stringValue = "\(loaded.count) pinned · \(unavailable) unavailable. Unpin unavailable references if no longer needed."
-            selectMemory()
-        }
-    }
-    func windowWillClose(_ notification: Notification) { pinTask?.cancel() }
-    override func close() { pinTask?.cancel(); super.close() }
-    @objc private func copyMemory() {
-        guard memories.indices.contains(results.indexOfSelectedItem) else { return }
-        let memory = memories[results.indexOfSelectedItem]
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString("# \(memory.title)\n\n\(memory.preview)", forType: .string)
-        status.stringValue = "Copied to clipboard."
     }
 }

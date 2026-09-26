@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import styled from 'styled-components'
+import { EmptyChatState } from './EmptyChatState'
 
 import type {
   ChatDebugTrace,
@@ -543,6 +544,8 @@ function ComposerSection({
 }: ComposerSectionProps) {
   return (
     <ComposerForm onSubmit={(event) => void onSubmit(event)}>
+      <details>
+        <summary>Memory recall settings</summary>
       <RecallControlsSection
         hasSession={hasSession}
         sending={sending}
@@ -553,8 +556,10 @@ function ComposerSection({
         onLinkRecallDepthChange={onLinkRecallDepthChange}
         onLinkRecallMaxNeighborsChange={onLinkRecallMaxNeighborsChange}
       />
+      </details>
 
       <textarea
+        aria-label="Message"
         value={composerText}
         onChange={(event) => onComposerChange(event.target.value)}
         onKeyDown={onComposerKeyDown}
@@ -673,6 +678,8 @@ export function ChatPanel({
     event.preventDefault()
     void onSend()
   }
+
+  if (!hasSession) return <EmptyChatState />
 
   return (
     <GlassPane data-testid="chat-panel">

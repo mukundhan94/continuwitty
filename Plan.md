@@ -2550,7 +2550,8 @@ Build a local-first memory system where agents and humans can:
 See [ordered implementation checklist](docs/macos-menubar-plan.md). The first
 source-built native companion adds service controls, private capture/search, global
 shortcuts, ID-only favorites, and agent discovery/setup including Claude Desktop.
-Manual UI/hotkey/login validation, per-client token creation UI, bulk setup,
+Scoped token creation and initial native/web UX improvements are implemented.
+Full accessibility/hotkey/login validation, bulk setup,
 repair/remove, live connection verification, and handoffs remain tracked follow-ups.
 
 The public Homebrew tap is published and source installation has been verified.

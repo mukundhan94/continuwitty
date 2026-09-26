@@ -12,6 +12,18 @@ import uuid
 
 binary = str(Path(os.environ.get('CONTINUWITTY_SMOKE_BINARY', 'bin/continuwitty')).resolve())
 base = 'http://127.0.0.1:58439'
+
+def verify_scoped_token(work, project_id):
+    scoped_path = str(Path(work) / 'codex-read.token')
+    scoped = json.loads(subprocess.check_output([
+        binary, 'token', 'create', '--name', 'Continuwitty · codex',
+        '--scope', 'read', '--project', project_id, '--expires-in', '30',
+        '--output', scoped_path, '--url', base, '--data-dir', work], text=True))
+    assert scoped['scope'] == 'read' and scoped['allowed_project_ids'] == [project_id], scoped
+    assert Path(scoped_path).stat().st_mode & 0o077 == 0
+    assert Path(scoped_path).read_text().strip() not in json.dumps(scoped)
+    subprocess.check_output([binary, 'token', 'revoke', '--id', scoped['token_id'], '--url', base, '--data-dir', work])
+
 with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
     with open(Path(work) / 'server.log', 'w+') as log:
         server = subprocess.Popen([binary, 'serve', '--port', '58439', '--data-dir', work], cwd=work, stderr=log, stdout=log)
@@ -72,6 +84,7 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             project = call('project_create', {'project_id':str(uuid.uuid4()), 'name':'CLI smoke project'})
             project_id = project['project']['project_id']
             if not os.environ.get('DATABASE_URL'):
+                verify_scoped_token(work, project_id)
                 def memory(action, payload=None):
                     return json.loads(subprocess.check_output(
                         [binary, 'memory', action, '--url', base, '--data-dir', work],

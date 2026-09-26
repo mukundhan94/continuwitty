@@ -75,13 +75,25 @@ const AnimatedBar = styled.div`
   }
 `
 
+function canSignIn(username: string, password: string, busy: boolean) {
+  return !busy && username.trim().length > 0 && password.length > 0
+}
+
+function LocalLoginHelp() {
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) return null
+  return <SupportText>
+    Installed with Homebrew? Run <code>continuwitty credentials</code> in Terminal
+    to find your local username and password. There is no default password.
+  </SupportText>
+}
+
 export function LoginView({ isSubmitting, error, onSubmit }: LoginViewProps) {
-  const [username, setUsername] = useState('admin')
-  const [password, setPassword] = useState('admin123')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    await onSubmit(username.trim(), password)
+    if (canSignIn(username, password, isSubmitting)) await onSubmit(username.trim(), password)
   }
 
   return (
@@ -90,10 +102,9 @@ export function LoginView({ isSubmitting, error, onSubmit }: LoginViewProps) {
         <HeroHeader>
           <MemoryStrandMark size="md" />
           <EyebrowText>ContinuWitty</EyebrowText>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Intelligence that flows</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Sign in to your workspace</h1>
           <SupportText>
-            Sign in to continue your memory workspace. Agents and teams can pick up exactly where
-            they left off.
+            Recall saved context, connect your agents, and continue where you left off.
           </SupportText>
           <AnimatedBar aria-hidden="true" />
         </HeroHeader>
@@ -103,6 +114,8 @@ export function LoginView({ isSubmitting, error, onSubmit }: LoginViewProps) {
           <input
             id="username"
             autoComplete="username"
+            required
+            disabled={isSubmitting}
             value={username}
             onChange={(event) => setUsername(event.target.value)}
           />
@@ -112,16 +125,19 @@ export function LoginView({ isSubmitting, error, onSubmit }: LoginViewProps) {
             id="password"
             type="password"
             autoComplete="current-password"
+            required
+            disabled={isSubmitting}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
 
-          <button type="submit" disabled={isSubmitting}>
+          <button type="submit" disabled={!canSignIn(username, password, isSubmitting)}>
             {isSubmitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
-        {error ? <ErrorText className="mt-1">{error}</ErrorText> : null}
+        {error ? <ErrorText role="alert" className="mt-1">{error}</ErrorText> : null}
+        <LocalLoginHelp />
       </LoginCard>
     </LoginShell>
   )

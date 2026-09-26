@@ -16,7 +16,22 @@ struct MenuCoreTests {
         try await checks.testRunnerPipesInputWithoutShellExpansion()
         try await checks.testRunnerDrainsBothPipesAndReportsFailure()
         try checks.testPinnedReferences()
-        print("PASS: 6 native model and process checks")
+        try checks.testScopedAgentTokenRequest()
+        print("PASS: 7 native model and process checks")
+    }
+    func testScopedAgentTokenRequest() throws {
+        let id = "engram-vault"
+        let output = "/tmp/token with spaces.token"
+        let args = try AgentTokenRequest(client: "codex", project: id).arguments(output: output)
+        checkEqual(args, ["token", "create", "--name", "Continuwitty · codex", "--scope", "read", "--project", id, "--expires-in", "30", "--output", output])
+        let write = try AgentTokenRequest(client: "claude-desktop", project: id, write: true, days: 7).arguments(output: output)
+        checkTrue(write.contains("write")); checkTrue(write.contains("7"))
+        for request in [AgentTokenRequest(client: "unknown", project: id), AgentTokenRequest(client: "codex", project: ""), AgentTokenRequest(client: "codex", project: id, days: 0)] {
+            do { _ = try request.arguments(output: output); fail("Accepted unsafe token request") }
+            catch { checkTrue(error is CommandFailure) }
+        }
+        do { _ = try AgentTokenRequest(client: "codex", project: id).arguments(output: "relative"); fail("Accepted relative path") }
+        catch { checkTrue(error is CommandFailure) }
     }
     func testPinnedReferences() throws {
         let suite = "continuwitty-tests-" + UUID().uuidString

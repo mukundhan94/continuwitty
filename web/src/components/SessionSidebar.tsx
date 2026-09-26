@@ -35,13 +35,16 @@ const CheckboxRow = styled.label`
   }
 `
 
-const SidebarBody = styled.div<{ $showCreator: boolean }>`
-  flex: 1;
+const SidebarPane = styled(GlassPane)`
+  overflow: auto;
+`
+
+const SidebarBody = styled.div`
+  flex: none;
   min-height: 0;
   display: grid;
   gap: 0.7rem;
-  grid-template-rows: ${({ $showCreator }) =>
-    $showCreator ? 'minmax(18rem, 1fr) minmax(20rem, 1.6fr)' : 'auto minmax(0, 1fr)'};
+  grid-template-rows: auto auto;
 `
 
 const SectionLabel = styled.p`
@@ -78,7 +81,7 @@ const CreatorForm = styled.form`
 
 const CreatorFields = styled.div`
   min-height: 0;
-  overflow: auto;
+  overflow: visible;
   padding-right: 0.2rem;
   display: grid;
   align-content: start;
@@ -87,8 +90,7 @@ const CreatorFields = styled.div`
 `
 
 const CreatorStickyFooter = styled.div`
-  position: sticky;
-  bottom: 0;
+  position: static;
   border-top: 1px dashed var(--color-line);
   padding-top: 0.55rem;
   background: var(--surface-glass);
@@ -634,7 +636,7 @@ export function SessionSidebar({
   }
 
   return (
-    <GlassPane as="aside" data-testid="session-sidebar">
+    <SidebarPane as="aside" data-testid="session-sidebar">
       <PaneHeader>
         <h2 className="font-display text-base font-semibold tracking-[0.02em] text-ink">Create Session</h2>
         <ToggleButton type="button" onClick={() => setShowCreator((current) => !current)}>
@@ -642,7 +644,7 @@ export function SessionSidebar({
         </ToggleButton>
       </PaneHeader>
 
-      <SidebarBody $showCreator={showCreator}>
+      <SidebarBody>
         <SessionCreatorPanel
           showCreator={showCreator}
           projectId={projectId}
@@ -674,6 +676,6 @@ export function SessionSidebar({
           onSelectSession={onSelectSession}
         />
       </SidebarBody>
-    </GlassPane>
+    </SidebarPane>
   )
 }
