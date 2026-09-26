@@ -3,6 +3,7 @@ package cli
 
 import (
 	"context"
+	"engram/internal/localstate"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,6 +18,8 @@ const usage = `Usage: continuwitty <command>
 
   serve     Start the API, MCP endpoint, and bundled web UI (localhost:8000)
   mcp       Serve MCP over stdio using an existing Continuwitty API
+  integrate Connect Claude Code, Codex, Copilot CLI, or VS Code
+  token     Create, list, or revoke MCP tokens
   credentials  Show the managed local web login
   version   Print the CLI version
 
@@ -31,13 +34,22 @@ mcp requires a running API. Logs go to stderr.
 `
 
 func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.Writer, getenv func(string) string, version string) error {
+	if len(args) > 1 && args[0] == "help" {
+		return Run(ctx, append(args[1:], "--help"), in, out, diagnostics, getenv, version)
+	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
 		_, err := io.WriteString(out, usage)
 		return err
 	}
-	if args[0] == "version" && len(args) == 1 {
+	if (args[0] == "version" || args[0] == "--version") && len(args) == 1 {
 		_, err := fmt.Fprintln(out, version)
 		return err
+	}
+	if args[0] == "integrate" {
+		return runIntegrate(ctx, args[1:], out, diagnostics, getenv)
+	}
+	if args[0] == "token" {
+		return runToken(ctx, args[1:], in, out, diagnostics, getenv)
 	}
 	if args[0] == "credentials" {
 		return runCredentials(args[1:], out, diagnostics)
@@ -54,6 +66,7 @@ func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.W
 	if base == "" {
 		base = "http://127.0.0.1:8000"
 	}
+	tokenFile := flags.String("token-file", "", "owner-only file containing an MCP token (overrides ENGRAM_MCP_TOKEN)")
 	address := flags.String("url", base, "API base URL")
 	timeout := flags.Duration("timeout", 2*time.Minute, "per-request timeout")
 	if err := flags.Parse(args[1:]); err != nil {
@@ -73,6 +86,13 @@ func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.W
 		return err
 	}
 	token := strings.TrimSpace(getenv("ENGRAM_MCP_TOKEN"))
+	if *tokenFile != "" {
+		raw, err := localstate.ReadSecret(*tokenFile)
+		if err != nil {
+			return err
+		}
+		token = strings.TrimSpace(string(raw))
+	}
 	if token == "" {
 		return errors.New("set ENGRAM_MCP_TOKEN to an MCP personal access token")
 	}

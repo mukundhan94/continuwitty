@@ -6269,3 +6269,16 @@
   credential persistence/permissions, and duplicate instance exclusion.
 - Full `make check` and real managed-server smoke passed. CodeScene pre-commit
   was retried; the configured token remains expired, so no health verdict is available.
+
+### 2026-09-26: tokens and client integrations
+
+- Added token create/list/revoke with scope, project/tool allowlists, expiry,
+  pagination, and optional exclusive owner-only token-file output.
+- Added MCP token-file loading; integration commands for Claude Code, Codex,
+  Copilot CLI, and VS Code delegate to each client's configuration command.
+  Previews contain file paths, never token material.
+- Added command help and tests for scopes, private files, refusal to overwrite,
+  error redaction, redirect rejection, client command formats, and nested help.
+- `make check` and managed-server smoke passed, including token revocation and
+  cross-client sharing. CodeScene was attempted again; expired authentication
+  still prevents a health verdict.

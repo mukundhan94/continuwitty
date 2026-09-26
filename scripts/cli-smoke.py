@@ -40,15 +40,27 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             csrf = api('/api/v1/session/csrf')['csrf_token']
             credentials = json.loads((Path(work) / 'credentials.json').read_text()) if not os.environ.get('DATABASE_URL') else {'username':'admin','password':'admin123'}
             api('/api/v1/session/login', {'username':credentials['username'],'password':credentials['password'],'csrf_token':csrf})
-            token = api('/api/v1/mcp/tokens', {'name':'cli-smoke','scope':'write','expires_in_days':1})['token']
+            token_path = str(Path(work) / 'agent.token')
+            token_args = [binary, 'token', 'create', '--name', 'cli-smoke', '--scope', 'write', '--expires-in', '1', '--output', token_path, '--url', base, '--data-dir', work]
+            token_env = dict(os.environ)
+            if os.environ.get('DATABASE_URL'):
+                token_args += ['--username', 'admin']
+                token_env['CONTINUWITTY_PASSWORD'] = 'admin123'
+            issued = json.loads(subprocess.check_output(token_args, env=token_env, text=True))
+            token = Path(token_path).read_text().strip()
+            assert token not in json.dumps(issued)
+            for target in ['claude', 'codex', 'copilot', 'vscode']:
+                plan = subprocess.check_output([binary, 'integrate', target, '--token-file', token_path, '--url', base, '--dry-run'], text=True)
+                assert token not in plan and '--token-file' in plan
             def call(name, args):
                 messages = [
                     {'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'smoke','version':'1'}}},
                     {'jsonrpc':'2.0','method':'notifications/initialized'},
                     {'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':name,'arguments':args}},
                 ]
-                env = dict(os.environ, ENGRAM_MCP_TOKEN=token)
-                p = subprocess.run([binary,'mcp','--url',base], cwd=work, env=env, input=''.join(json.dumps(m)+'\n' for m in messages), text=True, capture_output=True, timeout=30, check=True)
+                env = dict(os.environ)
+                env.pop('ENGRAM_MCP_TOKEN', None)
+                p = subprocess.run([binary,'mcp','--url',base,'--token-file',token_path], cwd=work, env=env, input=''.join(json.dumps(m)+'\n' for m in messages), text=True, capture_output=True, timeout=30, check=True)
                 replies = [json.loads(line) for line in p.stdout.splitlines()]
                 assert len(replies) == 2, replies
                 assert 'error' not in replies[-1], replies[-1]
@@ -59,7 +71,13 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             engram_id = created['engram']['engram_id']
             fetched = call('engram_get', {'engram_id':engram_id})
             assert fetched['engram']['title'] == 'Agent A handoff', fetched
-            print('PASS: bundled UI/assets, schema bootstrap outside checkout, login, token creation, and cross-process MCP write/read')
+            revoke_args = [binary, 'token', 'revoke', '--id', issued['token_id'], '--url', base, '--data-dir', work]
+            if os.environ.get('DATABASE_URL'):
+                revoke_args += ['--username', 'admin']
+            subprocess.check_output(revoke_args, env=token_env, text=True)
+            rejected = subprocess.run([binary, 'mcp', '--url', base, '--token-file', token_path], input='{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n', text=True, capture_output=True, check=True)
+            assert 'error' in json.loads(rejected.stdout)
+            print('PASS: bundled UI, native/external database, token CLI, integration previews, two-client context sharing, revocation, and shutdown')
         finally:
             server.terminate()
             server.wait(timeout=10)
