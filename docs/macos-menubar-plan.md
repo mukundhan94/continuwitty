@@ -69,3 +69,9 @@ UX findings and follow-up priorities: [2026-09-26 audit](ux-audit-2026-09-26.md)
 See [the detailed status plan](agent-status-menubar-plan.md). Implement rich test
 results, integration inventory, authenticated presence/activity, then the menu bar
 dashboard and repair actions in that order. These are planned, not yet complete.
+
+### Direct agent verification from the menu bar
+
+Hover **Connect agents**, then an agent, to see installation, user-level configuration, and the latest session-local MCP test result with its time. Choose **Verify MCP connection…** to open the detailed report immediately. Missing or unsupported registration produces a configuration failure with guidance. **Set up agents…** remains available in the parent menu. Inventory refreshes asynchronously when the menu opens; a failed refresh marks displayed information as potentially outdated.
+
+`continuwitty integrate verify --agent codex --json` reads the saved user-level registration and tests its endpoint/token through this CLI's bridge. Supports the same five clients as `integrate status`. Cannot combine `--agent` with `--url` or `--token-file`. No configured command is executed and no settings are changed. A passing diagnostic is not proof of an active agent session; live presence remains pending.

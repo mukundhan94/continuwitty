@@ -13,9 +13,9 @@ import (
 )
 
 type verificationOptions struct {
-	path, base string
-	timeout    time.Duration
-	jsonReport bool
+	path, base, agent string
+	timeout           time.Duration
+	jsonReport        bool
 }
 
 func parseVerification(args []string, diagnostics io.Writer, getenv func(string) string) (verificationOptions, error) {
@@ -23,11 +23,12 @@ func parseVerification(args []string, diagnostics io.Writer, getenv func(string)
 	flags := flag.NewFlagSet("integrate verify", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	flags.BoolVar(&options.jsonReport, "json", false, "emit a structured report on failures too; failures still exit nonzero")
-	flags.StringVar(&options.path, "token-file", "", "owner-only MCP token file (required)")
+	flags.StringVar(&options.agent, "agent", "", "verify saved user-level configuration for an agent")
+	flags.StringVar(&options.path, "token-file", "", "owner-only MCP token file (or use --agent)")
 	flags.StringVar(&options.base, "url", defaultURL(getenv), "API base URL")
 	flags.DurationVar(&options.timeout, "timeout", 10*time.Second, "total verification timeout")
 	flags.Usage = func() {
-		fmt.Fprintln(diagnostics, "Usage: continuwitty integrate verify --token-file PATH [flags]\nChecks MCP initialization and tool discovery through the stdio bridge. Does not verify client configuration or call tools.")
+		fmt.Fprintln(diagnostics, "Usage: continuwitty integrate verify (--token-file PATH | --agent CLIENT) [flags]\nChecks MCP initialization and tool discovery. --agent reads saved configuration; does not launch the client or call tools.")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -38,6 +39,17 @@ func parseVerification(args []string, diagnostics io.Writer, getenv func(string)
 	}
 	if options.timeout <= 0 {
 		return options, errors.New("timeout must be positive")
+	}
+	if options.agent != "" {
+		conflict := false
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name == "url" || f.Name == "token-file" {
+				conflict = true
+			}
+		})
+		if conflict {
+			return options, errors.New("--agent cannot be combined with --url or --token-file")
+		}
 	}
 	return options, nil
 }
@@ -65,6 +77,10 @@ func (c commandIO) runVerify(ctx context.Context, args []string) error {
 }
 
 func (c commandIO) verifyReport(ctx context.Context, options verificationOptions, report *verificationReport) error {
+	options, err := resolveVerificationAgent(options, c.getenv, report)
+	if err != nil {
+		return err
+	}
 	endpoint, err := endpointURL(options.base)
 	if err != nil {
 		return report.fail(1, verificationIssue{"invalid_endpoint", "Invalid endpoint. Use an absolute HTTPS URL, or HTTP on localhost, without credentials, query, or fragment."})

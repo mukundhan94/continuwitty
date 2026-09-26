@@ -166,6 +166,6 @@ func (r *verificationReport) protocol(ctx context.Context, endpoint, token strin
 		return r.fail(5, issue)
 	}
 	r.ProtocolVerified = true
-	r.Message = "MCP test passed. Advertised tools do not prove permission to run every tool. Agent configuration and live activity have not been verified."
+	r.Message = "MCP test passed. Advertised tools do not prove permission to run every tool. See configuration and activity steps for client status."
 	return nil
 }

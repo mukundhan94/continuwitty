@@ -6517,3 +6517,16 @@
   HTML remains above its size limit. Final acceptance recorded below.
 - Final acceptance: all 28 scenarios passed on rerun after starting the stopped
   OrbStack engine. The initial run was interrupted by engine EOF after 19 passes.
+
+## Agent hover menu (2026-09-26)
+
+- Implemented Connect agents → agent → setup, installation, latest MCP test, and live-activity status.
+- Verify MCP connection opens diagnostics directly using the saved agent endpoint/token; no setup window or token picker.
+- Added `integrate verify --agent CLIENT`; supported registrations are read without executing configured commands. Explicit URL/token overrides are rejected.
+- Configured and test-passed states remain distinct from live agent activity (not yet observed).
+- Validation: `make check` (including saved-credential handshake, missing configuration, override conflicts), 10 native checks, native release build passed. CodeScene MCP safeguard passed with no findings after simplifying verification and test helpers.
+
+- Focused CLI/config race tests passed. Native status window inspected; the UI automation surface could not expose the system status-menu subtree, so hover interaction was not visually verified.
+- Graphify extracted all 2,724 files; HTML generation remains limited by the existing graph size (12,360 nodes).
+
+- Acceptance generation/typecheck and all 28 isolated Docker scenarios passed; disposable Compose containers and volume removed.

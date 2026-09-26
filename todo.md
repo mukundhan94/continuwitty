@@ -78,3 +78,11 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - [x] Agent status increment 1: detailed MCP test reports and native retry/copy window. Inventory and live presence remain next.
 
 - [x] Read-only user-level agent setup inventory and menu status window. Persistent drift baseline, repair, and live presence remain planned.
+
+## Agent hover menu (2026-09-26)
+
+- Implemented Connect agents → agent → setup, installation, latest MCP test, and live-activity status.
+- Verify MCP connection opens diagnostics directly using the saved agent endpoint/token; no setup window or token picker.
+- Added `integrate verify --agent CLIENT`; supported registrations are read without executing configured commands. Explicit URL/token overrides are rejected.
+- Configured and test-passed states remain distinct from live agent activity (not yet observed).
+- Validation: `make check` (including saved-credential handshake, missing configuration, override conflicts), 10 native checks, native release build passed. CodeScene MCP safeguard passed with no findings.

@@ -4,7 +4,8 @@ import MenuCore
 @MainActor
 final class VerificationWindow: NSWindowController {
     private let binary: String
-    private let tokenPath: String
+    private let arguments: [String]
+    var onResult: ((Bool) -> Void)?
     private let result = NSTextView()
     private let retry = NSButton(title: "Run test again", target: nil, action: nil)
     private let copy = NSButton(title: "Copy diagnostic report", target: nil, action: nil)
@@ -12,8 +13,12 @@ final class VerificationWindow: NSWindowController {
     private var busy = false
     private var reportText: String?
 
-    init(binary: String, tokenPath: String) {
-        self.binary = binary; self.tokenPath = tokenPath
+    convenience init(binary: String, tokenPath: String) {
+        self.init(binary: binary, arguments: ["--token-file", tokenPath])
+    }
+
+    init(binary: String, arguments: [String]) {
+        self.binary = binary; self.arguments = arguments
         super.init(window: makePanel(title: "MCP connection test", height: 640))
         result.isEditable = false; result.setAccessibilityLabel("MCP diagnostic steps")
         let scroll = textArea(result)
@@ -33,11 +38,13 @@ final class VerificationWindow: NSWindowController {
         Task {
             defer { busy = false; retry.isEnabled = true; copy.isEnabled = reportText != nil }
             do {
-                let response = try await CommandRunner.capture(binary, arguments: ["integrate", "verify", "--json", "--token-file", tokenPath])
+                let response = try await CommandRunner.capture(binary, arguments: ["integrate", "verify", "--json"] + arguments)
                 let report = try JSONDecoder().decode(VerificationReport.self, from: response.output)
+                onResult?(report.protocol_verified)
                 reportText = report.displayText; result.string = report.displayText
                 status.stringValue = report.protocol_verified ? "MCP test passed · \(report.tool_count) advertised tools" : "MCP test failed · see the failed step below"
             } catch {
+                onResult?(false)
                 status.stringValue = "Could not read the diagnostic report. Check the CLI version and try again."
             }
         }

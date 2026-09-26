@@ -408,3 +408,9 @@ server names are not resolved in this increment. Unsupported configurations repo
 Not inspected; unreadable/oversized/symlink files report Config unreadable. Disabled
 entries and missing executables/token files have distinct states. No persistent
 registry, drift baseline, repair, or live presence tracking is introduced yet.
+
+### Direct agent verification from the menu bar
+
+Hover **Connect agents**, then an agent, to see installation, user-level configuration, and the latest session-local MCP test result with its time. Choose **Verify MCP connection…** to open the detailed report immediately. Missing or unsupported registration produces a configuration failure with guidance. **Set up agents…** remains available in the parent menu. Inventory refreshes asynchronously when the menu opens; a failed refresh marks displayed information as potentially outdated.
+
+`continuwitty integrate verify --agent codex --json` reads the saved user-level registration and tests its endpoint/token through this CLI's bridge. Supports the same five clients as `integrate status`. Cannot combine `--agent` with `--url` or `--token-file`. No configured command is executed and no settings are changed. A passing diagnostic is not proof of an active agent session; live presence remains pending.

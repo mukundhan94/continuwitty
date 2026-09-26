@@ -13,6 +13,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
     private var search: SearchWindow?
     private var agents: AgentsWindow?
     private var agentStatus: AgentStatusWindow?
+    private var agentMenu: AgentMenuController?
     private var serviceBusy = false
     private var serviceItems: [NSMenuItem] = []
     private let loginItem = NSMenuItem(title: "Launch menu bar at login", action: nil, keyEquivalent: "")
@@ -33,7 +34,11 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         add("New engram…  ⌃⌥⌘N", #selector(newMemory), to: menu)
         menu.addItem(.separator())
         add("Agent setup status…", #selector(openAgentStatus), to: menu)
-        add("Connect agents…", #selector(openAgents), to: menu)
+        let connect = add("Connect agents", #selector(openAgents), to: menu)
+        if let binary {
+            agentMenu = AgentMenuController(binary: binary) { [weak self] in self?.openAgents() }
+            connect.submenu = agentMenu?.menu
+        }
         add("Open Web UI", #selector(openWorkspace), to: menu)
         for action in ServiceAction.allCases {
             let item = add(action.rawValue.capitalized + " server", #selector(serviceAction(_:)), to: menu)
