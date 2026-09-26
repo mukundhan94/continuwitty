@@ -2,6 +2,24 @@
 
 Long LLM research runs produce valuable context that disappears between sessions. Engram Vault turns that context into durable, queryable "memory engrams" with full provenance so nothing is lost.
 
+## Local CLI
+
+Build/install a single executable that includes the web UI and database schema:
+
+```bash
+make cli-install
+continuwitty serve
+```
+
+Go 1.25+ and Node 20.19+ are required to build. Add Go's bin directory to `PATH`.
+Postgres with pgvector must be running (`make db-up` from this checkout), or set
+`DATABASE_URL`. Open http://127.0.0.1:8000/app/workspace. The installed binary
+needs neither Node nor this checkout to serve the UI. Agent clients can launch
+`continuwitty mcp` with an MCP token to use the same backend.
+
+See [CLI setup and agent sharing](docs/local-cli.md) for setup, configuration,
+current limits, and the standalone/Homebrew roadmap.
+
 ## Quick Start
 
 Preferred local run mode (single terminal, starts DB + API + Web)

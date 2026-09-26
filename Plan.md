@@ -12,6 +12,13 @@ This file is the canonical roadmap for the project.
 
 ---
 
+## Local CLI follow-up (2026-09-26)
+
+- Implemented: `continuwitty serve` bundles web UI + API + schema; `continuwitty mcp`
+  connects stdio clients to the shared backend. See [local CLI](docs/local-cli.md).
+- Pending: zero-setup database lifecycle/embedded storage, published Homebrew
+  distribution, client configuration installers, and task coordination primitives.
+
 ## Product Mission
 
 Build a local-first memory system where agents and humans can:

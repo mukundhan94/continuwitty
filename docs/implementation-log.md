@@ -7,6 +7,34 @@
 
 ## Implementation Log
 
+### 2026-09-26 (Local CLI: bundled server/UI and shared MCP bridge)
+
+- Added `continuwitty serve`, `mcp`, and `version`; source build/install targets
+  bundle the React production UI and canonical database schema into one executable.
+- Moved existing API wiring/adapters/tests from `cmd/api` into `internal/server`,
+  leaving a compatible thin API entrypoint. Both entrypoints handle SIGINT/SIGTERM
+  and drain HTTP requests before closing Postgres.
+- Added SPA/static routing without swallowing API/auth paths, localhost defaults,
+  and a user-local checkpoint/audit directory independent of the checkout.
+- Added authenticated stdio-to-HTTP MCP forwarding with request correlation,
+  bounded messages/timeouts, notification handling, and stderr diagnostics.
+- Fixed an existing lifecycle test's date dependence by supplying its reference
+  clock (February fixture had aged past retention when run in September).
+- Validation passed: `make check` (vet, format, all Go tests, 8/8 eval cases),
+  `make web-check` (147 frontend tests and production build), acceptance BDD
+  generation/typecheck, and real Postgres smoke test from a temporary working
+  directory including UI/login/token and two-process memory write/read.
+- Docker acceptance: all 28 scenarios passed in an isolated Compose project;
+  temporary containers/database volume removed afterward. Focused CLI/runtime
+  race-detector tests also passed.
+- `graphify update .` regenerated graph data/report but exited unsuccessfully
+  because the HTML visualization exceeds its node limit; retrying with `--no-viz`
+  did not bypass that limitation in the installed update command.
+- No commit or release published; CodeScene pre-commit safeguard is not applicable
+  until a commit is prepared. Postgres auto-start, embedded storage, Homebrew
+  distribution, and active task coordination remain pending.
+
+
 ### 2026-03-03 (Phase 78: optional CI benchmark workflow)
 
 1. Extended CI manual-dispatch controls:
@@ -6223,3 +6251,9 @@
    - `pre_commit_code_health_safeguard(git_repository_path=/Users/mukundhan/Projects/engram)`
    - result: `quality_gates=passed`
    - findings: none
+
+### 2026-09-26 (CLI baseline commit)
+
+- User requested incremental commits. CodeScene pre-commit check was attempted,
+  but its access token is invalid or expired; no health verdict is available.
+- Committing the tested baseline with that external validation limitation recorded.

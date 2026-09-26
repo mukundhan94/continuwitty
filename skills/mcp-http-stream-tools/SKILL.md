@@ -41,7 +41,7 @@ description: Use this skill when building or changing MCP tool handlers, JSON-RP
 - `internal/mcp/auth*.go`: bearer/session auth context and errors.
 - `internal/mcp/token_*policy*.go`: token scope/project policy enforcement.
 - `internal/mcptokens/service.go`: token parsing/validation helpers.
-- `cmd/api/mcp_*_adapter.go`: runtime dependency adapters.
+- `internal/server/mcp_*_adapter.go`: runtime dependency adapters.
 - `web/src/api/mcpClient.ts`: typed TypeScript MCP client.
 
 ## Tool Implementation Sequence

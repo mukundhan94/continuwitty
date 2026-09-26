@@ -120,6 +120,7 @@ func TestRunSessionLifecycleSkipsMessageCountThreshold(t *testing.T) {
 			Session:      session,
 			EmbeddingDim: 256,
 			Dependencies: dependencies,
+			Now:          time.Date(2026, 2, 25, 19, 0, 0, 0, time.UTC),
 		},
 	)
 	requireNoErrorSession(t, err)

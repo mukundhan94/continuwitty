@@ -43,7 +43,7 @@ description: Use this skill when implementing or modifying MCP personal access t
 - `internal/api/mcp_stream*.go`
 - `internal/oauth/*.go`
 - `internal/api/oauth_*.go`
-- `cmd/api/main.go` + `cmd/api/mcp_*_adapter.go`
+- `internal/server/main.go` + `internal/server/mcp_*_adapter.go`
 - `db/init/001_schema.sql`
 - `web/src/api/mcpTokens.ts`
 - `web/src/components/AdminMcpTokenPanel.tsx`

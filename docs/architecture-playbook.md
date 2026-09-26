@@ -770,3 +770,13 @@ Use these patterns for high reuse value:
 - **Rehydration Bundle**: compact context package for quickly restoring prior memory to a model.
 - **Provider Adapter**: normalized integration layer for OpenAI/Anthropic/Bedrock.
 - **MCP SSE**: JSON-RPC over Server-Sent Events transport surface for tool-driven clients.
+
+## Bundled local CLI (2026-09-26)
+
+`cmd/continuwitty` delegates to `internal/cli`; `serve` uses `internal/server`
+(the same runtime as `cmd/api`) and serves embedded React assets alongside API/auth
+routes. React deep links receive index.html, missing assets return 404, and API
+errors are not replaced by HTML. The schema is embedded from `db/init`.
+Each agent launches its own stdio bridge, which forwards requests to the shared
+HTTP MCP endpoint. All bridges see the same Postgres records subject to existing
+actor, project, and token permissions. See [local CLI](local-cli.md).

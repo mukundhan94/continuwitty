@@ -5,6 +5,16 @@
 
 ---
 
+## Local CLI checkpoint (2026-09-26)
+
+- Shared runtime extracted to `internal/server`; existing `cmd/api` remains usable.
+- Added CLI server with embedded UI/schema, local state directory, loopback default,
+  graceful shutdown, and stdio MCP bridge to the authenticated backend.
+- Cross-process memory write/read and running outside the checkout verified.
+- Validation: backend quality gate, 147 frontend tests, 28 Docker acceptance
+  scenarios, bundled build, and CLI/runtime race tests passed.
+- Postgres is still required; Homebrew publishing and autonomous task coordination remain pending.
+
 ## Current State Summary
 
 - **Phases 0-15 completed:** foundation, schema/storage, retrieval/rehydration, durability, chat continuity, providers, MCP, UI, acceptance, theme/UX hardening.

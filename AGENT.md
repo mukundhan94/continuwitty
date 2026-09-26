@@ -4,7 +4,10 @@ This guide is the operational contract for contributors and coding agents.
 Use it as the default workflow when adding or refactoring features.
 
 ## 1. Repository Map
-- `cmd/api/`: Go API runtime wiring and MCP adapters.
+- `cmd/api/`: legacy API entrypoint.
+- `cmd/continuwitty/`: local CLI entrypoint.
+- `internal/server/`: shared API runtime wiring and MCP adapters.
+- `internal/cli/`: stdio bridge and bundled web/server command.
 - `internal/`: Go domain modules (API handlers, repositories, auth, providers, MCP, admin, ingestion, export).
 - `db/init/`: SQL schema and migration-style DDL.
 - `web/`: React UI (chat/session/pinning workflows, streaming UX, frontend tests).
@@ -64,9 +67,9 @@ Use it as the default workflow when adding or refactoring features.
 - For each new domain, create a dedicated package under `internal/`:
   - data access (`internal/repository/*`)
   - domain logic (`internal/<domain>/*.go`)
-  - transport boundary (`internal/api`, `internal/mcp`, or `cmd/api` adapters as needed)
+  - transport boundary (`internal/api`, `internal/mcp`, or `internal/server` adapters as needed)
 - Keep shared contracts in `internal/models` only when broadly reused.
-- Prefer domain-local helper modules over adding unrelated helpers to `cmd/api/main.go`.
+- Prefer domain-local helper modules over adding unrelated helpers to `internal/server/main.go`.
 - Add tests in matching domain-focused files (`*_test.go`).
 
 ## 5. Schema and Migration Policy

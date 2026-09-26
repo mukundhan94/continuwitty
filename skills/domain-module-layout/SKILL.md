@@ -14,7 +14,7 @@ description: Use this skill when introducing new domains to keep Go modules, pac
 - `internal/repository/<domain>*.go`: DB access and persistence.
 - `internal/api/<domain>*.go`: REST transport handlers and request/response contracts.
 - `internal/mcp/compatibility_dispatch_<domain>*.go`: MCP tool routing/dispatch wiring.
-- `cmd/api/<domain>*.go`: runtime dependency wiring and adapters.
+- `internal/server/<domain>*.go`: runtime dependency wiring and adapters.
 - `internal/models/*.go`: shared contracts used across packages.
 
 ## Rules

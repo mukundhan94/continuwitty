@@ -1,5 +1,13 @@
 SHELL := /bin/bash
 
+.PHONY: cli-build cli-install
+cli-build: ## Build one CLI binary with the web UI and database schema embedded
+	cd web && npm ci && npm run build
+	go build -tags embedweb -trimpath -o bin/continuwitty ./cmd/continuwitty
+
+cli-install: cli-build ## Install bundled CLI into Go's bin directory
+	go install -tags embedweb ./cmd/continuwitty
+
 -include .env
 export
 

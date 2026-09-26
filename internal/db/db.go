@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	schema "engram/db/init"
 	"errors"
 	"fmt"
 	"os"
@@ -218,12 +219,13 @@ func EnsureSchemaInitialized(
 	if hashPassword == nil {
 		return errors.New("hash password function is required")
 	}
-	if strings.TrimSpace(schemaPath) == "" {
-		schemaPath = DefaultSchemaPath()
-	}
-	schemaSQL, err := os.ReadFile(schemaPath)
-	if err != nil {
-		return fmt.Errorf("read schema file: %w", err)
+	schemaSQL := schema.SQL
+	if strings.TrimSpace(schemaPath) != "" {
+		var err error
+		schemaSQL, err = os.ReadFile(schemaPath)
+		if err != nil {
+			return fmt.Errorf("read schema file: %w", err)
+		}
 	}
 
 	return WithTransaction(ctx, beginner, func(tx Transaction) error {

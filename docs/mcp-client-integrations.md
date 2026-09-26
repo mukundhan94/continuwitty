@@ -1,5 +1,7 @@
 # MCP Client Integrations (LibreChat, VS Code Copilot, Codex, Claude Desktop)
 
+For the new local stdio bridge (`continuwitty mcp`) and bundled server, see [CLI setup](local-cli.md).
+
 This guide provides copy-paste commands to connect external MCP clients to Engram.
 
 Repository shortcut:

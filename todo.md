@@ -5,6 +5,15 @@
 
 ---
 
+## Local CLI follow-up
+
+- [x] One binary starts the API and serves the embedded web UI.
+- [x] Stdio MCP bridge shares backend memory across client processes.
+- [ ] Zero-setup database choice and lifecycle.
+- [ ] Published binary releases and Homebrew tap.
+- [ ] Safe client configuration installers.
+- [ ] Agent task claims, leases, and handoffs.
+
 ## Immediate (Current Sprint)
 
 - [x] Phase 31 closeout: update `AGENT.md` + skills with final project-default/soft-delete/collection invariants and MCP organization contracts
