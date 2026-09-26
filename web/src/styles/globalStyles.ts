@@ -6,6 +6,7 @@ export const GlobalStyle = createGlobalStyle`
     --color-bg-strong: ${({ theme }) => theme.colors.bgStrong};
     --color-ink: ${({ theme }) => theme.colors.ink};
     --color-ink-muted: ${({ theme }) => theme.colors.inkMuted};
+    --color-on-accent: ${({ theme }) => theme.colors.onAccent};
     --color-accent: ${({ theme }) => theme.colors.accent};
     --color-accent-alt: ${({ theme }) => theme.colors.accentAlt};
     --color-card: ${({ theme }) => theme.colors.card};
@@ -105,9 +106,9 @@ export const GlobalStyle = createGlobalStyle`
 
   button {
     border: none;
-    border-radius: 9999px;
-    background: var(--cta-gradient);
-    color: #ffffff;
+    border-radius: 8px;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     cursor: pointer;
     padding: 0.5rem 1rem;
     font-size: 0.85rem;
@@ -116,7 +117,7 @@ export const GlobalStyle = createGlobalStyle`
     align-items: center;
     justify-content: center;
     line-height: 1.2;
-    box-shadow: 0 5px 14px var(--session-active-shadow);
+    box-shadow: none;
     transition:
       transform 200ms ease-out,
       filter 200ms ease-out,
@@ -125,10 +126,14 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   button:hover {
-    transform: translateY(-1px);
+    transform: none;
     filter: brightness(1.04);
-    box-shadow: 0 8px 20px var(--session-active-shadow);
+    box-shadow: none;
   }
+
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
   button:disabled {
     cursor: not-allowed;
@@ -141,7 +146,7 @@ export const GlobalStyle = createGlobalStyle`
   textarea,
   select {
     width: 100%;
-    border: 1px solid transparent;
+    border: 1px solid var(--color-line);
     border-radius: ${({ theme }) => theme.radius.md};
     padding: 0.55rem 0.7rem;
     background: var(--color-input-bg);
@@ -165,8 +170,8 @@ export const GlobalStyle = createGlobalStyle`
   label {
     font-size: 0.82rem;
     font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--color-ink-muted);
   }
 

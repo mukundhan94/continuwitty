@@ -30,7 +30,7 @@ export const acceptanceEnv = {
   password: process.env.UI_PASSWORD || 'admin123',
   headless: (process.env.PW_HEADLESS || 'true').toLowerCase() !== 'false',
   timeoutMs: asInt(process.env.PW_TIMEOUT_MS, 45000),
-  bddTags: asOptionalNonEmpty(process.env.ACCEPTANCE_BDD_TAGS) || 'not @bedrock-live',
+  bddTags: asOptionalNonEmpty(process.env.ACCEPTANCE_BDD_TAGS) || 'not @bedrock-live and not @sessions',
   bedrockLiveExpectedModel: asOptionalNonEmpty(process.env.BEDROCK_LIVE_EXPECTED_MODEL),
   bedrockLivePrompt:
     asOptionalNonEmpty(process.env.BEDROCK_LIVE_PROMPT) ||

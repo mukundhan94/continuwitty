@@ -1,0 +1,30 @@
+# Web workspace simplification
+
+## Product decision
+The web app is a library of reusable context for external agents. Its first job is to help someone find, read, save, and copy a memory. Chat/session management is hidden by default; existing records and backend APIs remain intact. Re-enable the previous workbench only through the build-time `VITE_ENABLE_SESSIONS=true` flag.
+
+## Audit
+- Every destination mounts the same three-column chat workspace, even memory and project links.
+- Session setup, provider controls, empty pin panels, graph diagnostics, and oversized navigation compete with useful content.
+- Glowing teal gradients, rounded display fonts, nested borders, and fixed-height scroll regions reduce readability.
+- The default state offers no focused way to read or save context independently of a conversation.
+
+## Implementation order
+1. Replace the default app surface with a responsive sidebar and task-specific pages: Memories, Documents, Projects, Transfer, and administrator Access tokens/System health.
+2. Make Memories a searchable, paginated library with readable detail, full-context copy, and a private-by-default save form. Preserve drafts on failures. Clearly distinguish loading, empty, search-empty, and error states.
+3. Keep project selection consistent across pages; use actual accessible projects, never silently invent a project. Keep ingestion and transfers available without session controls.
+4. Refine shared light/dark theme tokens: neutral surfaces, restrained accent, system typography, quiet borders, visible keyboard focus, natural page scrolling.
+5. Add tests for hidden routes, no chat API requests, create/read/search and error handling. Check desktop/mobile and both themes in a disposable local environment, then run full quality gates and CodeScene before commit/push.
+
+## Boundaries
+No data deletion, permission changes, or session API removal. Do not imply token configuration proves an agent is connected. Advanced curation/graph administration stays in the optional legacy workbench for now. Future work: memory editing/archiving, project membership UX, handoff bundles, agent presence dashboard.
+
+## Shipped scope and follow-up
+
+Steps 1–4 are implemented. Search uses the server across the whole project (up to 50 ranked results); recent browsing loads 48 at a time. In-app draft discard confirmation and failed-save preservation are tested. Default routing makes no chat/session API calls. Light/dark desktop and 390px layouts were visually inspected with a disposable sample memory.
+
+Remaining product work: memory editing/archiving, richer project membership controls, document detail/management, handoff composition, and observed agent presence. The default library intentionally does not expose legacy curation, graph, or session administration. Sessions are hidden, not deleted.
+
+Default acceptance excludes `@sessions`. To exercise the optional workbench, set `VITE_ENABLE_SESSIONS=true` and `ACCEPTANCE_BDD_TAGS='not @bedrock-live and not @library'`.
+
+`make acceptance-test-sessions-docker` starts the optional workbench and runs its separate regression suite. The normal and mock acceptance commands keep sessions disabled.

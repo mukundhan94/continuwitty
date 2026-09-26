@@ -14,6 +14,7 @@ import type {
   PinnedDocumentRecord,
   UserProfile,
 } from './api/types'
+import { LibraryApp } from './components/library/LibraryApp'
 import { AdminMemoryPage } from './components/AdminMemoryPage'
 import { AdminMcpTokenPanel } from './components/AdminMcpTokenPanel'
 import { AdminObservabilityPage } from './components/AdminObservabilityPage'
@@ -942,6 +943,7 @@ function AppScreen() {
 }
 
 export default function App() {
+  const Screen = WEB_CONFIG.sessionsEnabled ? AppScreen : LibraryApp
   return (
     <Routes>
       <Route element={<MarketingLayout />}>
@@ -953,10 +955,10 @@ export default function App() {
         <Route path={MARKETING_ROUTES.pricing} element={<PricingPage />} />
       </Route>
 
-      <Route path={MARKETING_ROUTES.login} element={<AppScreen />} />
+      <Route path={MARKETING_ROUTES.login} element={<Screen />} />
       <Route path="/app" element={<Navigate to={APP_ROUTES.workspace} replace />} />
       {APP_ROUTE_PATTERNS.map((path) => (
-        <Route key={path} path={path} element={<AppScreen />} />
+        <Route key={path} path={path} element={<Screen />} />
       ))}
 
       <Route path="/admin/memory" element={<Navigate to={LEGACY_REDIRECTS.adminMemory} replace />} />

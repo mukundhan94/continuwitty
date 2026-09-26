@@ -212,7 +212,7 @@ acceptance-test-docker: ## Run full acceptance suite inside docker compose profi
 acceptance-test-mock-docker: ## Run mock acceptance suite in docker (ACCEPTANCE_BDD_TAGS=@mock)
 	@printf '$(PROGRESS)Running mock acceptance suite in Docker...$(NC)\n'
 	@exit_code=0; \
-	ACCEPTANCE_BDD_TAGS='@mock' $(DOCKER_COMPOSE) --profile acceptance up --build --force-recreate --abort-on-container-exit acceptance-tests || exit_code=$$?; \
+	ACCEPTANCE_BDD_TAGS='@mock and not @sessions' $(DOCKER_COMPOSE) --profile acceptance up --build --force-recreate --abort-on-container-exit acceptance-tests || exit_code=$$?; \
 	$(DOCKER_COMPOSE) --profile acceptance down; \
 	exit $$exit_code
 	@printf '$(SUCCESS)✓ Docker mock acceptance suite completed$(NC)\n'
@@ -375,3 +375,7 @@ menubar-build: ## Build the native macOS companion app (requires Swift/macOS 13+
 
 menubar-test: ## Run native companion model and subprocess tests
 	@swift run --package-path macos MenuCoreChecks
+
+.PHONY: acceptance-test-sessions-docker
+acceptance-test-sessions-docker: ## Test the optional legacy session workbench
+	VITE_ENABLE_SESSIONS=true ACCEPTANCE_BDD_TAGS='not @bedrock-live and not @library' $(MAKE) acceptance-test-docker

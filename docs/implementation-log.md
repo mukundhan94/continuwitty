@@ -6530,3 +6530,18 @@
 - Graphify extracted all 2,724 files; HTML generation remains limited by the existing graph size (12,360 nodes).
 
 - Acceptance generation/typecheck and all 28 isolated Docker scenarios passed; disposable Compose containers and volume removed.
+
+## Memory-first web workspace (2026-09-26)
+
+- Completed the audit and implementation plan in `docs/web-ui-simplification-plan.md`.
+- Default workspace now provides separate Memories, Documents, Projects, Transfer, Access tokens, and System health pages. Session navigation, conversation creation, chat/pin controls, and direct session URLs are hidden. Existing session data/APIs remain available; `VITE_ENABLE_SESSIONS=true` restores the old workbench on rebuild.
+- Added project-wide memory search, paginated recent cards, full-context reader/copy, private memory creation, and focused document ingestion. Failed saves keep drafts; in-app navigation and browser close warn on unsaved memories.
+- Replaced glowing teal surfaces and rounded display fonts with neutral light/dark palettes, restrained green accents, system typography, visible focus, and responsive layouts.
+- First validation: 155 frontend tests and production build passed; backend checks and 8 evals passed. Desktop light/dark and 390px mobile views inspected using disposable data. CodeScene passed after extracting page state and routing helpers. Acceptance hardening is recorded below.
+
+- Default browser acceptance: all 26 scenarios passed, including token creation, auth, scoped MCP access, library save/search, narrow-screen themes, project transfer, and memory lifecycle APIs. Removed an obsolete session-creation precondition from the token UI test; first run was 25/26, corrected run 26/26.
+- CodeScene MCP staged safeguard passed with no findings. Graphify extracted all 2,740 files; HTML visualization remains blocked by the pre-existing graph-size limit (12,400 nodes).
+
+- Removed remote font downloads; typography uses system sans-serif and monospace fonts for local/offline operation.
+
+- Optional legacy workbench: all 28 scenarios passed with `VITE_ENABLE_SESSIONS=true`. Disposable preview/acceptance stacks and volumes cleaned. Production build passed again after removing external fonts.

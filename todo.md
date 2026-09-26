@@ -86,3 +86,11 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - Added `integrate verify --agent CLIENT`; supported registrations are read without executing configured commands. Explicit URL/token overrides are rejected.
 - Configured and test-passed states remain distinct from live agent activity (not yet observed).
 - Validation: `make check` (including saved-credential handshake, missing configuration, override conflicts), 10 native checks, native release build passed. CodeScene MCP safeguard passed with no findings.
+
+## Memory-first web workspace (2026-09-26)
+
+- Completed the audit and implementation plan in `docs/web-ui-simplification-plan.md`.
+- Default workspace now provides separate Memories, Documents, Projects, Transfer, Access tokens, and System health pages. Session navigation, conversation creation, chat/pin controls, and direct session URLs are hidden. Existing session data/APIs remain available; `VITE_ENABLE_SESSIONS=true` restores the old workbench on rebuild.
+- Added project-wide memory search, paginated recent cards, full-context reader/copy, private memory creation, and focused document ingestion. Failed saves keep drafts; in-app navigation and browser close warn on unsaved memories.
+- Replaced glowing teal surfaces and rounded display fonts with neutral light/dark palettes, restrained green accents, system typography, visible focus, and responsive layouts.
+- First validation: 155 frontend tests and production build passed; backend checks and 8 evals passed. Desktop light/dark and 390px mobile views inspected using disposable data. CodeScene passed after extracting page state and routing helpers. Acceptance hardening is recorded below.

@@ -120,6 +120,7 @@
 | `WEB_PORT` | `5173` | Web dev server port |
 | `VITE_API_PROXY_TARGET` | `http://localhost:8000` | API proxy target for Vite dev server |
 | `VITE_ALLOWED_HOSTS` | - | Allowed hostnames for Vite dev server |
+| `VITE_ENABLE_SESSIONS` | `false` | Build-time opt-in to the previous chat/session workbench; default app is the memory library. Rebuild the web bundle after changing it. |
 | `VITE_DEFAULT_*` | - | Frontend default configuration values |
 
 ## Acceptance Tests
@@ -128,7 +129,7 @@
 |----------|---------|-------------|
 | `ACCEPTANCE_WEB_BASE_URL` | - | Base URL for acceptance test web target |
 | `ACCEPTANCE_API_BASE_URL` | - | Base URL for acceptance test API target |
-| `ACCEPTANCE_BDD_TAGS` | - | BDD tag filter for acceptance runs |
+| `ACCEPTANCE_BDD_TAGS` | `not @bedrock-live and not @sessions` | Default library suite. For the optional session workbench, set `VITE_ENABLE_SESSIONS=true` and use `not @bedrock-live and not @library`. |
 | `BEDROCK_LIVE_EXPECTED_MODEL` | - | Expected model ID for Bedrock live tests |
 | `BEDROCK_LIVE_PROMPT` | - | Prompt for Bedrock live test scenario |
 | `BEDROCK_LIVE_MIN_RESPONSE_CHARS` | - | Minimum response length for Bedrock validation |

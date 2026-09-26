@@ -50,7 +50,7 @@ async function ensureAdminSession(page: Page) {
     }
   }
 
-  const logoutButton = page.getByRole('button', { name: /^Logout$/i })
+  const logoutButton = page.getByRole('button', { name: /^(Logout|Sign out)$/i })
   if (await logoutButton.isVisible().catch(() => false)) {
     await logoutButton.click()
   }
@@ -231,7 +231,7 @@ When('I sign out and sign in as the created viewer', async ({ page }) => {
     throw new Error('Missing created viewer username')
   }
 
-  const logoutButton = page.getByRole('button', { name: /^Logout$/i })
+  const logoutButton = page.getByRole('button', { name: /^(Logout|Sign out)$/i })
   if (await logoutButton.isVisible().catch(() => false)) {
     await logoutButton.click()
   }

@@ -1,6 +1,7 @@
 import type { ChatProvider, VisibilityScope } from './api/types'
 
 interface WebRuntimeConfig {
+  sessionsEnabled: boolean
   defaultProjectId: string
   defaultProvider: ChatProvider
   defaultVisibility: VisibilityScope
@@ -29,6 +30,7 @@ function parseNonEmpty(value: string | undefined, fallback: string): string {
 function buildConfig(): WebRuntimeConfig {
   const provider = parseProvider(import.meta.env.VITE_DEFAULT_PROVIDER)
   return {
+    sessionsEnabled: import.meta.env.VITE_ENABLE_SESSIONS === 'true',
     defaultProjectId: parseNonEmpty(import.meta.env.VITE_DEFAULT_PROJECT_ID, 'engram-vault'),
     defaultProvider: provider,
     defaultVisibility: parseVisibility(import.meta.env.VITE_DEFAULT_VISIBILITY),

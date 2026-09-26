@@ -6,7 +6,6 @@ Feature: Admin MCP token manager UI
 
   Scenario: Admin creates an MCP token using selectable tool/project chips
     Given I am signed in
-    And I create a session named "Admin token options seed"
     When I open the admin MCP token manager
     Then I should see selectable MCP tool and project options
     When I add tool and project chips and create a new MCP token

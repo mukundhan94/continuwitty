@@ -128,6 +128,7 @@ engram/
   internal/          # Go backend packages
   db/init/           # schema SQL
   web/               # React frontend (Vite/TS)
+    src/components/library/ # Default memory workspace and task-specific pages
     src/             # components, API clients, styles
   acceptance-tests/  # Playwright-BDD features
 ```

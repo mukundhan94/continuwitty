@@ -1,3 +1,4 @@
+@sessions
 @mock @lifecycle
 Feature: Lifecycle autosave policies (mocked)
   As an operator
