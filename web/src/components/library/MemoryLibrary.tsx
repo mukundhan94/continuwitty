@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { EngramSummary } from '../../api/types'
+import { MemoryArchive } from './MemoryArchive'
 import { MemoryEditor } from './MemoryEditor'
 import { MemoryReader } from './MemoryReader'
 import { useMemoryList } from './useMemoryList'
@@ -29,17 +30,19 @@ function LibraryResults({ state, onOpen, onCreate }: { state: ReturnType<typeof 
   </>
 }
 
-export function MemoryLibrary({ project }: { project: string }) {
+export function MemoryLibrary({ project, isAdmin = false }: { project: string; isAdmin?: boolean }) {
   const navigate = useNavigate()
   const params = useParams()
   const state = useMemoryList(project)
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(false)
+  const [archived, setArchived] = useState(false)
   const open = (id: string) => navigate(`/app/engrams/${encodeURIComponent(id)}`)
   if (editing) return <MemoryEditor project={project} onClose={() => setEditing(false)} onSaved={id => { setEditing(false); state.search(''); open(id) }} />
-  if (params.engramId) return <MemoryReader key={params.engramId} id={params.engramId} onBack={() => navigate('/app/engrams')} />
+  if (params.engramId) return <MemoryReader key={params.engramId} id={params.engramId} isAdmin={isAdmin} onChanged={() => state.search(state.query)} onBack={() => { state.search(''); navigate('/app/engrams') }} />
+  if (archived) return <MemoryArchive project={project} onBack={() => { setArchived(false); state.search('') }} />
   return <>
-    <Heading><div><h2>Memories</h2><p>Useful context, ready for your next agent.</p></div><button onClick={() => setEditing(true)}>New memory</button></Heading>
+    <Heading><div><h2>Memories</h2><p>Useful context, ready for your next agent.</p></div><Row>{isAdmin && <Secondary onClick={() => setArchived(true)}>Archived memories</Secondary>}<button onClick={() => setEditing(true)}>New memory</button></Row></Heading>
     <form onSubmit={event => { event.preventDefault(); state.search(search) }}><Row><Field style={{ flex: '1 1 280px' }}>Search memories<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a decision, topic, or instruction…" /></Field><button disabled={state.loading}>Search</button><Secondary type="button" onClick={() => { setSearch(''); state.search('') }} disabled={state.loading}>Reset</Secondary></Row></form>
     <LibraryResults state={state} onOpen={open} onCreate={() => setEditing(true)} />
   </>

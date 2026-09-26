@@ -10,3 +10,9 @@ Feature: Memory-first workspace
     Given I use the memory library
     When I open the library on a narrow screen
     Then the library fits the screen in both themes
+
+  Scenario: Edit, archive, and restore a memory
+    Given I use the memory library
+    When I save a private memory without a session
+    And I edit and archive that memory
+    Then I can restore it from archived memories

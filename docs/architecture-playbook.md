@@ -818,3 +818,7 @@ Hover **Connect agents**, then an agent, to see installation, user-level configu
 ### Default memory library
 
 `App` selects `LibraryApp` unless the build-time sessions flag is true. The default branch never mounts the legacy workbench hooks. `LibraryApp` handles authentication and project loading; `LibraryPage` selects one task-specific page. Memory list/query/create/rehydration calls live in `api/memories.ts` and preserve server-side visibility enforcement. Admin pages are guarded independently. Old session routes redirect to the library without fetching chats. The previous workbench remains available behind the flag for future use.
+
+### Library memory maintenance
+
+The default library gates Edit/Archive/Archived memories by the authenticated admin role and uses the existing `/api/v1/admin/memory/engrams` routes, which independently enforce admin authorization. The edit form first loads a full record with `include_deleted=false`, then PATCHes content plus `expected_updated_at`. The repository validates the requested version and compares the snapshot timestamp in the SQL UPDATE. A changed or concurrently archived row returns the existing stale conflict; the form retains its draft. Archive uses soft deletion; restore clears deletion metadata through the existing service. The archive walks project-scoped admin pages with `include_deleted=true`, displaying only deleted rows and providing further pagination when active rows fill a page. Canonical `/api/v1/projects` records now populate token project options, including empty projects.

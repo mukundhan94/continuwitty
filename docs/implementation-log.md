@@ -6545,3 +6545,14 @@
 - Removed remote font downloads; typography uses system sans-serif and monospace fonts for local/offline operation.
 
 - Optional legacy workbench: all 28 scenarios passed with `VITE_ENABLE_SESSIONS=true`. Disposable preview/acceptance stacks and volumes cleaned. Production build passed again after removing external fonts.
+
+## Memory editing and recovery (2026-09-26)
+
+- Added administrator-only Edit memory, Archive memory, and Archived memories to the default library, using the existing authenticated admin APIs. Normal readers retain read/copy access; no permission expansion or schema migration.
+- Editing supports title, summary, and Markdown content. Saves send the loaded `updated_at`; conflicts preserve the draft and explain how to reopen the latest version. Unsaved edits warn on in-app navigation, cancel, and browser close.
+- Archive confirms removal from agent retrieval and search; immediate restore and a paginated project archive provide recovery. Failed archive/restore requests retain retry controls.
+- Repository updates compare `updated_at` in the SQL write, closing the race between service validation and persistence. A losing writer returns the existing stale-conflict error without replacing sources. Legacy callers also guard the snapshot used to merge partial fields.
+- Fixed the token picker to use canonical project records so new, empty projects can be selected without first creating a session or memory.
+- Verification: 160 frontend tests, production build, full backend checks and 8 evals passed. New tests cover stale writes, draft preservation, role gating, archive cancellation, restore retry, and canonical project options. All 27 Docker acceptance scenarios passed on a fresh database after fixing explicit textarea labels and empty-project options. The final library refresh refinement also passed all 3 focused Docker acceptance scenarios. CodeScene MCP pre-commit safeguard passed with no findings.
+- Visually inspected the editor with disposable data. Graphify extracted 2,745 files; HTML visualization hit the existing 12,417-node size limit.
+- Next: owner-safe non-admin editing, organization/sharing controls, and an agent activity page.

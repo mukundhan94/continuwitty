@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+var ErrEngramStale = errors.New("engram was updated by another operation")
+
 var (
 	nowAdminEngramUTC    = func() time.Time { return time.Now().UTC() }
 	embedAdminEngramText = func(text string, dim int) (embeddings.Result, error) {
@@ -25,6 +27,7 @@ var (
 type AdminEngramUpdateInput struct {
 	EngramID                uuid.UUID
 	ActorUserID             uuid.UUID
+	ExpectedUpdatedAt       *time.Time
 	Title                   *string
 	Abstract                *string
 	DetailedSummaryMarkdown *string
@@ -58,13 +61,16 @@ func UpdateAdminEngram(
 	db Queryer,
 	input AdminEngramUpdateInput,
 ) (*models.AdminEngramRecord, error) {
-	current, err := GetAdminEngram(ctx, db, input.EngramID, false)
+	current, err := loadAdminEngramUpdateSnapshot(ctx, db, input)
 	if err != nil {
 		return nil, err
 	}
 	if current == nil {
 		return nil, nil
 	}
+
+	// Guard the snapshot used to merge partial updates, including legacy callers.
+	input.ExpectedUpdatedAt = &current.UpdatedAt
 
 	updateFields := buildAdminEngramUpdateFields(*current, input)
 	retrievalText := buildAdminEngramRetrievalText(updateFields)
@@ -92,7 +98,7 @@ func UpdateAdminEngram(
 		return nil, err
 	}
 	if !updated {
-		return nil, nil
+		return nil, ErrEngramStale
 	}
 
 	if err := replaceAdminEngramSourcesIfProvided(ctx, db, input); err != nil {
@@ -100,6 +106,17 @@ func UpdateAdminEngram(
 	}
 
 	return GetAdminEngram(ctx, db, input.EngramID, false)
+}
+
+func loadAdminEngramUpdateSnapshot(ctx context.Context, db Queryer, input AdminEngramUpdateInput) (*models.AdminEngramRecord, error) {
+	current, err := GetAdminEngram(ctx, db, input.EngramID, false)
+	if err != nil || current == nil {
+		return current, err
+	}
+	if input.ExpectedUpdatedAt != nil && !input.ExpectedUpdatedAt.Equal(current.UpdatedAt) {
+		return nil, ErrEngramStale
+	}
+	return current, nil
 }
 
 func updateAdminEngramRecord(
@@ -127,6 +144,7 @@ func updateAdminEngramRecord(
 		WHERE
 			engram_id = $12
 			AND deleted_at IS NULL
+			AND updated_at = $13
 		RETURNING engram_id
 		`,
 		input.UpdateFields.Title,
@@ -141,6 +159,7 @@ func updateAdminEngramRecord(
 		input.EngramJSON,
 		input.AdminInput.ActorUserID,
 		input.AdminInput.EngramID,
+		input.AdminInput.ExpectedUpdatedAt,
 	)
 	var updatedID uuid.UUID
 	err := row.Scan(&updatedID)
