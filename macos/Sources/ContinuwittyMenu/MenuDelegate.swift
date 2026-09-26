@@ -26,7 +26,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         add("Save clipboard…", #selector(saveClipboard), to: menu)
         add("New engram…", #selector(newMemory), to: menu)
         menu.addItem(.separator())
-        add("Open workspace", #selector(openWorkspace), to: menu)
+        add("Open Web UI", #selector(openWorkspace), to: menu)
         for action in ServiceAction.allCases {
             let item = add(action.rawValue.capitalized + " server", #selector(serviceAction(_:)), to: menu)
             item.representedObject = action.rawValue; serviceItems.append(item)

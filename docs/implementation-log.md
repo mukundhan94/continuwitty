@@ -6350,3 +6350,10 @@
   Homebrew's enclosing sandbox remains enabled. The upgraded local-test tap
   installation and formula tests passed; the installed binary also passed native
   Postgres/MCP/capture/search smoke and its app signature verified.
+
+### 2026-09-26: explicit web UI menu link
+
+- Renamed the existing workspace action to `Open Web UI` so its purpose is clear.
+  It opens `http://127.0.0.1:8000/app/workspace` in the default browser.
+- Native checks/build, `make check`, and CodeScene pre-commit safeguard passed.
+  Graphify report updated; its known HTML node-limit failure remains.
