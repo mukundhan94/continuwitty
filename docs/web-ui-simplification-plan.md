@@ -36,3 +36,7 @@ Memory detail now explains its audience and offers confirmed share/private trans
 ### Follow-up shipped: document reading
 
 Documents support a focused upload editor, paginated library, passage search, bookmarkable source readers, and copying full normalized text. Access remains owner/admin or active membership for project-shared documents; a cross-project membership correlation bug in listing is fixed. Handoff composition and document lifecycle actions remain next.
+
+### Follow-up shipped: handoff composition
+
+Transfer offers a selected-context handoff builder alongside project backup/import. Users choose up to 20 memories and documents, add recipient instructions, review full source text, and copy or download Markdown. Selection persists across searches; preparation failures retain the draft and emit no partial bundle. Read authorization is checked by existing APIs during preparation. Acknowledgement makes clear that private source visibility cannot restrict a downloaded copy. Draft persistence, importable handoff manifests, and menubar launch shortcuts remain future work.

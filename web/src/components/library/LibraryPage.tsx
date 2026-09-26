@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import type { ProjectRecord, UserProfile } from '../../api/types'
 import { AdminObservabilityPage } from '../AdminObservabilityPage'
-import { ProjectTransferPage } from '../ProjectTransferPage'
+import { TransferPage } from './TransferPage'
 import { AccessPage } from './AccessPage'
 import { DocumentsPage } from './DocumentsPage'
 import { MemoryLibrary } from './MemoryLibrary'
@@ -32,7 +32,7 @@ export function LibraryPage(props: LibraryPageProps) {
   if (!project) return projectPage
   const pages = {
     projects: projectPage,
-    transfer: <><Heading><div><h2>Transfer</h2><p>Export a portable copy of your context or import an existing bundle.</p></div></Heading><ProjectTransferPage projectId={project} onProjectChange={onProjectChange} onNotice={() => {}} /></>,
+    transfer: <TransferPage key={project} project={project} onProjectChange={onProjectChange} />,
     documents: <DocumentsPage key={project} project={project} />,
     memories: <MemoryLibrary key={project} project={project} isAdmin={isAdmin} user={user} projects={projects} />,
   }
