@@ -12,6 +12,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
     private var capture: CaptureWindow?
     private var search: SearchWindow?
     private var agents: AgentsWindow?
+    private var agentStatus: AgentStatusWindow?
     private var serviceBusy = false
     private var serviceItems: [NSMenuItem] = []
     private let loginItem = NSMenuItem(title: "Launch menu bar at login", action: nil, keyEquivalent: "")
@@ -31,6 +32,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         add("Save clipboard…", #selector(saveClipboard), to: menu)
         add("New engram…  ⌃⌥⌘N", #selector(newMemory), to: menu)
         menu.addItem(.separator())
+        add("Agent setup status…", #selector(openAgentStatus), to: menu)
         add("Connect agents…", #selector(openAgents), to: menu)
         add("Open Web UI", #selector(openWorkspace), to: menu)
         for action in ServiceAction.allCases {
@@ -49,19 +51,24 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         add("Quit menu bar", #selector(quit), to: menu)
         statusItem.menu = menu
         refreshLogin(); refreshHealth()
+        openInitialView()
+        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshHealth() }
+        }
+    }
+
+    private func openInitialView() {
         let args = CommandLine.arguments
         if let index = args.firstIndex(of: "--view"), args.indices.contains(index + 1) {
             switch args[index + 1] {
             case "agents": openAgents()
+            case "status": openAgentStatus()
             case "capture": newMemory()
             case "recent": openRecent()
             case "pinned": openPinned()
             case "search": openSearch()
             default: break
             }
-        }
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshHealth() }
         }
     }
 
@@ -112,6 +119,11 @@ final class MenuDelegate: NSObject, NSApplicationDelegate {
         guard let binary else { showError("CLI not found. Build or install Continuwitty first."); return }
         search?.close()
         search = SearchWindow(binary: binary, mode: mode); search?.show()
+    }
+    @objc private func openAgentStatus() {
+        guard let binary else { showError("CLI not found. Build or install Continuwitty first."); return }
+        if let agentStatus, agentStatus.window?.isVisible == true { agentStatus.show(); return }
+        agentStatus = AgentStatusWindow(binary: binary); agentStatus?.show()
     }
     @objc private func openAgents() {
         guard let binary else { showError("CLI not found. Build or install Continuwitty first."); return }

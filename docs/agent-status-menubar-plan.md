@@ -1,6 +1,6 @@
 # Agent status and MCP diagnostics — implementation plan
 
-Status: increment 1 implemented, 2026-09-26. Inventory and presence increments remain planned.
+Status: increment 1 and read-only user-level inventory implemented, 2026-09-26. Persistent registry, drift/import, and presence remain planned.
 
 ## Product outcome
 
@@ -157,6 +157,9 @@ checks, if later added, must use central authorization policy without executing 
       protocol, zero tools, redaction, and no tool writes. Verify native layout.
 
 ### 2. Integration inventory
+- [x] Read-only user-level adapters, registration labels, status CLI, native status window.
+- [x] Isolated actual Codex/Claude Code/Copilot writer-to-reader checks; JSON/Desktop fixtures.
+- [ ] Persistent baseline and multi-instance inventory; current view has one row per supported client.
 - [ ] Private registry, read adapters, drift detection, legacy/manual import preview.
 - [ ] Status CLI and per-agent native rows; support duplicate instances/registrations.
 - [ ] Tests with isolated client homes; verify real CLI formats before implementing

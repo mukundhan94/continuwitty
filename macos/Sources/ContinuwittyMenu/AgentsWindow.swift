@@ -1,17 +1,12 @@
 import AppKit
 import MenuCore
 
-private struct AgentInstallation: Decodable {
-    let id: String
-    let name: String
-    let available: Bool
-}
-
 /// Configuration registration is deliberately distinguished from a live MCP connection.
 @MainActor
 final class AgentsWindow: NSWindowController {
     private let binary: String
     private let clients = NSPopUpButton()
+    private let refresh = NSButton(title: "Refresh agent status", target: nil, action: nil)
     private var tokenWindow: TokenWindow?
     private var verificationWindow: VerificationWindow?
     private let createToken = NSButton(title: "Create access token…", target: nil, action: nil)
@@ -24,7 +19,7 @@ final class AgentsWindow: NSWindowController {
     private let verifyButton = NSButton(title: "Verify MCP connection", target: nil, action: nil)
     private let preview = NSTextView()
     private let status = NSTextField(wrappingLabelWithString: "Choose an installed agent to get started. The local server must be running to create tokens.")
-    private var installations: [AgentInstallation] = []
+    private var installations: [AgentStatus] = []
     private var tokenPath: String?
     private var busy = false
     private var previewedArguments: [String]?
@@ -32,6 +27,7 @@ final class AgentsWindow: NSWindowController {
     init(binary: String) {
         self.binary = binary
         super.init(window: makePanel(title: "Connect agents", height: 700))
+        refresh.target = self; refresh.action = #selector(refreshStatus)
         clients.target = self; clients.action = #selector(selectionChanged)
         createToken.target = self; createToken.action = #selector(newToken)
         details.target = self; details.action = #selector(toggleDetails)
@@ -43,19 +39,25 @@ final class AgentsWindow: NSWindowController {
         preview.isEditable = false
         connect.isEnabled = false; previewButton.isEnabled = false
         previewScroll = textArea(preview); previewScroll.isHidden = true
-        layout([labeled("1. Choose an agent", clients), labeled("2. Choose its access token", actionRow([createToken, choose])),
+        layout([labeled("1. Choose an agent", clients), refresh, labeled("2. Choose its access token", actionRow([createToken, choose])),
                 tokenLabel, labeled("3. Review and register", status), details, previewScroll, actionRow([previewButton, connect]), verifyButton], in: window!)
         discover()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
     func show() { showWindow(nil); NSApp.activate(ignoringOtherApps: true) }
 
+    @objc private func refreshStatus() { if !busy { discover() } }
     private func discover() {
+        let selectedID = installations.indices.contains(clients.indexOfSelectedItem) ? installations[clients.indexOfSelectedItem].id : nil
+        setBusy(true)
         Task {
+            defer { setBusy(false) }
             do {
-                let data = try await CommandRunner.run(binary, arguments: ["integrate", "list"])
-                installations = try JSONDecoder().decode([AgentInstallation].self, from: data)
-                clients.addItems(withTitles: installations.map { "\($0.name) · \($0.available ? "Installed" : "Not found")" })
+                let data = try await CommandRunner.run(binary, arguments: ["integrate", "status", "--json"])
+                installations = try JSONDecoder().decode([AgentStatus].self, from: data)
+                clients.removeAllItems()
+                clients.addItems(withTitles: installations.map(\.pickerLabel))
+                if let index = installations.firstIndex(where: { $0.id == selectedID }) { clients.selectItem(at: index) }
                 selectionChanged()
             } catch { status.stringValue = error.localizedDescription }
         }
@@ -77,7 +79,7 @@ final class AgentsWindow: NSWindowController {
         let index = clients.indexOfSelectedItem
         let detected = installations.indices.contains(index) && installations[index].available
         createToken.isEnabled = detected
-        status.stringValue = detected ? "Preview setup, then apply it. Existing token permissions are retained." : "Install this client, then reopen Connect agents to detect it."
+        status.stringValue = detected ? installations[index].detail + " Preview setup to change registration." : "Install this client, then reopen Connect agents to detect it."
     }
     @objc private func toggleDetails() { previewScroll.isHidden = details.state != .on }
     @objc private func newToken() {
@@ -132,6 +134,7 @@ final class AgentsWindow: NSWindowController {
     }
 
     private func setBusy(_ value: Bool) {
+        refresh.isEnabled = !value
         busy = value; clients.isEnabled = !value; choose.isEnabled = !value
         let index = clients.indexOfSelectedItem
         createToken.isEnabled = !value && installations.indices.contains(index) && installations[index].available

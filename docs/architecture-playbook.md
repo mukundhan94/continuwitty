@@ -799,3 +799,12 @@ tool discovery under a total timeout. It returns protocol status independently
 of client registration/observation and calls no memory tools. The native setup
 window consumes its JSON result. Tokens remain in private files; backend error
 bodies are not included in diagnostics.
+
+### User-level agent setup inventory
+
+`integrate status` joins installation discovery with read-only configuration
+adapters in `internal/agentconfig`. CLI inspection validates only supported stdio
+entry structure, executable presence, endpoint syntax, and private token-file
+syntax; it never starts configured commands. Native setup/status windows consume
+structured summaries without raw settings or secrets. Workspace/profile overrides,
+persistent intent/drift tracking, and authenticated presence are separate follow-ups.

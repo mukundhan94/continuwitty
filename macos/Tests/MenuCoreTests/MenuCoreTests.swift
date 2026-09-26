@@ -19,7 +19,8 @@ struct MenuCoreTests {
         try checks.testScopedAgentTokenRequest()
         try checks.testAnnualGlobalTokens()
         try await checks.testVerificationReports()
-        print("PASS: 9 native model and process checks")
+        try checks.testAgentSetupLabels()
+        print("PASS: 10 native model and process checks")
     }
     func testScopedAgentTokenRequest() throws {
         let id = "engram-vault"
@@ -34,6 +35,13 @@ struct MenuCoreTests {
         }
         do { _ = try AgentTokenRequest(client: "codex", project: id).arguments(output: "relative"); fail("Accepted relative path") }
         catch { checkTrue(error is CommandFailure) }
+    }
+    func testAgentSetupLabels() throws {
+        let raw = #"{"id":"codex","name":"Codex","available":true,"registration":"configured","detail":"User settings found.","checked_at":"2026-09-26T12:00:00Z"}"#
+        let agent = try JSONDecoder().decode(AgentStatus.self, from: Data(raw.utf8))
+        checkTrue(agent.pickerLabel.contains("Configured"))
+        checkTrue(agent.pickerLabel.contains("Installed"))
+        checkTrue(agent.displayText.contains("Live connection: not observed"))
     }
     func testVerificationReports() async throws {
         let raw = #"{"protocol_verified":false,"tool_count":0,"message":"Check token access.","checked_at":"2026-09-26T12:00:00Z","duration_ms":12,"endpoint":"http://localhost:8000","steps":[{"label":"Token accepted","status":"failed","duration_ms":12,"code":"authentication_rejected","detail":"Check expiry."}]}"#

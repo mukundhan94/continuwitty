@@ -6491,3 +6491,29 @@
   tokens changed. CodeScene safeguard passed with no findings after helper cleanup.
 - Graphify extraction refreshed; HTML remains over its node limit. No schema or
   server contract changes. Integration inventory and authenticated presence are next.
+
+## 2026-09-26 — Read-only agent configuration inventory
+
+- Added `integrate status [--json]` and help, with adapters for Codex TOML and
+  Claude Code/Desktop, Copilot CLI, and default-profile VS Code JSON user settings.
+- Added Agent setup status menu/window and refreshable registration labels in
+  Connect agents. Configured, missing, disabled, unreadable, uninspected, and needs
+  attention remain distinct from installation and from live MCP presence.
+- Inspection never executes configured commands or writes settings. Output omits
+  arbitrary config fields, command arguments, environment values, and token paths.
+  Recognized entries require an executable and private syntactically valid token.
+  Token validity/trust/live activity remain unverified; workspace/profile overrides,
+  JSONC, wrappers and custom names are explicitly outside this increment.
+- Verified actual Codex/Claude/Copilot CLI writers in isolated homes, Desktop
+  registration in the native DB smoke, preservation/redaction/malformed/symlink
+  cases, and native status UI against read-only local settings. This machine has
+  Codex and Claude Code user-level registrations; others were not found at the
+  supported user locations. No real client settings or tokens were modified.
+- Passed make check/evals, ten native checks/build, native DB smoke, BDD generation
+  and typecheck. CodeScene safeguard passed with no findings after helper cleanup.
+- Upgraded and smoke-tested installed diagnostics build HEAD-536bd44 before work.
+  Persistent registry/drift baselines, repair, and authenticated live presence remain
+  planned. This increment introduces no schema changes. Graphify extraction ran;
+  HTML remains above its size limit. Final acceptance recorded below.
+- Final acceptance: all 28 scenarios passed on rerun after starting the stopped
+  OrbStack engine. The initial run was interrupted by engine EOF after 19 passes.

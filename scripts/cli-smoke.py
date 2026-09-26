@@ -18,6 +18,13 @@ def assert_annual_token(token):
     remaining = datetime.fromisoformat(token['expires_at'].replace('Z', '+00:00')) - datetime.now(timezone.utc)
     assert 364.99 < remaining.total_seconds() / 86400 <= 365, token['expires_at']
 
+def verify_desktop_status(work):
+    statuses = json.loads(subprocess.check_output([binary, 'integrate', 'status', '--json'], text=True,
+        env={**os.environ, 'HOME':work, 'CODEX_HOME':str(Path(work) / '.codex'), 'CLAUDE_CONFIG_DIR':str(Path(work) / '.claude')}))
+    desktop = next(item for item in statuses if item['id'] == 'claude-desktop')
+    assert desktop['registration'] == 'configured', desktop
+    assert not desktop['client_observed'], desktop
+
 def verify_scoped_token(work, project_id):
     scoped_path = str(Path(work) / 'codex-read.token')
     scoped = json.loads(subprocess.check_output([
@@ -85,6 +92,7 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             desktop = json.loads((Path(work) / 'Library/Application Support/Claude/claude_desktop_config.json').read_text())
             assert token not in json.dumps(desktop), 'Desktop config copied a token secret'
             assert desktop['mcpServers']['continuwitty']['args'][-1] == token_path
+            verify_desktop_status(work)
             def call(name, args):
                 messages = [
                     {'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'smoke','version':'1'}}},

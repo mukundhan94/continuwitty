@@ -381,3 +381,30 @@ closes the old report. “Installed” in the picker means software discovery on
 Server reachability and token acceptance are evidence from the initialization
 request, not independent health or permission probes. Client configuration remains
 uninspected and client activity unobserved. No tools are executed by this test.
+
+## Agent setup inventory
+
+Open **Agent setup status…** from the menu bar, or run:
+
+```sh
+continuwitty integrate status
+continuwitty integrate status --json
+continuwitty integrate status --help
+```
+
+This reads the user-level `continuwitty` entry for Codex, Claude Code, Claude
+Desktop, Copilot CLI, and the default VS Code profile. It never launches the
+configured command, writes client settings, or includes config arguments/secrets
+in its output. Configured means a recognized stdio entry, executable, and private
+syntactically valid token file exist. It does not verify token expiry/revocation,
+client trust, workspace overrides, or a live connection. Use the explicit MCP
+test separately. The setup picker shows registration and installation separately;
+**Refresh agent status** rereads settings after changes.
+
+Codex respects `CODEX_HOME`; Claude Code respects `CLAUDE_CONFIG_DIR`. Copilot,
+Claude Desktop and VS Code use their standard macOS user locations. Named profiles,
+workspace/plugin settings, JSONC, environment overrides, wrapper commands and custom
+server names are not resolved in this increment. Unsupported configurations report
+Not inspected; unreadable/oversized/symlink files report Config unreadable. Disabled
+entries and missing executables/token files have distinct states. No persistent
+registry, drift baseline, repair, or live presence tracking is introduced yet.
