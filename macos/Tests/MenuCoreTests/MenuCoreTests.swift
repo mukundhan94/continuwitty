@@ -15,7 +15,29 @@ struct MenuCoreTests {
         checks.testHomebrewAndDevelopmentDiscovery()
         try await checks.testRunnerPipesInputWithoutShellExpansion()
         try await checks.testRunnerDrainsBothPipesAndReportsFailure()
-        print("PASS: 5 native model and process checks")
+        try checks.testPinnedReferences()
+        print("PASS: 6 native model and process checks")
+    }
+    func testPinnedReferences() throws {
+        let suite = "continuwitty-tests-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PinnedMemories(defaults: defaults)
+        let id = UUID().uuidString
+        try store.toggle(id)
+        checkEqual(store.ids, [id])
+        checkEqual(PinnedMemories(defaults: defaults).ids, [id])
+        checkTrue(store.contains(id))
+        try store.toggle(id)
+        checkTrue(store.ids.isEmpty)
+        defaults.set([id, id, "bad-id"], forKey: "pinnedEngramIDs")
+        checkEqual(store.ids, [id])
+        do { try store.toggle("bad-id"); fail("Accepted invalid reference") }
+        catch { checkTrue(error is CommandFailure) }
+        let limit = (0..<100).map { _ in UUID().uuidString }
+        defaults.set(limit, forKey: "pinnedEngramIDs")
+        do { try store.toggle(UUID().uuidString); fail("Exceeded pin limit") }
+        catch { checkEqual(store.ids.count, 100) }
     }
     func testCaptureValidationAndPrivatePayload() throws {
         checkFalse(Capture(title: "  ", body: "text", project: "p").isValid)

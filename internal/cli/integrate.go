@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"engram/internal/agentconfig"
 	"engram/internal/localstate"
 	"engram/internal/mcptokens"
 )
@@ -22,64 +23,133 @@ type integrationCommand struct {
 
 func runIntegrate(ctx context.Context, args []string, out, diagnostics io.Writer, getenv func(string) string) error {
 	if len(args) == 0 || isHelp(args[0]) {
-		_, err := io.WriteString(out, "Usage: continuwitty integrate <claude|codex|copilot|vscode> --token-file PATH [--dry-run]\nRegisters the stdio MCP bridge using the client's own configuration command.\nclaude = Claude Code; copilot = Copilot CLI; vscode = VS Code Copilot.\n")
+		_, err := io.WriteString(out, "Usage: continuwitty integrate <claude|claude-desktop|codex|copilot|vscode> --token-file PATH [--dry-run]\nUse integrate list to detect installed clients. Registers the stdio MCP bridge.\nclaude = Claude Code; copilot = Copilot CLI; vscode = VS Code Copilot.\n")
 		return err
 	}
-	target := args[0]
-	switch target {
-	case "claude", "codex", "copilot", "vscode":
-	default:
-		return fmt.Errorf("unknown integration %q; choose claude, codex, copilot, or vscode", target)
+	if args[0] == "list" {
+		return listAgents(args[1:], out)
 	}
-	flags := flag.NewFlagSet("integrate "+target, flag.ContinueOnError)
+	options, err := parseIntegration(args, diagnostics, getenv)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return options.apply(ctx, out, diagnostics)
+}
+
+type integrationOptions struct {
+	target, token, base, binary string
+	replace, dryRun             bool
+}
+
+func parseIntegration(args []string, diagnostics io.Writer, getenv func(string) string) (integrationOptions, error) {
+	options := integrationOptions{target: args[0]}
+	if !integrationTarget(options.target) {
+		return options, fmt.Errorf("unknown integration %q; use integrate list", options.target)
+	}
+	flags := flag.NewFlagSet("integrate "+options.target, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
-	token := flags.String("token-file", "", "existing owner-only MCP token file (required)")
-	base := flags.String("url", defaultURL(getenv), "API base URL")
-	binary := flags.String("binary", "", "absolute CLI binary path; default current executable")
-	dryRun := flags.Bool("dry-run", false, "print the command as JSON without changing client configuration")
+	flags.StringVar(&options.token, "token-file", "", "existing owner-only MCP token file (required)")
+	flags.StringVar(&options.base, "url", defaultURL(getenv), "API base URL")
+	flags.StringVar(&options.binary, "binary", "", "absolute CLI binary path; default current executable")
+	flags.BoolVar(&options.replace, "replace", false, "replace an existing Claude Desktop entry after backing it up")
+	flags.BoolVar(&options.dryRun, "dry-run", false, "preview without changing client configuration")
 	flags.Usage = func() {
-		fmt.Fprintf(diagnostics, "Usage: continuwitty integrate %s --token-file PATH [flags]\nOnly the token file path is saved in client configuration. Keep serve running.\n", target)
+		fmt.Fprintf(diagnostics, "Usage: continuwitty integrate %s --token-file PATH [flags]\nOnly the token file path is saved in client configuration. Keep serve running.\n", options.target)
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args[1:]); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return nil
-		}
-		return err
+		return options, err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("unexpected positional arguments")
+		return options, errors.New("unexpected positional arguments")
 	}
-	if *token == "" {
-		return errors.New("--token-file is required; use token create --output first")
+	return options, nil
+}
+
+func integrationTarget(target string) bool {
+	switch target {
+	case "claude", "claude-desktop", "codex", "copilot", "vscode":
+		return true
 	}
-	if _, err := endpointURL(*base); err != nil {
+	return false
+}
+
+func (options integrationOptions) apply(ctx context.Context, out, diagnostics io.Writer) error {
+	if _, err := endpointURL(options.base); err != nil {
 		return err
 	}
-	tokenPath, err := filepath.Abs(*token)
+	tokenPath, err := integrationToken(options.token)
 	if err != nil {
 		return err
+	}
+	executable, err := integrationBinary(options.binary)
+	if err != nil {
+		return err
+	}
+	if options.target == "claude-desktop" {
+		return options.desktop(executable, tokenPath, out)
+	}
+	if options.replace {
+		return errors.New("--replace is only supported for claude-desktop")
+	}
+	command := buildIntegration(options.target, executable, tokenPath, options.base)
+	if options.dryRun {
+		return json.NewEncoder(out).Encode(command)
+	}
+	return executeIntegration(ctx, command, out, diagnostics)
+}
+
+func integrationToken(path string) (string, error) {
+	if path == "" {
+		return "", errors.New("--token-file is required; use token create --output first")
+	}
+	tokenPath, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
 	}
 	raw, err := localstate.ReadSecret(tokenPath)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if _, _, err := mcptokens.ParsePlaintextToken(string(raw)); err != nil {
-		return errors.New("token file does not contain a valid MCP token")
+		return "", errors.New("token file does not contain a valid MCP token")
 	}
-	executable, err := integrationBinary(*binary)
+	return tokenPath, nil
+}
+
+func (options integrationOptions) desktop(executable, tokenPath string, out io.Writer) error {
+	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
 	}
-	command := buildIntegration(target, executable, tokenPath, *base)
-	if *dryRun {
-		return json.NewEncoder(out).Encode(command)
+	entry := agentconfig.Entry{Command: executable, Args: []string{"mcp", "--url", options.base, "--token-file", tokenPath}}
+	result, err := agentconfig.Desktop(agentconfig.DesktopOptions{Home: home, Entry: entry, Replace: options.replace, Preview: options.dryRun})
+	if err != nil {
+		return err
 	}
-	cmd := exec.CommandContext(ctx, command.Program, command.Args...)
+	if err := json.NewEncoder(out).Encode(result); err != nil {
+		return err
+	}
+	return nil
+}
+
+func executeIntegration(ctx context.Context, command integrationCommand, out, diagnostics io.Writer) error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	program := discoverExecutable(command.Program, home)
+	if program == "" {
+		return fmt.Errorf("%s is not installed or its CLI cannot be found", command.Program)
+	}
+	cmd := exec.CommandContext(ctx, program, command.Args...)
 	cmd.Stdout = out
 	cmd.Stderr = diagnostics
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("%s integration failed: %w; ensure the client CLI is installed, or inspect --dry-run", target, err)
+		return fmt.Errorf("%s integration failed: %w; inspect --dry-run", command.Program, err)
 	}
 	_, err = fmt.Fprintln(diagnostics, "Configured Continuwitty. Restart the client or reload MCP connections; keep continuwitty serve running.")
 	return err

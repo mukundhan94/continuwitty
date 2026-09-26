@@ -49,9 +49,13 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             issued = json.loads(subprocess.check_output(token_args, env=token_env, text=True))
             token = Path(token_path).read_text().strip()
             assert token not in json.dumps(issued)
-            for target in ['claude', 'codex', 'copilot', 'vscode']:
-                plan = subprocess.check_output([binary, 'integrate', target, '--token-file', token_path, '--url', base, '--dry-run'], text=True)
+            for target in ['claude', 'claude-desktop', 'codex', 'copilot', 'vscode']:
+                plan = subprocess.check_output([binary, 'integrate', target, '--token-file', token_path, '--url', base, '--dry-run'], text=True, env={**os.environ, 'HOME':work})
                 assert token not in plan and '--token-file' in plan
+            subprocess.check_output([binary, 'integrate', 'claude-desktop', '--token-file', token_path, '--url', base], text=True, env={**os.environ, 'HOME':work})
+            desktop = json.loads((Path(work) / 'Library/Application Support/Claude/claude_desktop_config.json').read_text())
+            assert token not in json.dumps(desktop), 'Desktop config copied a token secret'
+            assert desktop['mcpServers']['continuwitty']['args'][-1] == token_path
             def call(name, args):
                 messages = [
                     {'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'smoke','version':'1'}}},
@@ -75,6 +79,8 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
                 projects = memory('projects')
                 assert any(p['project_id'] == project_id for p in projects), projects
                 captured = memory('create', {'project_id':project_id, 'title':'Menu bar capture', 'body':'Native capture preserves private context.'})
+                restored = memory('get', {'engram_id':captured['engram_id']})
+                assert restored['detailed_summary_markdown'] == 'Native capture preserves private context.', restored
                 recent = memory('recent', {'project_id':project_id})
                 row = next(r for r in recent if r['engram_id'] == captured['engram_id'])
                 assert row['visibility_scope'] == 'private', row

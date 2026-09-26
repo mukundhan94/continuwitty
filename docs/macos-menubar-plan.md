@@ -13,13 +13,17 @@ partial milestones explicit. CLI, native app, and web UI use one API/database.
 - [x] Source app bundle build, CLI launcher, Homebrew packaging, help, and macOS CI.
 - [x] Go API-boundary tests, native model/process checks, native build, real DB smoke.
 - [ ] Manual UI verification: computer-use service times out; app process launch verified.
-- [ ] Global shortcut and pinned context (follow-up within this milestone).
+- [x] Global search/capture shortcuts with conflict reporting and disable toggle.
+- [x] Local pinned references with fresh API retrieval, unpin, and unavailable states.
+- [ ] Manually verify global shortcut delivery in another foreground app.
 
 ## 2. Connect agents
-- [ ] Detect Codex, Claude Code, Claude Desktop, Copilot CLI, and VS Code.
+- [x] Detect Codex, Claude Code, Claude Desktop, Copilot CLI, and VS Code.
+- [x] Menu bar client selector, token-file chooser, setup preview, and apply action.
 - [ ] Connect selected clients with individual scoped tokens.
 - [ ] Preview, preserve existing settings, repair, disconnect, and rollback.
-- [ ] Claude Desktop config adapter and optional MCPB distribution.
+- [x] Claude Desktop config adapter with conflict checks, private backup, and atomic write.
+- [ ] Optional MCPB distribution.
 - [ ] Distinguish configured, protocol verified, and observed-in-client status.
 - [ ] Integration fixture tests, token rollback tests, and isolated real-client verification.
 

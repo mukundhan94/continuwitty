@@ -59,8 +59,8 @@
 
 Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 
-- [ ] 1. Native companion: capture/search/service controls implemented and tested; visual/login validation, shortcuts, and pinned context remain.
-- [ ] 2. Detect/connect/verify agents, including Claude Desktop.
+- [ ] 1. Native companion: capture/search/service controls, shortcuts, and pinned context implemented; manual visual/hotkey/login validation remains.
+- [ ] 2. Agent discovery, preview/apply setup, and Claude Desktop configuration implemented; token creation UI, bulk setup, repair/remove, and live verification remain.
 - [ ] 3. Portable handoffs, private drafts, and import/export.
 - [ ] 4. Shared team workspaces, invitations, inbox, and permissions.
 - [ ] 5. Coordination, richer capture, and signed releases.

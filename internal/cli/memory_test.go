@@ -134,3 +134,25 @@ func assertMemoryLogin(t *testing.T, input map[string]string, credentials locals
 		}
 	}
 }
+
+func TestMemoryGetUsesAuthenticatedRehydrationRoute(t *testing.T) {
+	id := "00112233-4455-6677-8899-aabbccddeeff"
+	method, path, payload, err := memoryRequest("get", memoryInput{ID: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if method != "GET" {
+		t.Fatal(method)
+	}
+	if path != "/api/v1/engrams/"+id+"/rehydrate" {
+		t.Fatal(path)
+	}
+	if payload != nil {
+		t.Fatal("unexpected payload")
+	}
+	for _, invalid := range []string{"", "../../session/logout", "not-a-uuid"} {
+		if _, _, _, err := memoryRequest("get", memoryInput{ID: invalid}); err == nil {
+			t.Fatal("accepted invalid id")
+		}
+	}
+}

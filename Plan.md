@@ -2548,6 +2548,7 @@ Build a local-first memory system where agents and humans can:
 ## macOS companion (in progress)
 
 See [ordered implementation checklist](docs/macos-menubar-plan.md). The first
-source-built native companion adds service controls and private capture/search;
-manual UI/login validation, shortcuts, favorites, agent management, and handoffs
-remain tracked follow-ups.
+source-built native companion adds service controls, private capture/search, global
+shortcuts, ID-only favorites, and agent discovery/setup including Claude Desktop.
+Manual UI/hotkey/login validation, per-client token creation UI, bulk setup,
+repair/remove, live connection verification, and handoffs remain tracked follow-ups.

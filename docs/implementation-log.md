@@ -6357,3 +6357,32 @@
   It opens `http://127.0.0.1:8000/app/workspace` in the default browser.
 - Native checks/build, `make check`, and CodeScene pre-commit safeguard passed.
   Graphify report updated; its known HTML node-limit failure remains.
+
+### 2026-09-26: shortcuts and pinned context
+
+- Added registered global search/capture hotkeys, conflict rollback, and a toggle.
+- Added ID-only local favorites with fresh permission-checked rehydration, unpin,
+  and unavailable-reference handling; no memory content cache in preferences.
+- Added `memory get` with UUID validation and native database smoke coverage.
+- Native checks/build and Go checks/smoke passed. Physical shortcut delivery and
+  signed login-item verification remain explicit manual checks.
+
+### 2026-09-26: agent discovery and macOS setup
+
+- Added `integrate list` and menu-bar client discovery with token-file selection,
+  preview, and explicit configuration apply for five supported clients.
+- Added Claude Desktop setup with unrelated-settings preservation, owner-only
+  backups, atomic writes, idempotency, conflict refusal, and explicit replacement.
+  Preview never writes configuration or copies token secrets into settings.
+- Client CLI discovery now also checks standard Homebrew/user application paths,
+  supporting launches from the macOS menu bar without a shell PATH.
+- Validation: `make check` (8/8 evals), Go race tests, six native checks, release
+  app build/signature verification, native Postgres/MCP smoke, BDD generation,
+  and acceptance type-check passed. Real Claude Code/Codex/Copilot registration
+  passed in isolated homes with unrelated settings preserved and no token leaks.
+- CodeScene MCP pre-commit safeguard passed; existing integrate.go health remained
+  stable. Graphify refreshed extraction; HTML rendering still exceeds its node limit.
+- Token creation UI, bulk setup, repair/removal, live client verification, physical
+  shortcut delivery, and manual native UI/login testing remain tracked follow-ups.
+  No schema or API endpoint changes.
+- Final Docker acceptance: all 28 scenarios passed; temporary test stack removed.

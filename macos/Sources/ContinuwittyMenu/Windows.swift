@@ -87,28 +87,37 @@ final class CaptureWindow: NSWindowController {
 }
 
 @MainActor
-final class SearchWindow: NSWindowController {
+final class SearchWindow: NSWindowController, NSWindowDelegate {
     let binary: String
     let query = NSSearchField()
     let results = NSPopUpButton()
     let preview = NSTextView()
     let status = NSTextField(wrappingLabelWithString: "Search shared context or browse recent memories.")
     let searchButton = NSButton(title: "Search", target: nil, action: nil)
+    let pinButton = NSButton(title: "Pin memory", target: nil, action: nil)
+    let pins = PinnedMemories()
     let copyButton = NSButton(title: "Copy preview", target: nil, action: nil)
     var memories: [Memory] = []
     var busy = false
+    private var pinTask: Task<Void, Never>?
 
-    init(binary: String, recent: Bool) {
+    init(binary: String, mode: MemoryViewMode) {
         self.binary = binary
         super.init(window: makePanel(title: "Find an engram"))
+        window?.delegate = self
         query.placeholderString = "What do you want to recall?"
         query.target = self; query.action = #selector(search)
         searchButton.target = self; searchButton.action = #selector(search)
         results.target = self; results.action = #selector(selectMemory)
         copyButton.target = self; copyButton.action = #selector(copyMemory); copyButton.isEnabled = false
+        pinButton.target = self; pinButton.action = #selector(togglePin); pinButton.isEnabled = false
         preview.isEditable = false
-        layout([query, searchButton, results, textArea(preview), status, copyButton], in: window!)
-        if recent { load(action: "recent", payload: [:]) }
+        layout([query, searchButton, results, textArea(preview), status, pinButton, copyButton], in: window!)
+        switch mode {
+        case .recent: load(action: "recent", payload: [:])
+        case .pinned: loadPinned()
+        case .search: break
+        }
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
     func show() { showWindow(nil); NSApp.activate(ignoringOtherApps: true) }
@@ -123,7 +132,7 @@ final class SearchWindow: NSWindowController {
             defer { busy = false; searchButton.isEnabled = true }
             do {
                 let data = try await CommandRunner.run(binary, arguments: ["memory", action], input: JSONEncoder().encode(payload))
-                memories = try JSONDecoder().decode([Memory].self, from: data)
+                memories = try JSONDecoder().decode([Memory]?.self, from: data) ?? []
                 results.removeAllItems(); results.addItems(withTitles: memories.map(\.title))
                 status.stringValue = memories.isEmpty ? "No memories found." : "\(memories.count) memories"
                 selectMemory()
@@ -132,9 +141,42 @@ final class SearchWindow: NSWindowController {
     }
     @objc private func selectMemory() {
         let index = results.indexOfSelectedItem
-        copyButton.isEnabled = memories.indices.contains(index)
-        preview.string = copyButton.isEnabled ? memories[index].preview : ""
+        pinButton.isEnabled = memories.indices.contains(index)
+        preview.string = pinButton.isEnabled ? memories[index].preview : ""
+        copyButton.isEnabled = !preview.string.isEmpty
+        pinButton.title = pinButton.isEnabled && pins.contains(memories[index].engram_id) ? "Unpin memory" : "Pin memory"
     }
+    @objc private func togglePin() {
+        guard memories.indices.contains(results.indexOfSelectedItem) else { return }
+        do {
+            try pins.toggle(memories[results.indexOfSelectedItem].engram_id)
+            selectMemory()
+        } catch { status.stringValue = error.localizedDescription }
+    }
+    private func loadPinned() {
+        busy = true; searchButton.isEnabled = false; status.stringValue = "Loading pinned context…"
+        pinTask = Task {
+            defer { busy = false; searchButton.isEnabled = true }
+            var loaded: [Memory] = []
+            var unavailable = 0
+            for id in pins.ids {
+                if Task.isCancelled { return }
+                do {
+                    let data = try await CommandRunner.run(binary, arguments: ["memory", "get"], input: JSONEncoder().encode(["engram_id": id]))
+                    loaded.append(try JSONDecoder().decode(Memory.self, from: data))
+                } catch {
+                    unavailable += 1
+                    loaded.append(Memory(id: id, title: "Unavailable · \(id.prefix(8))"))
+                }
+            }
+            memories = loaded
+            results.removeAllItems(); results.addItems(withTitles: memories.map(\.title))
+            status.stringValue = "\(loaded.count) pinned · \(unavailable) unavailable. Unpin unavailable references if no longer needed."
+            selectMemory()
+        }
+    }
+    func windowWillClose(_ notification: Notification) { pinTask?.cancel() }
+    override func close() { pinTask?.cancel(); super.close() }
     @objc private func copyMemory() {
         guard memories.indices.contains(results.indexOfSelectedItem) else { return }
         let memory = memories[results.indexOfSelectedItem]

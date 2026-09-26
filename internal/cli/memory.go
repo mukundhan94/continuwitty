@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/google/uuid"
 	"io"
 	"net/url"
 	"strings"
@@ -16,6 +17,7 @@ type memoryInput struct {
 	Body    string `json:"body"`
 	Project string `json:"project_id"`
 	Query   string `json:"query"`
+	ID      string `json:"engram_id"`
 }
 
 type memoryOptions struct {
@@ -24,7 +26,7 @@ type memoryOptions struct {
 
 func (c commandIO) runMemory(ctx context.Context, args []string) error {
 	if rootHelp(args) {
-		_, err := io.WriteString(c.out, "Usage: continuwitty memory <create|search|recent|projects> [--url URL] [--data-dir PATH]\nReads a JSON object from stdin for create/search/recent. Fields: title, body, project_id, query.\nCreates private engrams. Uses managed local credentials; requires a running local server.\nOutputs API JSON. Empty project_id uses the server's default project on create.\n")
+		_, err := io.WriteString(c.out, "Usage: continuwitty memory <create|search|recent|projects|get> [--url URL] [--data-dir PATH]\nReads a JSON object from stdin for create/search/recent/get. Fields: title, body, project_id, query, engram_id.\nCreates private engrams. Uses managed local credentials; requires a running local server.\nOutputs API JSON. Empty project_id uses the server's default project on create.\n")
 		return err
 	}
 	if !memoryAction(args[0]) {
@@ -68,7 +70,7 @@ func (c commandIO) executeMemory(ctx context.Context, options memoryOptions) err
 
 func memoryAction(action string) bool {
 	switch action {
-	case "create", "search", "recent", "projects":
+	case "create", "search", "recent", "projects", "get":
 		return true
 	}
 	return false
@@ -113,17 +115,12 @@ func localAdmin(ctx context.Context, options memoryOptions, getenv func(string) 
 
 func memoryRequest(action string, input memoryInput) (string, string, any, error) {
 	switch action {
+	case "get":
+		return getMemoryRequest(input)
 	case "create":
 		return createMemoryRequest(input)
 	case "search":
-		if strings.TrimSpace(input.Query) == "" {
-			return "", "", nil, errors.New("query is required")
-		}
-		payload := map[string]any{"query": input.Query, "top_k": 20}
-		if input.Project != "" {
-			payload["project_id"] = input.Project
-		}
-		return "POST", "/api/v1/engrams/query", payload, nil
+		return searchMemoryRequest(input)
 	case "recent":
 		query := url.Values{"limit": {"20"}}
 		if input.Project != "" {
@@ -141,4 +138,23 @@ func createMemoryRequest(input memoryInput) (string, string, any, error) {
 		return "", "", nil, errors.New("title and body are required")
 	}
 	return "POST", "/api/v1/engrams", map[string]any{"title": input.Title, "detailed_summary_markdown": input.Body, "project_id": input.Project, "visibility_scope": "private"}, nil
+}
+
+func getMemoryRequest(input memoryInput) (string, string, any, error) {
+	id, err := uuid.Parse(input.ID)
+	if err != nil {
+		return "", "", nil, errors.New("engram_id must be a UUID")
+	}
+	return "GET", "/api/v1/engrams/" + id.String() + "/rehydrate", nil, nil
+}
+
+func searchMemoryRequest(input memoryInput) (string, string, any, error) {
+	if strings.TrimSpace(input.Query) == "" {
+		return "", "", nil, errors.New("query is required")
+	}
+	payload := map[string]any{"query": input.Query, "top_k": 20}
+	if input.Project != "" {
+		payload["project_id"] = input.Project
+	}
+	return "POST", "/api/v1/engrams/query", payload, nil
 }

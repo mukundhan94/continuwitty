@@ -118,8 +118,7 @@ continuwitty integrate vscode --token-file "$HOME/.config/continuwitty/agents.to
 Copilot. The respective `claude`, `codex`, `copilot`, or `code` command must be on
 PATH. Configuration is user-scoped and uses the name `continuwitty`; existing
 same-name behavior follows that client's add command. Unrelated settings are
-managed/preserved by the client itself. Claude Desktop is not covered by these
-commands. `--dry-run` prints the planned invocation without executing it.
+managed/preserved by the client itself. Claude Desktop is also supported with the dedicated `claude-desktop` target. `--dry-run` prints the planned invocation without executing it.
 
 Client configurations contain the absolute CLI path and token-file path, not the
 secret. Homebrew's stable bin path is preferred so upgrades do not break clients.
@@ -229,3 +228,58 @@ continuwitty memory --help
 Both bodies and search text travel through stdin, not process arguments. Captures
 are always private; team sharing and portable handoffs are separate future
 milestones in [the implementation checklist](macos-menubar-plan.md).
+
+### Shortcuts and pinned context
+
+Use Control–Option–Command–K to search and Control–Option–Command–N for a new
+capture. The menu has a shortcut toggle; if another app owns either shortcut,
+registration is rolled back and the menu offers a retry. No clipboard/screen
+monitoring or Accessibility permission is needed for these registered hotkeys.
+Physical key delivery remains a manual macOS verification item.
+
+Pin/unpin a search or recent result, then choose Pinned context from the menu.
+Favorites store only IDs in this Mac's preferences (up to 100). Opening pinned
+context rechecks API access and fetches current content. Deleted/inaccessible
+references appear unavailable and can still be unpinned. These are personal
+menu bar favorites, separate from session pins and project sharing.
+
+Retrieve a full memory via the same authenticated rehydration API:
+
+```sh
+printf '%s' '{"engram_id":"YOUR_UUID"}' | continuwitty memory get
+```
+
+### Agent discovery and Claude Desktop
+
+Choose **Connect agents…** from the menu. Detected clients can be configured by
+choosing their private token file, reviewing Preview setup, then applying the
+configuration. Create a separate scoped token for each client with the existing
+`token create --project ... --scope read|write --output ...` command. Automatic
+per-client token creation and bulk setup remain the next milestone.
+
+```sh
+continuwitty integrate list
+continuwitty integrate claude-desktop --token-file /absolute/path/claude.token --dry-run
+continuwitty integrate claude-desktop --token-file /absolute/path/claude.token
+```
+
+Discovery checks PATH, standard Homebrew directories, `~/.local/bin`, and macOS
+Applications folders; it does not scan transcripts, tokens, or client history.
+Codex/Claude Code/Copilot CLI require their CLI; VS Code can use its app-bundled
+`code` launcher. Detected means available for configuration, not connected.
+
+Claude Desktop setup merges only `mcpServers.continuwitty` into its user config,
+preserves other settings, writes atomically, and creates a private backup when
+modifying an existing file. Invalid JSON and symlink files are rejected. An
+identical entry is a no-op. Conflicting entries require explicit `--replace`;
+preview that replacement with `--replace --dry-run` first. Preview does not create
+files or backups and reports `would_change` separately from `changed`.
+
+Other clients still use their own configuration commands and same-name behavior.
+Desktop backups can be restored manually after inspecting any subsequent edits;
+automatic repair, rollback, and disconnect are still planned. Restart/reconnect
+the client after configuration and approve its tools there. The menu explicitly
+reports **configured**, not protocol verified or observed in the client.
+
+Claude Desktop configuration format follows the official
+[MCP local server guide](https://modelcontextprotocol.io/docs/develop/connect-local-servers).

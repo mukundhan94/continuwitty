@@ -49,3 +49,28 @@ func TestIntegrationPlansUseFilesNotSecrets(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudeDesktopIntegrationUsesIsolatedHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	token := filepath.Join(home, "desktop.token")
+	secret := mcptokens.BuildPlaintextToken(uuid.New(), strings.Repeat("s", 32))
+	if err := localstate.WriteNew(token, []byte(secret)); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"integrate", "claude-desktop", "--token-file", token, "--binary", "/opt/homebrew/bin/continuwitty"}
+	var out bytes.Buffer
+	if err := Run(context.Background(), append(args, "--dry-run"), strings.NewReader(""), &out, io.Discard, func(string) string { return "" }, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), secret) {
+		t.Fatal("preview leaks token")
+	}
+	out.Reset()
+	if err := Run(context.Background(), args, strings.NewReader(""), &out, io.Discard, func(string) string { return "" }, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), secret) {
+		t.Fatal("result leaks token")
+	}
+}

@@ -10,6 +10,9 @@ public struct Memory: Decodable, Equatable {
     public let title: String
     public let abstract: String?
     public let detailed_summary_markdown: String?
+    public init(id: String, title: String, body: String? = nil) {
+        self.engram_id = id; self.title = title; self.abstract = nil; self.detailed_summary_markdown = body
+    }
     public var preview: String { detailed_summary_markdown ?? abstract ?? "" }
 }
 
