@@ -2556,3 +2556,6 @@ repair/remove, observing connections inside agents, and handoffs remain tracked 
 Read-only MCP protocol verification is available in the CLI and agent setup window.
 
 The public Homebrew tap is published. Source is private; source installation and upgrades require authorized GitHub access.
+
+Native token setup offers selected-project or explicit global read/write access,
+with 7/30/90/180/365-day expiry options and private token files.

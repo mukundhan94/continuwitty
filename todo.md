@@ -70,3 +70,5 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - [ ] Follow through on [prioritized UX improvements](docs/ux-audit-2026-09-26.md#follow-up-order).
 
 - [x] Read-only MCP verification from CLI and native agent setup; document private-source Homebrew access.
+
+- [x] Native scoped and global read/write token creation with expiry choices up to 365 days.

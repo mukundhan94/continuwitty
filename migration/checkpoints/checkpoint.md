@@ -1211,3 +1211,22 @@
 - Remaining: actual client connection observation, repair/disconnect, bulk setup,
   broader web-page audit, and handoff workflows. Installed Homebrew version is not
   upgraded by this phase; use an authorized Git credential helper before upgrading.
+
+## 2026-09-26 — Annual scoped and global tokens
+
+- Native token creation now offers 7/30/90/180/365-day lifetimes and explicit
+  selected-project or global read/write scope. Global mode disables project/access
+  selectors and omits the project allowlist; user permissions still apply.
+- Default remains project-restricted, read-only, 30 days. Global mode works without
+  an existing project. Model rejects ambiguous global/project combinations and
+  native expiry values outside 1–365 days. Existing CLI/API range is unchanged.
+- Native model tests cover annual scopes, defaults, and invalid global requests.
+  Disposable native DB smoke checks actual 365-day expiry, project allowlists,
+  unrestricted write tokens, MCP operations, revocation, and private token storage.
+- Passed make check (8 evals), eight native checks/build, native DB smoke, BDD
+  generation/typecheck. Isolated native UI inspection confirmed global access
+  locks and one-year selection without creating real credentials.
+- No schema/API changes; documentation includes equivalent annual CLI commands.
+- Final validation: all 28 Docker acceptance scenarios passed; CodeScene MCP
+  safeguard passed with no findings. Graphify extraction completed; HTML rendering
+  remains above the graph node limit.

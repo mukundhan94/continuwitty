@@ -8,6 +8,8 @@ final class TokenWindow: NSWindowController {
     private let onCreated: (String) -> Void
     private let projects = NSPopUpButton()
     private let access = NSPopUpButton()
+    private let scope = NSPopUpButton()
+    private let expiryDays = [7, 30, 90, 180, 365]
     private let expiry = NSPopUpButton()
     private let create = NSButton(title: "Create token", target: nil, action: nil)
     private let status = NSTextField(wrappingLabelWithString: "Loading projects…")
@@ -16,34 +18,47 @@ final class TokenWindow: NSWindowController {
 
     init(binary: String, client: String, onCreated: @escaping (String) -> Void) {
         self.binary = binary; self.client = client; self.onCreated = onCreated
-        super.init(window: makePanel(title: "Create token for \(client)", height: 480))
+        super.init(window: makePanel(title: "Create token for \(client)", height: 580))
         access.addItems(withTitles: ["Read memories", "Read and write memories"])
-        expiry.addItems(withTitles: ["7 days", "30 days", "90 days"]); expiry.selectItem(at: 1)
+        scope.addItems(withTitles: ["Selected project", "Global read and write"])
+        scope.target = self; scope.action = #selector(scopeChanged)
+        expiry.addItems(withTitles: ["7 days", "30 days", "90 days", "180 days", "1 year (365 days)"]); expiry.selectItem(at: 1)
         create.target = self; create.action = #selector(submit); create.isEnabled = false
-        let explanation = NSTextField(wrappingLabelWithString: "This token is for one agent and one project. Read access is the default. Write access allows changes within that project.")
-        layout([explanation, labeled("Project", projects), labeled("Access", access), labeled("Expires after", expiry), status, create], in: window!)
+        let explanation = NSTextField(wrappingLabelWithString: "Choose a project or global read/write access. Global tokens cover all current and future projects your account can access. Account permissions still apply.")
+        layout([explanation, labeled("Token scope", scope), labeled("Project", projects), labeled("Access", access), labeled("Expires after", expiry), status, create], in: window!)
         Task {
             do {
                 let data = try await CommandRunner.run(binary, arguments: ["memory", "projects"])
                 records = try JSONDecoder().decode([Project]?.self, from: data) ?? []
                 projects.addItems(withTitles: records.map(\.name))
-                create.isEnabled = !records.isEmpty
-                status.stringValue = records.isEmpty ? "Create a project in the web UI first." : "The secret is saved in a private local file. Client settings reference only its path."
-            } catch { status.stringValue = "Start the server, then reopen this window. \(error.localizedDescription)" }
+                scopeChanged()
+            } catch { scopeChanged(); status.stringValue = "Could not load projects. Start the server and reopen this window, or choose global access. \(error.localizedDescription)" }
         }
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
     func show() { showWindow(nil); NSApp.activate(ignoringOtherApps: true) }
+    private var isGlobal: Bool { scope.indexOfSelectedItem == 1 }
+    @objc private func scopeChanged() {
+        projects.isEnabled = !busy && !isGlobal
+        access.isEnabled = !busy && !isGlobal
+        if isGlobal { access.selectItem(at: 1) }
+        create.isEnabled = !busy && (isGlobal || !records.isEmpty)
+        status.stringValue = isGlobal
+            ? "Global read/write includes all tools allowed by your account, without a project restriction. The secret is saved in a private local file."
+            : "Choose a project and access level. The secret is saved in a private local file."
+    }
     @objc private func submit() {
-        guard !busy, records.indices.contains(projects.indexOfSelectedItem) else { return }
-        let request = AgentTokenRequest(client: client, project: records[projects.indexOfSelectedItem].project_id,
-                                        write: access.indexOfSelectedItem == 1, days: [7, 30, 90][expiry.indexOfSelectedItem])
-        busy = true; create.isEnabled = false; projects.isEnabled = false; access.isEnabled = false; expiry.isEnabled = false
+        guard !busy, isGlobal || records.indices.contains(projects.indexOfSelectedItem) else { return }
+        let request = AgentTokenRequest(client: client, project: isGlobal ? "" : records[projects.indexOfSelectedItem].project_id,
+                                        write: access.indexOfSelectedItem == 1, days: expiryDays[expiry.indexOfSelectedItem], global: isGlobal)
+        busy = true; scope.isEnabled = false; create.isEnabled = false; projects.isEnabled = false; access.isEnabled = false; expiry.isEnabled = false
         window?.standardWindowButton(.closeButton)?.isEnabled = false
         status.stringValue = "Creating a private token…"
         Task {
             defer {
-                busy = false; create.isEnabled = true; projects.isEnabled = true; access.isEnabled = true; expiry.isEnabled = true
+                busy = false; scope.isEnabled = true; expiry.isEnabled = true
+                let message = status.stringValue
+                scopeChanged(); status.stringValue = message
                 window?.standardWindowButton(.closeButton)?.isEnabled = true
             }
             do {

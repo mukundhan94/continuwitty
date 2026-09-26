@@ -1,5 +1,6 @@
 """Smoke-test a bundled CLI against a disposable database supplied via DATABASE_URL."""
 import http.cookiejar
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -13,12 +14,17 @@ import uuid
 binary = str(Path(os.environ.get('CONTINUWITTY_SMOKE_BINARY', 'bin/continuwitty')).resolve())
 base = 'http://127.0.0.1:58439'
 
+def assert_annual_token(token):
+    remaining = datetime.fromisoformat(token['expires_at'].replace('Z', '+00:00')) - datetime.now(timezone.utc)
+    assert 364.99 < remaining.total_seconds() / 86400 <= 365, token['expires_at']
+
 def verify_scoped_token(work, project_id):
     scoped_path = str(Path(work) / 'codex-read.token')
     scoped = json.loads(subprocess.check_output([
         binary, 'token', 'create', '--name', 'Continuwitty · codex',
-        '--scope', 'read', '--project', project_id, '--expires-in', '30',
+        '--scope', 'read', '--project', project_id, '--expires-in', '365',
         '--output', scoped_path, '--url', base, '--data-dir', work], text=True))
+    assert_annual_token(scoped)
     assert scoped['scope'] == 'read' and scoped['allowed_project_ids'] == [project_id], scoped
     assert Path(scoped_path).stat().st_mode & 0o077 == 0
     assert Path(scoped_path).read_text().strip() not in json.dumps(scoped)
@@ -61,12 +67,15 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             credentials = json.loads((Path(work) / 'credentials.json').read_text()) if not os.environ.get('DATABASE_URL') else {'username':'admin','password':'admin123'}
             api('/api/v1/session/login', {'username':credentials['username'],'password':credentials['password'],'csrf_token':csrf})
             token_path = str(Path(work) / 'agent.token')
-            token_args = [binary, 'token', 'create', '--name', 'cli-smoke', '--scope', 'write', '--expires-in', '1', '--output', token_path, '--url', base, '--data-dir', work]
+            token_args = [binary, 'token', 'create', '--name', 'cli-smoke', '--scope', 'write', '--expires-in', '365', '--output', token_path, '--url', base, '--data-dir', work]
             token_env = dict(os.environ)
             if os.environ.get('DATABASE_URL'):
                 token_args += ['--username', 'admin']
                 token_env['CONTINUWITTY_PASSWORD'] = 'admin123'
             issued = json.loads(subprocess.check_output(token_args, env=token_env, text=True))
+            assert_annual_token(issued)
+            assert issued['scope'] == 'write', issued
+            assert not issued.get('allowed_project_ids'), issued
             token = Path(token_path).read_text().strip()
             assert token not in json.dumps(issued)
             for target in ['claude', 'claude-desktop', 'codex', 'copilot', 'vscode']:

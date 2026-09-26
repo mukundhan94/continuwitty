@@ -17,7 +17,7 @@ final class AgentsWindow: NSWindowController {
     private let binary: String
     private let clients = NSPopUpButton()
     private var tokenWindow: TokenWindow?
-    private let createToken = NSButton(title: "Create scoped token…", target: nil, action: nil)
+    private let createToken = NSButton(title: "Create access token…", target: nil, action: nil)
     private let details = NSButton(checkboxWithTitle: "Show technical configuration", target: nil, action: nil)
     private var previewScroll: NSScrollView!
     private let tokenLabel = NSTextField(wrappingLabelWithString: "No token selected. Create one for this agent or choose an existing file.")

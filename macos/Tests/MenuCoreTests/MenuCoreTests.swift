@@ -17,13 +17,14 @@ struct MenuCoreTests {
         try await checks.testRunnerDrainsBothPipesAndReportsFailure()
         try checks.testPinnedReferences()
         try checks.testScopedAgentTokenRequest()
-        print("PASS: 7 native model and process checks")
+        try checks.testAnnualGlobalTokens()
+        print("PASS: 8 native model and process checks")
     }
     func testScopedAgentTokenRequest() throws {
         let id = "engram-vault"
         let output = "/tmp/token with spaces.token"
         let args = try AgentTokenRequest(client: "codex", project: id).arguments(output: output)
-        checkEqual(args, ["token", "create", "--name", "Continuwitty · codex", "--scope", "read", "--project", id, "--expires-in", "30", "--output", output])
+        checkEqual(args, ["token", "create", "--name", "Continuwitty · codex", "--scope", "read", "--expires-in", "30", "--output", output, "--project", id])
         let write = try AgentTokenRequest(client: "claude-desktop", project: id, write: true, days: 7).arguments(output: output)
         checkTrue(write.contains("write")); checkTrue(write.contains("7"))
         for request in [AgentTokenRequest(client: "unknown", project: id), AgentTokenRequest(client: "codex", project: ""), AgentTokenRequest(client: "codex", project: id, days: 0)] {
@@ -32,6 +33,19 @@ struct MenuCoreTests {
         }
         do { _ = try AgentTokenRequest(client: "codex", project: id).arguments(output: "relative"); fail("Accepted relative path") }
         catch { checkTrue(error is CommandFailure) }
+    }
+    func testAnnualGlobalTokens() throws {
+        let output = "/tmp/annual.token"
+        let scoped = try AgentTokenRequest(client: "codex", project: "named-project", write: true, days: 365).arguments(output: output)
+        checkTrue(scoped.contains("365")); checkTrue(scoped.contains("--project"))
+        let global = try AgentTokenRequest(client: "codex", project: "", write: true, days: 365, global: true).arguments(output: output)
+        checkTrue(global.contains("write")); checkTrue(global.contains("365")); checkFalse(global.contains("--project"))
+        for request in [AgentTokenRequest(client: "codex", project: "", write: true, days: 366, global: true),
+                        AgentTokenRequest(client: "codex", project: "", global: true),
+                        AgentTokenRequest(client: "codex", project: "project", write: true, global: true)] {
+            do { _ = try request.arguments(output: output); fail("Accepted invalid global request") }
+            catch { checkTrue(error is CommandFailure) }
+        }
     }
     func testPinnedReferences() throws {
         let suite = "continuwitty-tests-" + UUID().uuidString

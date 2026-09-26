@@ -311,8 +311,8 @@ Upgrade with `brew upgrade --fetch-HEAD continuwitty`.
 
 ## Guided menu bar setup
 
-Open **Connect agents…**, choose an installed client, then **Create scoped token…**.
-Select its project, read or read/write access, and an expiry (7, 30, or 90 days).
+Open **Connect agents…**, choose an installed client, then **Create access token…**.
+Select its project, read or read/write access, and an expiry (7, 30, 90, 180, or 365 days).
 The default is read-only access for 30 days. A new private token file is saved under
 `~/Library/Application Support/continuwitty/tokens/`; its secret is never displayed
 or copied into client settings. Named project IDs are supported.
@@ -347,3 +347,21 @@ error contents. Success returns JSON with `protocol_verified`, `tool_count`, and
 executed under the token’s scope/project restrictions. This check does not inspect
 client configuration or establish that an agent has connected; restart/reconnect
 the agent and approve tools in that client separately.
+
+## One-year and global tokens
+
+In **Connect agents → Create access token**, choose **Selected project** for a
+project-restricted token, or **Global read and write** for all current and future
+projects accessible to your account. Global mode removes the token’s project
+allowlist; it does not bypass account permissions. Both modes offer **1 year
+(365 days)**. The default remains selected-project, read-only, 30 days.
+
+Equivalent CLI commands (use a new output file each time):
+
+```sh
+continuwitty token create --name annual-project --scope write --project PROJECT_ID --expires-in 365 --output /absolute/path/project.token
+continuwitty token create --name annual-global --scope write --expires-in 365 --output /absolute/path/global.token
+```
+
+Omitting `--project` creates a global token. The existing CLI/API expiry range is
+unchanged for compatibility; the native picker offers up to one year.
