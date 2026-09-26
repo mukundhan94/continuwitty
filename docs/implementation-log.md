@@ -6344,3 +6344,7 @@
   computer-use service timeouts; launch-at-login registration is not yet manually
   verified. Those checks, shortcuts, and pinned context remain unchecked.
 - Graphify regenerated its report; HTML rendering still exceeds the node limit.
+
+- Homebrew installation exposed nested SwiftPM sandbox-exec incompatibility.
+  The recipe now disables SwiftPM's nested sandbox only for Homebrew builds;
+  Homebrew's enclosing sandbox remains enabled. Retesting the installation.

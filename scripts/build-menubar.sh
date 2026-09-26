@@ -1,7 +1,12 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-swift build --package-path macos -c release --product ContinuwittyMenu
+# Homebrew already confines the build; macOS disallows a nested sandbox-exec.
+if [ "${CONTINUWITTY_HOMEBREW_BUILD:-0}" = "1" ]; then
+  swift build --disable-sandbox --package-path macos -c release --product ContinuwittyMenu
+else
+  swift build --package-path macos -c release --product ContinuwittyMenu
+fi
 app="${1:-bin/Continuwitty.app}"
 mkdir -p "$app/Contents/MacOS"
 cp macos/.build/release/ContinuwittyMenu "$app/Contents/MacOS/ContinuwittyMenu"

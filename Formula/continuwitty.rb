@@ -17,6 +17,7 @@ class Continuwitty < Formula
     ldflags = "-s -w -X main.version=#{version} " \
               "-X engram/internal/localdb.DefaultBin=#{Formula["postgresql@17"].opt_bin}"
     system "go", "build", *std_go_args(ldflags: ldflags), "-tags", "embedweb", "./cmd/continuwitty"
+    ENV["CONTINUWITTY_HOMEBREW_BUILD"] = "1"
     system "./scripts/build-menubar.sh", "#{libexec}/Continuwitty.app"
   end
 
