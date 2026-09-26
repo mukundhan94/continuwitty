@@ -3,7 +3,7 @@ class Continuwitty < Formula
   homepage "https://github.com/mukundhan94/continuwitty"
   head "https://github.com/mukundhan94/continuwitty.git", branch: "main"
 
-  depends_on :macos
+  depends_on macos: :ventura
   depends_on "go" => :build
   depends_on "node" => :build
   depends_on "postgresql@17"
@@ -17,6 +17,7 @@ class Continuwitty < Formula
     ldflags = "-s -w -X main.version=#{version} " \
               "-X engram/internal/localdb.DefaultBin=#{Formula["postgresql@17"].opt_bin}"
     system "go", "build", *std_go_args(ldflags: ldflags), "-tags", "embedweb", "./cmd/continuwitty"
+    system "./scripts/build-menubar.sh", "#{libexec}/Continuwitty.app"
   end
 
   service do
@@ -30,6 +31,8 @@ class Continuwitty < Formula
     <<~EOS
       Start the database, web UI, and MCP API together:
         continuwitty serve
+      Open the native menu bar companion:
+        continuwitty menubar
       Open http://127.0.0.1:8000/app/workspace
       Show your generated local login:
         continuwitty credentials
@@ -45,6 +48,8 @@ class Continuwitty < Formula
   end
 
   test do
+    assert_predicate libexec/"Continuwitty.app/Contents/MacOS/ContinuwittyMenu", :executable?
+    assert_match "menu bar", shell_output("#{bin}/continuwitty menubar --help")
     assert_match "Usage: continuwitty", shell_output("#{bin}/continuwitty --help")
     assert_match "-scope", shell_output("#{bin}/continuwitty token create --help 2>&1")
     assert_match "--token-file", shell_output("#{bin}/continuwitty integrate codex --help 2>&1")

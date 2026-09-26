@@ -67,6 +67,19 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
                 return replies[-1]['result']['structuredContent']
             project = call('project_create', {'project_id':str(uuid.uuid4()), 'name':'CLI smoke project'})
             project_id = project['project']['project_id']
+            if not os.environ.get('DATABASE_URL'):
+                def memory(action, payload=None):
+                    return json.loads(subprocess.check_output(
+                        [binary, 'memory', action, '--url', base, '--data-dir', work],
+                        input=json.dumps(payload or {}), text=True))
+                projects = memory('projects')
+                assert any(p['project_id'] == project_id for p in projects), projects
+                captured = memory('create', {'project_id':project_id, 'title':'Menu bar capture', 'body':'Native capture preserves private context.'})
+                recent = memory('recent', {'project_id':project_id})
+                row = next(r for r in recent if r['engram_id'] == captured['engram_id'])
+                assert row['visibility_scope'] == 'private', row
+                matches = memory('search', {'project_id':project_id, 'query':'Native capture private context'})
+                assert any(r['engram_id'] == captured['engram_id'] for r in matches), matches
             created = call('engram_create', {'project_id':project_id,'title':'Agent A handoff','detailed_summary_markdown':'Agent A verified the bundled CLI. Agent B can continue.','visibility_scope':'project'})
             engram_id = created['engram']['engram_id']
             fetched = call('engram_get', {'engram_id':engram_id})

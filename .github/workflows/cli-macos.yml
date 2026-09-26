@@ -24,6 +24,8 @@ jobs:
         run: brew install postgresql@17 pgvector
       - name: Native lifecycle and CLI tests
         run: CONTINUWITTY_TEST_POSTGRES_BIN="$(brew --prefix postgresql@17)/bin" go test -race ./internal/localdb ./internal/localstate ./internal/cli ./internal/server
+      - name: Native menu bar tests and bundle
+        run: make menubar-test menubar-build
       - name: Build bundled CLI
         run: make cli-build
       - name: End-to-end native server and MCP smoke
@@ -31,4 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: continuwitty-macos-${{ runner.arch }}
-          path: bin/continuwitty
+          path: |
+            bin/continuwitty
+            bin/Continuwitty.app

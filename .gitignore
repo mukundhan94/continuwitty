@@ -20,3 +20,6 @@ backup/
 backups/
 /bin/
 /graphify-out/
+
+/macos/.build/
+/macos/.swiftpm/

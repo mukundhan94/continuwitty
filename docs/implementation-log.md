@@ -6325,3 +6325,22 @@
   portable handoffs, team workspaces, and coordination. Implementation starts with
   the native companion; future milestones remain unchecked.
 - Documentation-only change; CodeScene MCP pre-commit safeguard passed.
+
+### 2026-09-26: native menu bar foundation
+
+- Added a native AppKit accessory app with local health status, Homebrew service
+  actions, launch-at-login control, workspace/log links, private clipboard/manual
+  capture, project selection, semantic search, recent memories, and preview copy.
+- Added `memory` JSON commands over the existing session-authenticated API. Bodies
+  use stdin, local credentials never target remote servers, and captures default
+  to private. Added `menubar` launcher/help and source app bundle packaging.
+- Homebrew formula builds an ad-hoc signed macOS 13+ app; CI builds and runs native
+  regression checks. Production signing/notarization and cask remain planned.
+- Tests: Go CLI regressions, native model/process checks, release bundle build,
+  signature verification, real native Postgres capture/search/MCP smoke, `make
+  check`, and all 28 Docker acceptance scenarios passed. CodeScene MCP safeguard
+  passed with no new findings after focused Go cleanup.
+- Native process launch verified. Manual UI inspection remains blocked by repeated
+  computer-use service timeouts; launch-at-login registration is not yet manually
+  verified. Those checks, shortcuts, and pinned context remain unchecked.
+- Graphify regenerated its report; HTML rendering still exceeds the node limit.

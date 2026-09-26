@@ -369,3 +369,9 @@ diagram-render-png: ## Render PlantUML diagrams to PNG
 	@printf '$(PROGRESS)Rendering PlantUML diagrams to PNG...$(NC)\n'
 	@./docs/render-plantuml.sh png $(DIAGRAM_PUML_FILES)
 	@printf '$(SUCCESS)✓ PNG diagrams generated$(NC)\n'
+
+menubar-build: ## Build the native macOS companion app (requires Swift/macOS 13+)
+	@./scripts/build-menubar.sh
+
+menubar-test: ## Run native companion model and subprocess tests
+	@swift run --package-path macos MenuCoreChecks

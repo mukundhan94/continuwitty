@@ -4,13 +4,15 @@ Implement in dependency order. Check off work only after its tests pass; keep
 partial milestones explicit. CLI, native app, and web UI use one API/database.
 
 ## 1. Native companion and quick access
-- [ ] Native accessory app, status menu, open web workspace, and quit without stopping server.
-- [ ] Existing Homebrew service start/stop/restart; no second database owner.
-- [ ] Explicit clipboard capture, editable title/body, project selection, private-by-default save.
-- [ ] Search and recent engrams with preview/copy.
-- [ ] Launch-at-login option and actionable offline/error states.
-- [ ] Source app bundle build, CLI launcher, Homebrew packaging, help, and macOS CI.
-- [ ] Go API-boundary tests, Swift model tests, native build, real DB smoke, manual UI verification.
+- [x] Native accessory app, status menu, open web workspace, and quit without stopping server.
+- [x] Existing Homebrew service start/stop/restart; no second database owner.
+- [x] Explicit clipboard capture, editable title/body, project selection, private-by-default save.
+- [x] Search and recent engrams with preview/copy.
+- [x] Launch-at-login option and actionable offline/error states implemented.
+- [ ] Manually verify login registration on a signed/distributed app.
+- [x] Source app bundle build, CLI launcher, Homebrew packaging, help, and macOS CI.
+- [x] Go API-boundary tests, native model/process checks, native build, real DB smoke.
+- [ ] Manual UI verification: computer-use service times out; app process launch verified.
 - [ ] Global shortcut and pinned context (follow-up within this milestone).
 
 ## 2. Connect agents

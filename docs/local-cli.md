@@ -175,3 +175,57 @@ Sources: [Codex MCP](https://developers.openai.com/codex/mcp),
 [Claude Code MCP](https://code.claude.com/docs/en/mcp),
 [Copilot CLI MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers),
 [Homebrew pgvector](https://formulae.brew.sh/formula/pgvector).
+
+## Native macOS menu bar companion (initial milestone)
+
+Requires macOS 13 or newer. Upgrade the Homebrew formula, then run:
+
+```sh
+continuwitty menubar
+```
+
+The companion provides server status, Homebrew start/stop/restart, opening the web
+workspace, explicit clipboard capture, private engram creation with a project
+selector, semantic search, recent memories, and copying previews. Quit closes the
+companion only. Capture remembers your project selection; content is only read
+from the clipboard when you choose Save clipboard. Existing open capture windows
+are preserved rather than replacing an unfinished draft.
+
+This first version targets the default managed local server at `127.0.0.1:8000`.
+Start it with the menu's Start server action after installing the public Homebrew
+tap/formula, or run `continuwitty serve` in Terminal. A foreground server remains
+owned by its terminal; Homebrew service controls do not stop that process.
+Create/select a project in the web workspace if you have no default project.
+Search and recent results show up to 20 memories; search previews can be abstracts.
+The full workspace remains available for detailed editing and administration.
+
+The launch-at-login toggle uses macOS Service Management. macOS may require
+approval in Login Items. The source-built bundle is ad-hoc signed; production
+Developer ID signing/notarization and stable cask distribution remain planned.
+Login registration and native visual layout still require manual verification.
+
+Developer commands (Apple Command Line Tools with Swift 5.9+):
+
+```sh
+make cli-build menubar-test menubar-build
+bin/continuwitty menubar
+```
+
+`menubar-test` runs a native regression executable without requiring the full
+Xcode XCTest framework. Tests cover capture payloads, response decoding, binary
+location, service arguments, and concurrent process pipe handling. Go tests and
+the real native database smoke verify the authenticated capture/search boundary.
+
+The menu uses these JSON CLI commands (managed local credentials only):
+
+```sh
+continuwitty memory projects
+printf '%s' '{"title":"Decision","body":"Use native Postgres","project_id":"payments"}' | continuwitty memory create
+printf '%s' '{"query":"Postgres","project_id":"payments"}' | continuwitty memory search
+printf '%s' '{}' | continuwitty memory recent
+continuwitty memory --help
+```
+
+Both bodies and search text travel through stdin, not process arguments. Captures
+are always private; team sharing and portable handoffs are separate future
+milestones in [the implementation checklist](macos-menubar-plan.md).

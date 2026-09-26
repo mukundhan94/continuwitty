@@ -16,6 +16,8 @@ import (
 
 const usage = `Usage: continuwitty <command>
 
+  menubar   Open the native macOS companion app
+  memory    Capture and retrieve local engrams as JSON
   serve     Start the API, MCP endpoint, and bundled web UI (localhost:8000)
   mcp       Serve MCP over stdio using an existing Continuwitty API
   integrate Connect Claude Code, Codex, Copilot CLI, or VS Code
@@ -62,12 +64,23 @@ func (c commandIO) dispatch(ctx context.Context, args []string, version string) 
 		return runIntegrate(ctx, args[1:], c.out, c.diagnostics, c.getenv)
 	case "token":
 		return runToken(ctx, args[1:], c.in, c.out, c.diagnostics, c.getenv)
+	case "mcp":
+		return c.runMCP(ctx, args[1:])
+	default:
+		return c.localCommand(ctx, args)
+	}
+}
+
+func (c commandIO) localCommand(ctx context.Context, args []string) error {
+	switch args[0] {
 	case "credentials":
 		return runCredentials(args[1:], c.out, c.diagnostics)
 	case "serve":
 		return runServe(ctx, args[1:], c.diagnostics)
-	case "mcp":
-		return c.runMCP(ctx, args[1:])
+	case "memory":
+		return c.runMemory(ctx, args[1:])
+	case "menubar":
+		return runMenubar(ctx, args[1:], c.out)
 	default:
 		return fmt.Errorf("unknown command %q; run continuwitty help", args[0])
 	}

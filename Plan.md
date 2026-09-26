@@ -2544,3 +2544,10 @@ Build a local-first memory system where agents and humans can:
    - [x] Phase 77: Makefile benchmark target + committed benchmark artifact for score-band query/rerank/filter paths.
 43. Execute optional CI benchmark workflow increment:
    - [x] Phase 78: workflow-dispatch benchmark toggle + artifact publishing for query score-band benchmarks.
+
+## macOS companion (in progress)
+
+See [ordered implementation checklist](docs/macos-menubar-plan.md). The first
+source-built native companion adds service controls and private capture/search;
+manual UI/login validation, shortcuts, favorites, agent management, and handoffs
+remain tracked follow-ups.

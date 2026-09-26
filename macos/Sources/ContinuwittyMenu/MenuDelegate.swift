@@ -1,0 +1,109 @@
+import AppKit
+import ServiceManagement
+import MenuCore
+
+@MainActor
+final class MenuDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem!
+    private let status = NSMenuItem(title: "Checking service…", action: nil, keyEquivalent: "")
+    private var timer: Timer?
+    private var capture: CaptureWindow?
+    private var search: SearchWindow?
+    private var serviceBusy = false
+    private var serviceItems: [NSMenuItem] = []
+    private let loginItem = NSMenuItem(title: "Launch menu bar at login", action: nil, keyEquivalent: "")
+    var binary: String? {
+        Locations.executableCandidates(bundle: Bundle.main.bundleURL).first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "brain", accessibilityDescription: "Continuwitty")
+        let menu = NSMenu()
+        menu.addItem(status); menu.addItem(.separator())
+        add("Search memories…", #selector(openSearch), to: menu)
+        add("Recent memories…", #selector(openRecent), to: menu)
+        add("Save clipboard…", #selector(saveClipboard), to: menu)
+        add("New engram…", #selector(newMemory), to: menu)
+        menu.addItem(.separator())
+        add("Open workspace", #selector(openWorkspace), to: menu)
+        for action in ServiceAction.allCases {
+            let item = add(action.rawValue.capitalized + " server", #selector(serviceAction(_:)), to: menu)
+            item.representedObject = action.rawValue; serviceItems.append(item)
+        }
+        menu.addItem(.separator())
+        loginItem.target = self; loginItem.action = #selector(toggleLogin)
+        menu.addItem(loginItem)
+        add("Open logs", #selector(openLogs), to: menu)
+        add("Quit menu bar", #selector(quit), to: menu)
+        statusItem.menu = menu
+        refreshLogin(); refreshHealth()
+        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshHealth() }
+        }
+    }
+
+    @discardableResult
+    private func add(_ title: String, _ action: Selector, to menu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self; menu.addItem(item); return item
+    }
+
+    private func refreshHealth() {
+        Task {
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:8000/healthz")!)
+            request.timeoutInterval = 3
+            do {
+                let (_, response) = try await URLSession.shared.data(for: request)
+                let healthy = (response as? HTTPURLResponse)?.statusCode == 200
+                status.title = healthy ? "Server running · localhost:8000" : "Server needs attention"
+            } catch { status.title = "Server offline — choose Start server" }
+        }
+    }
+
+    @objc private func serviceAction(_ sender: NSMenuItem) {
+        guard !serviceBusy, let value = sender.representedObject as? String,
+              let action = ServiceAction(rawValue: value) else { return }
+        guard let brew = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+            showError("Homebrew is required for service controls. You can also run continuwitty serve in Terminal."); return
+        }
+        serviceBusy = true
+        serviceItems.forEach { $0.isEnabled = false }
+        Task {
+            defer { serviceBusy = false; serviceItems.forEach { $0.isEnabled = true }; refreshHealth() }
+            do { _ = try await CommandRunner.run(brew, arguments: action.arguments) }
+            catch { showError(error.localizedDescription) }
+        }
+    }
+
+    @objc private func newMemory() { showCapture("") }
+    @objc private func saveClipboard() { showCapture(NSPasteboard.general.string(forType: .string) ?? "") }
+    private func showCapture(_ text: String) {
+        guard let binary else { showError("CLI not found. Install Continuwitty with Homebrew or build the CLI first."); return }
+        if let capture, capture.window?.isVisible == true { capture.show(); return }
+        capture = CaptureWindow(binary: binary, body: text); capture?.show()
+    }
+    @objc private func openSearch() { showSearch(recent: false) }
+    @objc private func openRecent() { showSearch(recent: true) }
+    private func showSearch(recent: Bool) {
+        guard let binary else { showError("CLI not found. Build or install Continuwitty first."); return }
+        if let search, search.window?.isVisible == true { search.show(); return }
+        search = SearchWindow(binary: binary, recent: recent); search?.show()
+    }
+    @objc private func openWorkspace() { NSWorkspace.shared.open(URL(string: "http://127.0.0.1:8000/app/workspace")!) }
+    @objc private func openLogs() {
+        let path = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/continuwitty")
+        NSWorkspace.shared.open(path)
+    }
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            else { try SMAppService.mainApp.register() }
+            refreshLogin()
+            if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        } catch { showError("Could not change login startup: \(error.localizedDescription)") }
+    }
+    private func refreshLogin() { loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off }
+    @objc private func quit() { NSApp.terminate(nil) }
+    private func showError(_ text: String) { let alert = NSAlert(); alert.messageText = "Continuwitty"; alert.informativeText = text; alert.runModal() }
+}
