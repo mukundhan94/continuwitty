@@ -6472,3 +6472,22 @@
 - Planning-only change; runtime and schemas unchanged. Validation recorded below.
 - Validation: make check passed (including eight evals); CodeScene MCP safeguard
   passed with no findings for the documentation change.
+
+## 2026-09-26 — Detailed MCP diagnostics (status increment 1)
+
+- Added per-step pass/fail/skip results, checked time, durations, redacted endpoint
+  origin, protocol version, advertised tool count, safe failure codes and guidance.
+  `integrate verify --json` emits failure reports while preserving nonzero exits;
+  previous success fields and default stderr-only failure behavior remain compatible.
+- Native test window displays the report and supports retry/copy. Configuration
+  and agent activity explicitly remain uninspected/unobserved. Selection changes
+  close stale reports. Client discovery now says Installed rather than Detected.
+- CLI tests cover offline/timeouts, auth rejection, HTTP/rate-limit failures,
+  malformed replies, missing files, tool discovery, redaction, and no tool calls.
+  Native tests cover failure-report rendering and stdout preservation on nonzero exit.
+- Validation: make check with eight evals, nine native checks/build, bundled native
+  DB/token/MCP smoke, BDD generation/typecheck, all 28 Docker acceptance scenarios,
+  and isolated native failure-window inspection passed. No real client settings or
+  tokens changed. CodeScene safeguard passed with no findings after helper cleanup.
+- Graphify extraction refreshed; HTML remains over its node limit. No schema or
+  server contract changes. Integration inventory and authenticated presence are next.

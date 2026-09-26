@@ -2561,3 +2561,5 @@ Native token setup offers selected-project or explicit global read/write access,
 with 7/30/90/180/365-day expiry options and private token files.
 
 - [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](docs/agent-status-menubar-plan.md), starting with detailed MCP test results.
+
+- [x] Agent status increment 1: detailed MCP test reports and native retry/copy window. Inventory and live presence remain next.

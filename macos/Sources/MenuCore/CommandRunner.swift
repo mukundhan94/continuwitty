@@ -5,9 +5,23 @@ public struct CommandFailure: LocalizedError {
     public var errorDescription: String? { message }
 }
 
+public struct CommandResult: Sendable {
+    public let output: Data
+    public let diagnostic: Data
+    public let exitCode: Int32
+}
+
 public enum CommandRunner {
     // Read both output streams while the child runs to avoid pipe-buffer deadlocks.
     public static func run(_ executable: String, arguments: [String], input: Data = Data()) async throws -> Data {
+        let result = try await capture(executable, arguments: arguments, input: input)
+        guard result.exitCode == 0 else {
+            let message = String(data: result.diagnostic, encoding: .utf8) ?? ""
+            throw CommandFailure(message: message.isEmpty ? "Command failed or timed out (exit \(result.exitCode))." : message)
+        }
+        return result.output
+    }
+    public static func capture(_ executable: String, arguments: [String], input: Data = Data()) async throws -> CommandResult {
         try await Task.detached(priority: .userInitiated) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: executable)
@@ -26,11 +40,7 @@ public enum CommandRunner {
             process.waitUntilExit()
             let output = await outputTask.value
             let diagnostic = await errorTask.value
-            guard process.terminationStatus == 0 else {
-                let message = String(data: diagnostic, encoding: .utf8) ?? ""
-                throw CommandFailure(message: message.isEmpty ? "Command failed or timed out (exit \(process.terminationStatus))." : message)
-            }
-            return output
+            return CommandResult(output: output, diagnostic: diagnostic, exitCode: process.terminationStatus)
         }.value
     }
 }

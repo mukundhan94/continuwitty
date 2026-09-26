@@ -1,6 +1,6 @@
 # Agent status and MCP diagnostics — implementation plan
 
-Status: proposed, 2026-09-26. Planning only; the features below are not implemented.
+Status: increment 1 implemented, 2026-09-26. Inventory and presence increments remain planned.
 
 ## Product outcome
 
@@ -150,10 +150,10 @@ checks, if later added, must use central authorization policy without executing 
 ## Ordered implementation and acceptance gates
 
 ### 1. Rich diagnostics (first increment)
-- [ ] Structured per-step results, durations, safe errors, skipped steps, and --help.
-- [ ] Native result panel, tool count, checked time, retry, copy safe report.
-- [ ] Preserve existing JSON success fields; define explicit --json failure output.
-- [ ] Tests for offline, invalid/missing token, timeout, auth failure, malformed
+- [x] Structured per-step results, durations, safe errors, skipped steps, and --help.
+- [x] Native result panel, tool count, checked time, retry, copy safe report.
+- [x] Preserve existing JSON success fields; define explicit --json failure output.
+- [x] Tests for offline, invalid/missing token, timeout, auth failure, malformed
       protocol, zero tools, redaction, and no tool writes. Verify native layout.
 
 ### 2. Integration inventory

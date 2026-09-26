@@ -159,3 +159,9 @@ func TestVerifyFlags(t *testing.T) {
 		}
 	}
 }
+
+func verifyProtocol(ctx context.Context, client *http.Client, endpoint, token string) (int, error) {
+	report := newVerificationReport(endpoint)
+	err := report.protocol(ctx, endpoint, token)
+	return report.ToolCount, err
+}

@@ -15,12 +15,14 @@ import (
 type verificationOptions struct {
 	path, base string
 	timeout    time.Duration
+	jsonReport bool
 }
 
 func parseVerification(args []string, diagnostics io.Writer, getenv func(string) string) (verificationOptions, error) {
 	var options verificationOptions
 	flags := flag.NewFlagSet("integrate verify", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
+	flags.BoolVar(&options.jsonReport, "json", false, "emit a structured report on failures too; failures still exit nonzero")
 	flags.StringVar(&options.path, "token-file", "", "owner-only MCP token file (required)")
 	flags.StringVar(&options.base, "url", defaultURL(getenv), "API base URL")
 	flags.DurationVar(&options.timeout, "timeout", 10*time.Second, "total verification timeout")
@@ -48,56 +50,42 @@ func (c commandIO) runVerify(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	endpoint, err := endpointURL(options.base)
-	if err != nil {
-		return err
-	}
-	tokenPath, err := integrationToken(options.path)
-	if err != nil {
-		return err
-	}
-	token, err := mcpToken(tokenPath, c.getenv)
-	if err != nil {
-		return err
-	}
+	start := time.Now()
+	report := newVerificationReport(options.base)
 	ctx, cancel := context.WithTimeout(ctx, options.timeout)
 	defer cancel()
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	count, err := verifyProtocol(ctx, client, endpoint, token)
-	if err != nil {
-		return err
+	err = c.verifyReport(ctx, options, &report)
+	report.DurationMS = time.Since(start).Milliseconds()
+	if err == nil || options.jsonReport {
+		if encodeErr := json.NewEncoder(c.out).Encode(report); encodeErr != nil {
+			return encodeErr
+		}
 	}
-	return json.NewEncoder(c.out).Encode(map[string]any{
-		"protocol_verified": true, "tool_count": count, "client_observed": false,
-		"message": "MCP initialization and tool discovery succeeded. Restart or reconnect your agent and approve its MCP tools; connection inside the client has not been observed.",
-	})
+	return err
+}
+
+func (c commandIO) verifyReport(ctx context.Context, options verificationOptions, report *verificationReport) error {
+	endpoint, err := endpointURL(options.base)
+	if err != nil {
+		return report.fail(1, verificationIssue{"invalid_endpoint", "Invalid endpoint. Use an absolute HTTPS URL, or HTTP on localhost, without credentials, query, or fragment."})
+	}
+	var token string
+	if err := report.step(0, func() error {
+		path, err := integrationToken(options.path)
+		if err != nil {
+			return err
+		}
+		token, err = mcpToken(path, c.getenv)
+		return err
+	}); err != nil {
+		return report.fail(0, verificationIssue{"token_file_invalid", "Choose a valid MCP token in a private regular file (owner-only permissions, such as chmod 600)."})
+	}
+	return report.protocol(ctx, endpoint, token)
 }
 
 type protocolVerifier struct {
 	client          *http.Client
 	endpoint, token string
-}
-
-func verifyProtocol(ctx context.Context, client *http.Client, endpoint, token string) (int, error) {
-	return (protocolVerifier{client, endpoint, token}).verify(ctx)
-}
-
-func (v protocolVerifier) verify(ctx context.Context) (int, error) {
-	initialized, err := v.exchange(ctx, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"continuwitty-verify","version":"1"}}}`)
-	if err != nil {
-		return 0, fmt.Errorf("initialize: %w", err)
-	}
-	if !validHandshake(initialized) {
-		return 0, errors.New("initialize: unsupported protocol or missing tool capability")
-	}
-	if _, err := v.exchange(ctx, `{"jsonrpc":"2.0","method":"notifications/initialized"}`); err != nil {
-		return 0, fmt.Errorf("initialized notification: %w", err)
-	}
-	result, err := v.exchange(ctx, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)
-	if err != nil {
-		return 0, fmt.Errorf("tools/list: %w", err)
-	}
-	return verifiedToolCount(result)
 }
 
 func validHandshake(initialized json.RawMessage) bool {

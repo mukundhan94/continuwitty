@@ -7,16 +7,13 @@ private struct AgentInstallation: Decodable {
     let available: Bool
 }
 
-private struct ConnectionVerification: Decodable {
-    let message: String
-}
-
 /// Configuration registration is deliberately distinguished from a live MCP connection.
 @MainActor
 final class AgentsWindow: NSWindowController {
     private let binary: String
     private let clients = NSPopUpButton()
     private var tokenWindow: TokenWindow?
+    private var verificationWindow: VerificationWindow?
     private let createToken = NSButton(title: "Create access token…", target: nil, action: nil)
     private let details = NSButton(checkboxWithTitle: "Show technical configuration", target: nil, action: nil)
     private var previewScroll: NSScrollView!
@@ -58,7 +55,7 @@ final class AgentsWindow: NSWindowController {
             do {
                 let data = try await CommandRunner.run(binary, arguments: ["integrate", "list"])
                 installations = try JSONDecoder().decode([AgentInstallation].self, from: data)
-                clients.addItems(withTitles: installations.map { "\($0.name) · \($0.available ? "Detected" : "Not found")" })
+                clients.addItems(withTitles: installations.map { "\($0.name) · \($0.available ? "Installed" : "Not found")" })
                 selectionChanged()
             } catch { status.stringValue = error.localizedDescription }
         }
@@ -73,6 +70,7 @@ final class AgentsWindow: NSWindowController {
         selectionChanged()
     }
     @objc private func selectionChanged() {
+        verificationWindow?.close(); verificationWindow = nil
         previewedArguments = nil; connect.isEnabled = false; preview.string = ""
         previewButton.isEnabled = selectedArguments() != nil
         verifyButton.isEnabled = tokenPath != nil
@@ -128,17 +126,11 @@ final class AgentsWindow: NSWindowController {
     }
     @objc private func verifyConnection() {
         guard !busy, let tokenPath else { return }
-        setBusy(true)
-        status.stringValue = "Checking MCP initialization and tool discovery…"
-        Task {
-            defer { setBusy(false) }
-            do {
-                let data = try await CommandRunner.run(binary, arguments: ["integrate", "verify", "--token-file", tokenPath])
-                let result = try JSONDecoder().decode(ConnectionVerification.self, from: data)
-                status.stringValue = result.message
-            } catch { status.stringValue = error.localizedDescription }
-        }
+        if let verificationWindow, verificationWindow.window?.isVisible == true { verificationWindow.show(); return }
+        verificationWindow = VerificationWindow(binary: binary, tokenPath: tokenPath)
+        verificationWindow?.show()
     }
+
     private func setBusy(_ value: Bool) {
         busy = value; clients.isEnabled = !value; choose.isEnabled = !value
         let index = clients.indexOfSelectedItem

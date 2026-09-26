@@ -365,3 +365,19 @@ continuwitty token create --name annual-global --scope write --expires-in 365 --
 
 Omitting `--project` creates a global token. The existing CLI/API expiry range is
 unchanged for compatibility; the native picker offers up to one year.
+
+## Detailed connection diagnostics
+
+`continuwitty integrate verify --token-file PATH --json` emits a structured report
+on success and failure. Failed tests still exit nonzero; without `--json`, failures
+retain stderr-only behavior. Existing success fields remain available.
+
+Reports include checked time, total/step durations, endpoint origin (private paths
+redacted), protocol version, advertised tool count, safe error codes, and separate
+passed/failed/skipped steps. The native **Verify MCP connection** action opens a
+scrollable report with retry and copy actions. Changing the selected agent/token
+closes the old report. “Installed” in the picker means software discovery only.
+
+Server reachability and token acceptance are evidence from the initialization
+request, not independent health or permission probes. Client configuration remains
+uninspected and client activity unobserved. No tools are executed by this test.

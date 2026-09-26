@@ -18,7 +18,8 @@ struct MenuCoreTests {
         try checks.testPinnedReferences()
         try checks.testScopedAgentTokenRequest()
         try checks.testAnnualGlobalTokens()
-        print("PASS: 8 native model and process checks")
+        try await checks.testVerificationReports()
+        print("PASS: 9 native model and process checks")
     }
     func testScopedAgentTokenRequest() throws {
         let id = "engram-vault"
@@ -33,6 +34,16 @@ struct MenuCoreTests {
         }
         do { _ = try AgentTokenRequest(client: "codex", project: id).arguments(output: "relative"); fail("Accepted relative path") }
         catch { checkTrue(error is CommandFailure) }
+    }
+    func testVerificationReports() async throws {
+        let raw = #"{"protocol_verified":false,"tool_count":0,"message":"Check token access.","checked_at":"2026-09-26T12:00:00Z","duration_ms":12,"endpoint":"http://localhost:8000","steps":[{"label":"Token accepted","status":"failed","duration_ms":12,"code":"authentication_rejected","detail":"Check expiry."}]}"#
+        let report = try JSONDecoder().decode(VerificationReport.self, from: Data(raw.utf8))
+        checkTrue(report.displayText.contains("MCP test failed"))
+        checkTrue(report.displayText.contains("authentication_rejected"))
+        checkTrue(report.displayText.contains("12 ms"))
+        let command = try await CommandRunner.capture("/bin/sh", arguments: ["-c", "printf report; printf error >&2; exit 1"])
+        checkEqual(command.exitCode, 1)
+        checkEqual(String(data: command.output, encoding: .utf8), "report")
     }
     func testAnnualGlobalTokens() throws {
         let output = "/tmp/annual.token"
