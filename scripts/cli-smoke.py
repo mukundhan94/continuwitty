@@ -38,7 +38,8 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
                     data = response.read()
                     return json.loads(data) if data else None
             csrf = api('/api/v1/session/csrf')['csrf_token']
-            api('/api/v1/session/login', {'username':'admin','password':'admin123','csrf_token':csrf})
+            credentials = json.loads((Path(work) / 'credentials.json').read_text()) if not os.environ.get('DATABASE_URL') else {'username':'admin','password':'admin123'}
+            api('/api/v1/session/login', {'username':credentials['username'],'password':credentials['password'],'csrf_token':csrf})
             token = api('/api/v1/mcp/tokens', {'name':'cli-smoke','scope':'write','expires_in_days':1})['token']
             def call(name, args):
                 messages = [

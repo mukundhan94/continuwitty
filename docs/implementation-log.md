@@ -6257,3 +6257,15 @@
 - User requested incremental commits. CodeScene pre-commit check was attempted,
   but its access token is invalid or expired; no health verdict is available.
 - Committing the tested baseline with that external validation limitation recorded.
+
+### 2026-09-26: managed native Postgres (macOS)
+
+- Homebrew Postgres 17 + pgvector binaries support a private cluster, Unix socket
+  with TCP disabled, persistent state, exclusive server lock, and graceful stop.
+- First run generates private local login/session/token secrets; explicit
+  DATABASE_URL keeps the external database path. Major-version mismatches and
+  incomplete clusters fail without modifying existing data.
+- Native tests passed: pgvector, persistence across restart, process/socket cleanup,
+  credential persistence/permissions, and duplicate instance exclusion.
+- Full `make check` and real managed-server smoke passed. CodeScene pre-commit
+  was retried; the configured token remains expired, so no health verdict is available.

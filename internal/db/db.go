@@ -42,9 +42,10 @@ type PasswordHasher func(password string) (string, error)
 
 // SchemaInitializationOptions captures schema bootstrap inputs.
 type SchemaInitializationOptions struct {
-	Settings     config.Settings
-	SchemaPath   string
-	HashPassword PasswordHasher
+	HardenLocalCredentials bool
+	Settings               config.Settings
+	SchemaPath             string
+	HashPassword           PasswordHasher
 }
 
 type pgxTxAdapter struct {
@@ -231,6 +232,9 @@ func EnsureSchemaInitialized(
 	return WithTransaction(ctx, beginner, func(tx Transaction) error {
 		if err := tx.Exec(ctx, string(schemaSQL)); err != nil {
 			return err
+		}
+		if options.HardenLocalCredentials {
+			settings.AppEnv = "production"
 		}
 		if err := hardenBootstrapAdminCredentials(ctx, tx, settings, hashPassword); err != nil {
 			return err

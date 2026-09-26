@@ -19,7 +19,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := server.Run(ctx, settings, logger, nil); err != nil {
+	if err := server.Run(ctx, settings, logger, server.Options{}); err != nil {
 		logger.Error("server", "error", err)
 		os.Exit(1)
 	}

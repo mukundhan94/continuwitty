@@ -14,8 +14,11 @@ import (
 	"strings"
 
 	"engram/internal/config"
+	"engram/internal/localdb"
+	"engram/internal/localstate"
 	"engram/internal/server"
 	"engram/web"
+	"fmt"
 )
 
 func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
@@ -24,6 +27,7 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 	host := flags.String("host", "127.0.0.1", "HTTP listen host")
 	port := flags.Int("port", 8000, "HTTP port for web UI, API, and MCP")
 	dir := flags.String("web-dir", "", "override bundled web UI directory")
+	postgresBin := flags.String("postgres-bin", "", "Postgres 17 bin directory (default Homebrew dependency)")
 	dataDir := flags.String("data-dir", "", "local state directory (default user config directory/continuwitty)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -55,15 +59,39 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 		return err
 	}
 	settings.APIHost, settings.APIPort = *host, *port
-	if *dataDir == "" {
-		base, err := os.UserConfigDir()
+	directory, err := localstate.Directory(*dataDir)
+	if err != nil {
+		return err
+	}
+	*dataDir = directory
+	unlock, err := localstate.Lock(directory)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	managed := os.Getenv("DATABASE_URL") == ""
+	var database *localdb.Database
+	if managed {
+		bin, err := localdb.Binaries(*postgresBin)
 		if err != nil {
 			return err
 		}
-		*dataDir = filepath.Join(base, "continuwitty")
-	}
-	if err := os.MkdirAll(*dataDir, 0700); err != nil {
-		return err
+		credentials, err := localstate.Ensure(directory)
+		if err != nil {
+			return err
+		}
+		applyLocalCredentials(&settings, credentials)
+		database, err = localdb.Start(ctx, bin, directory)
+		if err != nil {
+			return err
+		}
+		defer func() {
+			if err := database.Close(); err != nil {
+				fmt.Fprintln(diagnostics, err)
+			}
+		}()
+		settings.DatabaseURL = database.URL
+		fmt.Fprintln(diagnostics, "Local login: run continuwitty credentials --data-dir", directory)
 	}
 	if os.Getenv("AUDIT_LOG_PATH") == "" {
 		settings.AuditLogPath = filepath.Join(*dataDir, "audit_events.jsonl")
@@ -72,7 +100,27 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 		settings.LanggraphCheckpointPath = filepath.Join(*dataDir, "checkpoints.sqlite")
 	}
 	logger := slog.New(slog.NewTextHandler(diagnostics, nil))
-	return server.Run(ctx, settings, logger, func(api http.Handler) http.Handler { return withWebUI(api, assets) })
+	parent := ctx
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if database != nil {
+		go func() {
+			select {
+			case <-database.Done():
+				cancel()
+			case <-ctx.Done():
+			}
+		}()
+	}
+	err = server.Run(ctx, settings, logger, server.Options{Wrap: func(api http.Handler) http.Handler { return withWebUI(api, assets) }, HardenLocalCredentials: managed})
+	if database != nil && parent.Err() == nil {
+		select {
+		case <-database.Done():
+			return errors.New("managed Postgres exited; inspect postgres.log")
+		default:
+		}
+	}
+	return err
 }
 
 // withWebUI keeps API/auth endpoints intact while supporting React deep links.
@@ -114,4 +162,19 @@ func backendPath(p string) bool {
 		}
 	}
 	return false
+}
+
+func applyLocalCredentials(settings *config.Settings, credentials localstate.Credentials) {
+	settings.UIDemoUsername = credentials.Username
+	settings.UIDemoPassword = credentials.Password
+	settings.UIDemoPasswordHash = ""
+	if os.Getenv("APP_SESSION_SECRET") == "" {
+		settings.AppSessionSecret = credentials.SessionSecret
+	}
+	if os.Getenv("MCP_TOKEN_PEPPER") == "" {
+		settings.MCPTokenPepper = credentials.TokenPepper
+	}
+	if os.Getenv("OAUTH_CLIENT_SECRET_PEPPER") == "" {
+		settings.OAuthClientSecretPepper = credentials.OAuthPepper
+	}
 }

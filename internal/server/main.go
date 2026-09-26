@@ -71,7 +71,12 @@ type runtimeServices struct {
 var errMissingSessionActorForMCP = errors.New("session actor missing for mcp")
 
 // Run starts the API with optional HTTP middleware, and shuts it down on cancellation.
-func Run(ctx context.Context, settings config.Settings, logger *slog.Logger, wrap func(http.Handler) http.Handler) error {
+type Options struct {
+	Wrap                   func(http.Handler) http.Handler
+	HardenLocalCredentials bool
+}
+
+func Run(ctx context.Context, settings config.Settings, logger *slog.Logger, options Options) error {
 	pool, err := db.NewPool(ctx, settings)
 	if err != nil {
 		return err
@@ -81,7 +86,7 @@ func Run(ctx context.Context, settings config.Settings, logger *slog.Logger, wra
 		return fmt.Errorf("connect to Postgres (start the database or set DATABASE_URL): %w", err)
 	}
 	if err := db.EnsureSchemaInitialized(ctx, db.PgxPoolBeginner{Pool: pool}, db.SchemaInitializationOptions{
-		Settings: settings, HashPassword: hashPasswordWithRandomSalt,
+		Settings: settings, HashPassword: hashPasswordWithRandomSalt, HardenLocalCredentials: options.HardenLocalCredentials,
 	}); err != nil {
 		return fmt.Errorf("initialize database: %w", err)
 	}
@@ -89,8 +94,8 @@ func Run(ctx context.Context, settings config.Settings, logger *slog.Logger, wra
 	if err != nil {
 		return err
 	}
-	if wrap != nil {
-		handler = wrap(handler)
+	if options.Wrap != nil {
+		handler = options.Wrap(handler)
 	}
 	return serveHTTP(ctx, logger, buildServer(settings, handler))
 }

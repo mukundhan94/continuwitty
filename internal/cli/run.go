@@ -17,6 +17,7 @@ const usage = `Usage: continuwitty <command>
 
   serve     Start the API, MCP endpoint, and bundled web UI (localhost:8000)
   mcp       Serve MCP over stdio using an existing Continuwitty API
+  credentials  Show the managed local web login
   version   Print the CLI version
 
 mcp flags:
@@ -24,7 +25,8 @@ mcp flags:
   --timeout  Per-request timeout (default 2m)
 
 Set ENGRAM_MCP_TOKEN to an existing MCP personal access token.
-serve requires a running Postgres/pgvector database.
+serve manages a private native Postgres 17 database on macOS.
+Set DATABASE_URL to use an external database instead.
 mcp requires a running API. Logs go to stderr.
 `
 
@@ -36,6 +38,9 @@ func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.W
 	if args[0] == "version" && len(args) == 1 {
 		_, err := fmt.Fprintln(out, version)
 		return err
+	}
+	if args[0] == "credentials" {
+		return runCredentials(args[1:], out, diagnostics)
 	}
 	if args[0] == "serve" {
 		return runServe(ctx, args[1:], diagnostics)
