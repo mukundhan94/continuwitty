@@ -63,7 +63,7 @@ function LibraryWorkspace({ user, onLogout, authError }: { user: UserProfile; on
   return <DraftContext.Provider value={setDirty}><Shell>
     <LibrarySidebar user={user} path={path} project={project} projects={projects} loading={loading} dirty={dirty} onSelect={select} onLogout={onLogout} />
     <Content>{authError && <ErrorMessage>{authError}</ErrorMessage>}{error && <ErrorMessage>{error} <Secondary onClick={() => void load()}>Try again</Secondary></ErrorMessage>}
-      {!error && <LibraryPage path={path} project={project} projects={projects} isAdmin={user.role === 'admin'} loading={loading} onRefresh={load} onSelect={select} onProjectChange={setProject} />}
+      {!error && <LibraryPage user={user} path={path} project={project} projects={projects} isAdmin={user.role === 'admin'} loading={loading} onRefresh={load} onSelect={select} onProjectChange={setProject} />}
     </Content>
   </Shell></DraftContext.Provider>
 }

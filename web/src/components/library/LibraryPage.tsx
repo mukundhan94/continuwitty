@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom'
-import type { ProjectRecord } from '../../api/types'
+import type { ProjectRecord, UserProfile } from '../../api/types'
 import { AdminObservabilityPage } from '../AdminObservabilityPage'
 import { ProjectTransferPage } from '../ProjectTransferPage'
 import { AccessPage } from './AccessPage'
@@ -9,6 +9,7 @@ import { ProjectsPage } from './ProjectsPage'
 import { Heading, Message } from './styles'
 
 interface LibraryPageProps {
+  user: UserProfile
   path: string; project: string; projects: ProjectRecord[]; isAdmin: boolean; loading: boolean
   onRefresh: () => Promise<void>; onSelect: (id: string) => void; onProjectChange: (id: string) => void
 }
@@ -22,18 +23,18 @@ function section(path: string) {
   return 'memories'
 }
 export function LibraryPage(props: LibraryPageProps) {
-  const { path, project, projects, isAdmin, loading, onRefresh, onSelect, onProjectChange } = props
+  const { user, path, project, projects, isAdmin, loading, onRefresh, onSelect, onProjectChange } = props
   const area = section(path)
   if (area === 'hidden') return <Navigate to="/app/workspace" replace />
   if (area === 'access' || area === 'health') return <AdminPage area={area} isAdmin={isAdmin} />
   if (loading) return <Message role="status">Loading projects…</Message>
-  const projectPage = <ProjectsPage projects={projects} onRefresh={onRefresh} onSelect={onSelect} />
+  const projectPage = <ProjectsPage user={user} projects={projects} onRefresh={onRefresh} onSelect={onSelect} />
   if (!project) return projectPage
   const pages = {
     projects: projectPage,
     transfer: <><Heading><div><h2>Transfer</h2><p>Export a portable copy of your context or import an existing bundle.</p></div></Heading><ProjectTransferPage projectId={project} onProjectChange={onProjectChange} onNotice={() => {}} /></>,
     documents: <DocumentsPage key={project} project={project} />,
-    memories: <MemoryLibrary key={project} project={project} isAdmin={isAdmin} />,
+    memories: <MemoryLibrary key={project} project={project} isAdmin={isAdmin} user={user} projects={projects} />,
   }
   return pages[area]
 }

@@ -28,3 +28,7 @@ Remaining product work: memory editing/archiving, richer project membership cont
 Default acceptance excludes `@sessions`. To exercise the optional workbench, set `VITE_ENABLE_SESSIONS=true` and `ACCEPTANCE_BDD_TAGS='not @bedrock-live and not @library'`.
 
 `make acceptance-test-sessions-docker` starts the optional workbench and runs its separate regression suite. The normal and mock acceptance commands keep sessions disabled.
+
+### Follow-up shipped: sharing and project access
+
+Memory detail now explains its audience and offers confirmed share/private transitions under existing permissions. Projects include owner/admin membership management, named account selection for administrators, ID-based selection for project owners, and a copyable personal account ID. Existing accounts must be on the same server; this is not an invitation or remote hosting flow. Covered by frontend permission/error tests and a real-account Docker acceptance scenario.

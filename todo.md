@@ -105,3 +105,13 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - Verification: 160 frontend tests, production build, full backend checks and 8 evals passed. New tests cover stale writes, draft preservation, role gating, archive cancellation, restore retry, and canonical project options. All 27 Docker acceptance scenarios passed on a fresh database after fixing explicit textarea labels and empty-project options. The final library refresh refinement also passed all 3 focused Docker acceptance scenarios. CodeScene MCP pre-commit safeguard passed with no findings.
 - Visually inspected the editor with disposable data. Graphify extracted 2,745 files; HTML visualization hit the existing 12,417-node size limit.
 - Next: owner-safe non-admin editing, organization/sharing controls, and an agent activity page.
+
+## Project sharing and access controls (2026-09-26)
+
+- Added an access panel to each memory explaining private/project visibility, administrator access, and the audience of authorized agents. Sharing and making private require explicit confirmation; failed requests keep the current visibility and a retryable error.
+- Share controls follow existing backend rules: administrators and project owners, plus project editors for their own memories. The memory's actual project determines permission and audience, including direct links opened while another project is selected.
+- Projects now expose Manage access for owners/admins, with paginated membership, viewer/editor grants and role changes, removal confirmation, and protected owner rows. Mutations refresh pagination to avoid skipped members after changes.
+- Administrators can select existing active accounts from their existing directory endpoint (first 500, with manual ID fallback). Non-admin project owners add accounts by ID without access to the directory. A copyable own-account ID is shown on Projects. No invitations, account creation UI, public URLs, or server exposure changes.
+- Validation: 167 frontend tests and production build, backend checks plus 8 evals, BDD generation/typecheck, and all 28 Docker acceptance scenarios passed. The new real-account scenario verifies private denial, project-sharing read access, unsharing denial, and membership removal. CodeScene MCP safeguard passed with no findings. Sharing and project access were visually inspected on desktop; the 390px project access layout has no horizontal overflow.
+- Graphify extracted 2,754 files; HTML rendering hit the existing 12,439-node visualization limit.
+- Next: document management, shareable handoff bundles, and meaningful live agent activity.

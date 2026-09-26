@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { readMemory, type MemoryDetail } from '../../api/memories'
+import type { ProjectRecord, UserProfile } from '../../api/types'
+import { MemorySharing } from './MemorySharing'
 import { MemoryManagement, ArchivedMemory } from './MemoryManagement'
 import { MemoryRevisionEditor } from './MemoryRevisionEditor'
 import { describeError } from '../../utils/errors'
@@ -29,7 +31,7 @@ function ReadingContent({ memory }: { memory: MemoryDetail }) {
   const text = memory.detailed_summary_markdown || memory.context_markdown || memory.compact_summary
   return <Reading><ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown></Reading>
 }
-export function MemoryReader({ id, onBack, isAdmin = false, onChanged = () => {} }: { id: string; onBack: () => void; isAdmin?: boolean; onChanged?: () => void }) {
+export function MemoryReader({ id, onBack, isAdmin = false, onChanged = () => {}, user, projects = [] }: { id: string; onBack: () => void; isAdmin?: boolean; onChanged?: () => void; user?: UserProfile; projects?: ProjectRecord[] }) {
   const { memory, error, notice, copy, retry } = useMemoryReader(id)
   const [mode, setMode] = useState<'read' | 'edit' | 'archived'>('read')
   function refresh() { onChanged(); setMode('read'); retry() }
@@ -42,6 +44,7 @@ export function MemoryReader({ id, onBack, isAdmin = false, onChanged = () => {}
     {memory && <><Heading><div><h2>{memory.title}</h2><p>{memory.visibility_scope === 'private' ? 'Private memory' : 'Shared with project'}</p></div><button onClick={() => void copy()}>Copy context</button></Heading>
       {notice && <Message role="status">{notice}</Message>}
       {isAdmin && <MemoryManagement id={id} onEdit={() => setMode('edit')} onArchived={() => { onChanged(); setMode('archived') }} />}
+      <MemorySharing key={memory.visibility_scope} memory={memory} user={user} projects={projects} onChanged={refresh} />
       <ReadingContent memory={memory} /></>}
   </>
 }

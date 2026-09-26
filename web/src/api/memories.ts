@@ -2,6 +2,8 @@ import { apiJson } from './http'
 import type { EngramSummary } from './types'
 
 export interface MemoryDetail {
+  project_id?: string
+  owner_user_id?: string | null
   engram_id: string
   title: string
   compact_summary: string
