@@ -6587,3 +6587,13 @@
 - Validation: 179 frontend tests and production build, backend checks and 8 evals, BDD generation/typecheck passed. All 31 Docker acceptance scenarios passed on a fresh disposable database with the final UI. The exact downloaded Markdown matches the reviewed snapshot and excludes unselected content. Light/dark desktop and 390px layouts were visually checked with no horizontal overflow. CodeScene MCP safeguard passed with no findings.
 - Graphify extracted 2,773 files; HTML visualization hit the existing 12,494-node size limit.
 - Known pre-existing issue: rerunning document ingestion against retained fixtures fails for identical text in distinct documents. `buildChunkDraft` derives a globally unique chunk ID only from content hash and offsets; it lacks document identity. Prioritize scoping chunk IDs to documents with regression coverage before document archive/restore. Saved/reusable handoffs, menubar launch integration, and observed-agent activity remain follow-ups.
+
+## Document-scoped chunk identity (2026-09-26)
+
+- Fixed identical text failing ingestion under different document titles, projects, or owners. Chunk fingerprints now include the deterministic document ID in addition to content hash, index, and offsets; both text and file ingestion supply that ID through the shared service path.
+- Same-document re-ingestion remains deterministic. Content hashes, text boundaries, snippets, embeddings, document IDs, and read/visibility policies are unchanged.
+- No database migration or bulk rewrite. Existing stored chunks remain readable under their current IDs. Re-ingesting a pre-upgrade document replaces its chunks with the new IDs; previously copied chunk references are snapshots and may no longer identify current rows after that replacement. Existing document IDs remain stable. Failed duplicate-content imports can be retried.
+- Regression coverage reproduced collisions for owner/project/title variants before the fix and passes afterward. Database acceptance covers same-text distinct titles/projects, text/file uploads, independent retrieval, complete stored content, and stable same-document re-ingestion.
+- Validation: make check and 8/8 evals passed, focused ingestion tests passed after test cleanup, acceptance generation/typecheck passed. CodeScene MCP safeguard passed with no findings after simplifying the regression test. All 32 Docker acceptance scenarios passed twice: on a fresh database and again on the retained database, including the document/handoff fixtures that failed before this fix.
+- Graphify extracted 2,776 files; HTML visualization hit its existing 12,501-node size limit.
+- Next: document archive/restore, then reusable handoffs and observed-agent activity.

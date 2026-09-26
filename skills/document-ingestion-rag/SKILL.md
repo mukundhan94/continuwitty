@@ -12,7 +12,7 @@ description: Use this skill when implementing or extending document ingestion, c
 
 ## Workflow
 1. Normalize text before hashing/chunking so IDs remain deterministic.
-2. Generate content hash and deterministic document/chunk IDs.
+2. Generate content hash and deterministic document/chunk IDs. Include the document ID in each chunk fingerprint so identical text in different documents cannot collide. Preserve same-document determinism.
 3. Persist document metadata and replace chunk rows atomically.
 4. Store chunk embeddings through `internal/embeddings` abstraction.
 5. Blend document chunk results with engram retrieval for chat context.

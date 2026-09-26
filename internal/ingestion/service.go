@@ -512,6 +512,7 @@ func (service *Service) buildChunksForDocument(
 	}
 	documentID := BuildDocumentID(request.actorUserID, request.projectID, request.title, contentHash)
 	chunks := ChunkDocumentText(ChunkDocumentInput{
+		DocumentID:        documentID,
 		ContentHash:       contentHash,
 		Text:              request.normalizedText,
 		ChunkSizeChars:    request.chunkSizeChars,

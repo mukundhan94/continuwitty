@@ -400,4 +400,6 @@ Planned upgrade: swap to a local embedding model (e.g. sentence-transformers) or
 
 ### Reading document content
 
+Chunk IDs are scoped to the document as well as content and boundaries. Re-ingesting the same document with unchanged chunk settings is deterministic. Existing pre-upgrade chunk IDs remain readable until that document is re-ingested; re-ingestion replaces them with document-scoped IDs while retaining the document ID.
+
 `GET /api/v1/ingestion/documents/{document_id}` requires an authenticated actor and returns `{ "document": <DocumentRecord>, "content_text": "..." }`. The document owner, active administrators, or active members of the same project for project-visible documents may read it. Missing/inaccessible IDs return 404; malformed UUIDs return 400. The text is the normalized content stored during ingestion, not original uploaded bytes. Listing uses the same project-correlated visibility policy.

@@ -834,3 +834,7 @@ The library browses `GET /api/v1/ingestion/documents` in pages of 48, searches r
 ### Browser handoff composition
 
 Library Transfer delegates selected-context composition to `HandoffPage`/`useHandoff`. Source pickers use existing actor-scoped memory/document list and search APIs. `web/src/api/handoffs.ts` re-reads every selected item through memory rehydration or document detail and checks that its current project still matches the selected project. Preparation is all-or-nothing in the UI; existing backend APIs remain the authorization boundary. `handoffText.ts` creates a literal, fenced Markdown snapshot; copy and download use the exact reviewed string after acknowledgement. State is tab-local and the keyed project boundary discards it on an approved project switch. Existing JSON/ZIP project import/export contracts are unchanged.
+
+### Document-scoped chunk identity
+
+`Service.buildChunksForDocument` computes the existing owner/project/title/content-based document ID, then passes it into `ChunkDocumentText`. Chunk IDs include that document ID plus the content hash, chunk index, and character offsets. Identical source text in separate documents therefore gets independent globally unique chunk keys; repeated ingestion of the same document and chunk settings remains deterministic. No DDL or bulk backfill is needed: existing rows continue to read normally, and their chunk IDs transition only on re-ingestion. Historical copied chunk IDs can become stale after that replacement; document IDs remain stable.
