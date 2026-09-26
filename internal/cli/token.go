@@ -58,6 +58,10 @@ func runToken(ctx context.Context, args []string, in io.Reader, out, diagnostics
 	if err = client.login(ctx, user, password); err != nil {
 		return err
 	}
+	return options.execute(ctx, client, out)
+}
+
+func (options tokenOptions) execute(ctx context.Context, client *adminClient, out io.Writer) error {
 	if options.action == "create" {
 		return options.create(ctx, client, out)
 	}
@@ -80,7 +84,7 @@ func runToken(ctx context.Context, args []string, in io.Reader, out, diagnostics
 
 func parseToken(args []string, diagnostics io.Writer, getenv func(string) string) (tokenOptions, error) {
 	o := tokenOptions{action: args[0]}
-	if o.action != "create" && o.action != "list" && o.action != "revoke" {
+	if !validTokenAction(o.action) {
 		return o, fmt.Errorf("unknown token command %q", o.action)
 	}
 	f := flag.NewFlagSet("token "+o.action, flag.ContinueOnError)
@@ -117,26 +121,13 @@ func parseToken(args []string, diagnostics io.Writer, getenv func(string) string
 func (o tokenOptions) validate() error {
 	switch o.action {
 	case "create":
-		if len(strings.TrimSpace(o.name)) < 3 || len(o.name) > 120 {
-			return errors.New("--name must be 3–120 characters")
-		}
-		if o.scope != "read" && o.scope != "write" {
-			return errors.New("--scope must be read or write")
-		}
-		if o.days < 1 || o.days > 3650 {
-			return errors.New("--expires-in must be 1–3650 days")
-		}
-		if o.output != "" {
-			if _, err := os.Lstat(o.output); !errors.Is(err, os.ErrNotExist) {
-				return errors.New("--output must be a new file; existing files are never overwritten")
-			}
-		}
+		return o.validateCreate()
 	case "revoke":
 		if _, err := uuid.Parse(o.id); err != nil {
 			return errors.New("--id must be a token UUID")
 		}
 	case "list":
-		if o.limit < 1 || o.limit > 500 || o.offset < 0 || o.offset > 1000000 {
+		if !inRange(o.limit, 1, 500) || !inRange(o.offset, 0, 1000000) {
 			return errors.New("invalid list pagination")
 		}
 	}
@@ -202,3 +193,36 @@ func defaultURL(getenv func(string) string) string {
 	return "http://127.0.0.1:8000"
 }
 func isHelp(value string) bool { return value == "--help" || value == "-h" || value == "help" }
+
+func (o tokenOptions) validateCreate() error {
+	if len(strings.TrimSpace(o.name)) < 3 || len(o.name) > 120 {
+		return errors.New("--name must be 3–120 characters")
+	}
+	if o.scope != "read" && o.scope != "write" {
+		return errors.New("--scope must be read or write")
+	}
+	if !inRange(o.days, 1, 3650) {
+		return errors.New("--expires-in must be 1–3650 days")
+	}
+	return validateNewOutput(o.output)
+}
+
+func validateNewOutput(output string) error {
+	if output == "" {
+		return nil
+	}
+	if _, err := os.Lstat(output); !errors.Is(err, os.ErrNotExist) {
+		return errors.New("--output must be a new file; existing files are never overwritten")
+	}
+	return nil
+}
+
+func inRange(value, minimum, maximum int) bool { return value >= minimum && value <= maximum }
+
+func validTokenAction(action string) bool {
+	switch action {
+	case "create", "list", "revoke":
+		return true
+	}
+	return false
+}

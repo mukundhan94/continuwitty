@@ -1070,3 +1070,19 @@
   been made. Stable release bottles remain future work.
 - Graphify regenerated its graph/report but HTML rendering still exceeds its
   node limit; this auxiliary command exits unsuccessfully.
+
+### 2026-09-26: repository health audit and publication preparation
+
+- Loaded working CodeScene credentials from `~/.zshrc`; audited all 3,794 tracked
+  paths once. 2,465 scored, 290 unscorable, 967 unsupported, 70 binary, 2 symlinks.
+  Per-file results: `docs/audits/2026-09-26-code-health.csv`.
+- Refactored four CLI files to improve scores from 7.38–8.79 to 9.02–9.68;
+  all new CLI/database/state source and test files now score at least 9.
+- Existing debt remains in six application files and 333 checked-in Langfuse
+  files; documented in `docs/audits/2026-09-26-code-health.md`.
+- CodeScene MCP pre-commit safeguard passed with the refreshed environment.
+  `make check`, CLI regression tests, and rebuilt native CLI smoke passed.
+- Graphify graph/report updated; HTML visualization still exceeds its node limit.
+- Verified personal GitHub identity and set repository-local author/committer to
+  `mukundhan94 <66199904+mukundhan94@users.noreply.github.com>`. Correct the four
+  unpushed implementation commits before publishing with a normal push.

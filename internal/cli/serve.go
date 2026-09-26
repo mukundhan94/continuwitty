@@ -41,18 +41,9 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 	if *port < 1 || *port > 65535 {
 		return errors.New("port must be between 1 and 65535")
 	}
-	var assets fs.FS
-	var err error
-	if *dir != "" {
-		assets = os.DirFS(*dir)
-	} else {
-		assets, err = web.Assets()
-	}
+	assets, err := loadAssets(*dir)
 	if err != nil {
 		return err
-	}
-	if _, err := fs.ReadFile(assets, "index.html"); err != nil {
-		return errors.New("web UI index.html missing; run make cli-build")
 	}
 	settings, err := config.LoadSettings()
 	if err != nil {
@@ -72,16 +63,7 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 	managed := os.Getenv("DATABASE_URL") == ""
 	var database *localdb.Database
 	if managed {
-		bin, err := localdb.Binaries(*postgresBin)
-		if err != nil {
-			return err
-		}
-		credentials, err := localstate.Ensure(directory)
-		if err != nil {
-			return err
-		}
-		applyLocalCredentials(&settings, credentials)
-		database, err = localdb.Start(ctx, bin, directory)
+		database, err = startManagedDatabase(ctx, *postgresBin, directory, &settings)
 		if err != nil {
 			return err
 		}
@@ -103,22 +85,11 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 	parent := ctx
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	if database != nil {
-		go func() {
-			select {
-			case <-database.Done():
-				cancel()
-			case <-ctx.Done():
-			}
-		}()
-	}
+	watchDatabase(ctx, database, cancel)
+
 	err = server.Run(ctx, settings, logger, server.Options{Wrap: func(api http.Handler) http.Handler { return withWebUI(api, assets) }, HardenLocalCredentials: managed})
-	if database != nil && parent.Err() == nil {
-		select {
-		case <-database.Done():
-			return errors.New("managed Postgres exited; inspect postgres.log")
-		default:
-		}
+	if databaseExited(database, parent) {
+		return errors.New("managed Postgres exited; inspect postgres.log")
 	}
 	return err
 }
@@ -127,18 +98,16 @@ func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 func withWebUI(api http.Handler, assets fs.FS) http.Handler {
 	files := http.FileServer(http.FS(assets))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if backendPath(r.URL.Path) || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		if backendRequest(r) {
 			api.ServeHTTP(w, r)
 			return
 		}
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if name != "." && name != "" {
-			if info, err := fs.Stat(assets, name); err == nil && !info.IsDir() {
-				files.ServeHTTP(w, r)
-				return
-			}
+		if assetExists(assets, name) {
+			files.ServeHTTP(w, r)
+			return
 		}
-		if path.Ext(name) != "" || name == "assets" || strings.HasPrefix(name, "assets/") {
+		if assetPath(name) {
 			http.NotFound(w, r)
 			return
 		}
@@ -177,4 +146,85 @@ func applyLocalCredentials(settings *config.Settings, credentials localstate.Cre
 	if os.Getenv("OAUTH_CLIENT_SECRET_PEPPER") == "" {
 		settings.OAuthClientSecretPepper = credentials.OAuthPepper
 	}
+}
+
+func loadAssets(dir string) (fs.FS, error) {
+	var assets fs.FS
+	var err error
+	if dir != "" {
+		assets = os.DirFS(dir)
+	} else {
+		assets, err = web.Assets()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, err := fs.ReadFile(assets, "index.html"); err != nil {
+		return nil, errors.New("web UI index.html missing; run make cli-build")
+	}
+	return assets, nil
+}
+
+func startManagedDatabase(ctx context.Context, postgresBin, directory string, settings *config.Settings) (*localdb.Database, error) {
+	bin, err := localdb.Binaries(postgresBin)
+	if err != nil {
+		return nil, err
+	}
+	credentials, err := localstate.Ensure(directory)
+	if err != nil {
+		return nil, err
+	}
+	applyLocalCredentials(settings, credentials)
+	database, err := localdb.Start(ctx, bin, directory)
+	if err != nil {
+		return nil, err
+	}
+	return database, nil
+}
+
+func watchDatabase(ctx context.Context, database *localdb.Database, cancel context.CancelFunc) {
+	if database == nil {
+		return
+	}
+	go func() {
+		select {
+		case <-database.Done():
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+}
+
+func databaseExited(database *localdb.Database, parent context.Context) bool {
+	if database == nil || parent.Err() != nil {
+		return false
+	}
+	select {
+	case <-database.Done():
+		return true
+	default:
+		return false
+	}
+}
+
+func backendRequest(r *http.Request) bool {
+	if backendPath(r.URL.Path) {
+		return true
+	}
+	return r.Method != http.MethodGet && r.Method != http.MethodHead
+}
+
+func assetExists(assets fs.FS, name string) bool {
+	if name == "." || name == "" {
+		return false
+	}
+	info, err := fs.Stat(assets, name)
+	if err != nil {
+		return false
+	}
+	return !info.IsDir()
+}
+
+func assetPath(name string) bool {
+	return path.Ext(name) != "" || name == "assets" || strings.HasPrefix(name, "assets/")
 }

@@ -28,35 +28,10 @@ func serve(ctx context.Context, in io.Reader, out, diagnostics io.Writer, client
 		if len(line) == 0 {
 			continue
 		}
-		var request envelope
-		if err := json.Unmarshal(line, &request); err != nil {
-			if err := writeRPCError(encoder, nil, -32700, "Invalid JSON"); err != nil {
-				return err
-			}
-			continue
-		}
-		if request.JSONRPC != "2.0" || request.Method == "" {
-			if err := writeRPCError(encoder, nil, -32600, "Invalid request"); err != nil {
-				return err
-			}
-			continue
-		}
-		response, err := forward(ctx, client, endpoint, token, line, request)
-		if len(request.ID) == 0 {
-			if err != nil {
-				fmt.Fprintln(diagnostics, "MCP notification:", err)
-			}
-			continue
-		}
-		if err != nil {
-			if err := writeRPCError(encoder, request.ID, -32000, err.Error()); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := encoder.Encode(response); err != nil {
+		if err := handleLine(ctx, line, encoder, diagnostics, client, endpoint, token); err != nil {
 			return err
 		}
+
 	}
 	return scanner.Err()
 }
@@ -85,12 +60,25 @@ func forward(ctx context.Context, client *http.Client, endpoint, token string, p
 	if err != nil || len(body) > maxMessageBytes {
 		return nil, errors.New("MCP backend response could not be read or exceeded 8 MiB")
 	}
+	return decodeReply(body, request.ID)
+}
+
+func decodeReply(body []byte, id json.RawMessage) (json.RawMessage, error) {
 	var reply struct {
 		envelope
 		Result json.RawMessage `json:"result"`
 		Error  json.RawMessage `json:"error"`
 	}
-	if json.Unmarshal(body, &reply) != nil || reply.JSONRPC != "2.0" || !bytes.Equal(bytes.TrimSpace(reply.ID), bytes.TrimSpace(request.ID)) || (len(reply.Result) == 0) == (len(reply.Error) == 0) {
+	if json.Unmarshal(body, &reply) != nil {
+		return nil, errors.New("MCP backend returned an invalid JSON-RPC response")
+	}
+	if reply.JSONRPC != "2.0" {
+		return nil, errors.New("MCP backend returned an invalid JSON-RPC response")
+	}
+	if !bytes.Equal(bytes.TrimSpace(reply.ID), bytes.TrimSpace(id)) {
+		return nil, errors.New("MCP backend returned an invalid JSON-RPC response")
+	}
+	if (len(reply.Result) == 0) == (len(reply.Error) == 0) {
 		return nil, errors.New("MCP backend returned an invalid JSON-RPC response")
 	}
 	return json.RawMessage(body), nil
@@ -98,4 +86,25 @@ func forward(ctx context.Context, client *http.Client, endpoint, token string, p
 
 func writeRPCError(encoder *json.Encoder, id json.RawMessage, code int, message string) error {
 	return encoder.Encode(map[string]any{"jsonrpc": "2.0", "id": id, "error": map[string]any{"code": code, "message": message}})
+}
+
+func handleLine(ctx context.Context, line []byte, encoder *json.Encoder, diagnostics io.Writer, client *http.Client, endpoint, token string) error {
+	var request envelope
+	if err := json.Unmarshal(line, &request); err != nil {
+		return writeRPCError(encoder, nil, -32700, "Invalid JSON")
+	}
+	if request.JSONRPC != "2.0" || request.Method == "" {
+		return writeRPCError(encoder, nil, -32600, "Invalid request")
+	}
+	response, err := forward(ctx, client, endpoint, token, line, request)
+	if len(request.ID) == 0 {
+		if err != nil {
+			fmt.Fprintln(diagnostics, "MCP notification:", err)
+		}
+		return nil
+	}
+	if err != nil {
+		return writeRPCError(encoder, request.ID, -32000, err.Error())
+	}
+	return encoder.Encode(response)
 }

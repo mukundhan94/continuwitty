@@ -33,47 +33,66 @@ Set DATABASE_URL to use an external database instead.
 mcp requires a running API. Logs go to stderr.
 `
 
+type commandIO struct {
+	in               io.Reader
+	out, diagnostics io.Writer
+	getenv           func(string) string
+}
+
 func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.Writer, getenv func(string) string, version string) error {
+	return (commandIO{in, out, diagnostics, getenv}).run(ctx, args, version)
+}
+
+func (c commandIO) run(ctx context.Context, args []string, version string) error {
 	if len(args) > 1 && args[0] == "help" {
-		return Run(ctx, append(args[1:], "--help"), in, out, diagnostics, getenv, version)
+		return c.run(ctx, append(args[1:], "--help"), version)
 	}
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		_, err := io.WriteString(out, usage)
+	if rootHelp(args) {
+		_, err := io.WriteString(c.out, usage)
 		return err
 	}
-	if args[0] == "version" && len(args) == 2 && isHelp(args[1]) {
-		_, err := io.WriteString(out, "Usage: continuwitty version\nPrint the installed version.\n")
-		return err
+	return c.dispatch(ctx, args, version)
+}
+
+func (c commandIO) dispatch(ctx context.Context, args []string, version string) error {
+	switch args[0] {
+	case "version", "--version":
+		return runVersion(args, c.out, version)
+	case "integrate":
+		return runIntegrate(ctx, args[1:], c.out, c.diagnostics, c.getenv)
+	case "token":
+		return runToken(ctx, args[1:], c.in, c.out, c.diagnostics, c.getenv)
+	case "credentials":
+		return runCredentials(args[1:], c.out, c.diagnostics)
+	case "serve":
+		return runServe(ctx, args[1:], c.diagnostics)
+	case "mcp":
+		return c.runMCP(ctx, args[1:])
+	default:
+		return fmt.Errorf("unknown command %q; run continuwitty help", args[0])
 	}
-	if (args[0] == "version" || args[0] == "--version") && len(args) == 1 {
+}
+
+func runVersion(args []string, out io.Writer, version string) error {
+	if len(args) == 1 {
 		_, err := fmt.Fprintln(out, version)
 		return err
 	}
-	if args[0] == "integrate" {
-		return runIntegrate(ctx, args[1:], out, diagnostics, getenv)
+	if versionHelp(args) {
+		_, err := io.WriteString(out, "Usage: continuwitty version\nPrint the installed version.\n")
+		return err
 	}
-	if args[0] == "token" {
-		return runToken(ctx, args[1:], in, out, diagnostics, getenv)
-	}
-	if args[0] == "credentials" {
-		return runCredentials(args[1:], out, diagnostics)
-	}
-	if args[0] == "serve" {
-		return runServe(ctx, args[1:], diagnostics)
-	}
-	if args[0] != "mcp" {
-		return fmt.Errorf("unknown command %q; run continuwitty help", args[0])
-	}
+	return fmt.Errorf("unknown command %q; run continuwitty help", args[0])
+}
+
+func (c commandIO) runMCP(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
-	flags.SetOutput(diagnostics)
-	base := getenv("CONTINUWITTY_URL")
-	if base == "" {
-		base = "http://127.0.0.1:8000"
-	}
+	flags.SetOutput(c.diagnostics)
+
 	tokenFile := flags.String("token-file", "", "owner-only file containing an MCP token (overrides ENGRAM_MCP_TOKEN)")
-	address := flags.String("url", base, "API base URL")
+	address := flags.String("url", defaultURL(c.getenv), "API base URL")
 	timeout := flags.Duration("timeout", 2*time.Minute, "per-request timeout")
-	if err := flags.Parse(args[1:]); err != nil {
+	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
@@ -89,32 +108,73 @@ func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.W
 	if err != nil {
 		return err
 	}
-	token := strings.TrimSpace(getenv("ENGRAM_MCP_TOKEN"))
-	if *tokenFile != "" {
-		raw, err := localstate.ReadSecret(*tokenFile)
-		if err != nil {
-			return err
-		}
-		token = strings.TrimSpace(string(raw))
+	token, err := mcpToken(*tokenFile, c.getenv)
+	if err != nil {
+		return err
 	}
-	if token == "" {
-		return errors.New("set ENGRAM_MCP_TOKEN to an MCP personal access token")
-	}
+
 	client := &http.Client{Timeout: *timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return serve(ctx, in, out, diagnostics, client, endpoint, token)
+	return serve(ctx, c.in, c.out, c.diagnostics, client, endpoint, token)
 }
 
 func endpointURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
-	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+	if err != nil {
+		return "", errors.New("url must be an absolute http or https API base URL")
+	}
+	if !absoluteHTTPURL(u) {
 		return "", errors.New("url must be an absolute http or https API base URL")
 	}
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return "", errors.New("url must not contain credentials, query, or fragment")
 	}
-	if u.Scheme == "http" && u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" && u.Hostname() != "::1" {
+	if u.Scheme == "http" && !loopbackHost(u.Hostname()) {
 		return "", errors.New("use HTTPS for non-loopback servers")
 	}
 	u.Path = strings.TrimRight(u.Path, "/") + "/api/v1/mcp/stream"
 	return u.String(), nil
+}
+
+func rootHelp(args []string) bool {
+	if len(args) == 0 {
+		return true
+	}
+	return isHelp(args[0])
+}
+
+func absoluteHTTPURL(u *url.URL) bool {
+	if u.Hostname() == "" {
+		return false
+	}
+	return u.Scheme == "http" || u.Scheme == "https"
+}
+
+func loopbackHost(host string) bool {
+	switch host {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
+}
+
+func mcpToken(file string, getenv func(string) string) (string, error) {
+	token := strings.TrimSpace(getenv("ENGRAM_MCP_TOKEN"))
+	if file != "" {
+		raw, err := localstate.ReadSecret(file)
+		if err != nil {
+			return "", err
+		}
+		token = strings.TrimSpace(string(raw))
+	}
+	if token == "" {
+		return "", errors.New("set ENGRAM_MCP_TOKEN to an MCP personal access token")
+	}
+	return token, nil
+}
+
+func versionHelp(args []string) bool {
+	if args[0] != "version" || len(args) != 2 {
+		return false
+	}
+	return isHelp(args[1])
 }
