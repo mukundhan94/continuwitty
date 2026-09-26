@@ -7,6 +7,10 @@ private struct AgentInstallation: Decodable {
     let available: Bool
 }
 
+private struct ConnectionVerification: Decodable {
+    let message: String
+}
+
 /// Configuration registration is deliberately distinguished from a live MCP connection.
 @MainActor
 final class AgentsWindow: NSWindowController {
@@ -20,6 +24,7 @@ final class AgentsWindow: NSWindowController {
     private let choose = NSButton(title: "Choose token file…", target: nil, action: nil)
     private let previewButton = NSButton(title: "Preview setup", target: nil, action: nil)
     private let connect = NSButton(title: "Apply configuration", target: nil, action: nil)
+    private let verifyButton = NSButton(title: "Verify MCP connection", target: nil, action: nil)
     private let preview = NSTextView()
     private let status = NSTextField(wrappingLabelWithString: "Choose an installed agent to get started. The local server must be running to create tokens.")
     private var installations: [AgentInstallation] = []
@@ -36,11 +41,13 @@ final class AgentsWindow: NSWindowController {
         choose.target = self; choose.action = #selector(chooseToken)
         previewButton.target = self; previewButton.action = #selector(previewSetup)
         connect.target = self; connect.action = #selector(applySetup)
+        verifyButton.target = self; verifyButton.action = #selector(verifyConnection)
+        verifyButton.isEnabled = false
         preview.isEditable = false
         connect.isEnabled = false; previewButton.isEnabled = false
         previewScroll = textArea(preview); previewScroll.isHidden = true
         layout([labeled("1. Choose an agent", clients), labeled("2. Choose its access token", actionRow([createToken, choose])),
-                tokenLabel, labeled("3. Review and register", status), details, previewScroll, actionRow([previewButton, connect])], in: window!)
+                tokenLabel, labeled("3. Review and register", status), details, previewScroll, actionRow([previewButton, connect]), verifyButton], in: window!)
         discover()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
@@ -68,6 +75,7 @@ final class AgentsWindow: NSWindowController {
     @objc private func selectionChanged() {
         previewedArguments = nil; connect.isEnabled = false; preview.string = ""
         previewButton.isEnabled = selectedArguments() != nil
+        verifyButton.isEnabled = tokenPath != nil
         let index = clients.indexOfSelectedItem
         let detected = installations.indices.contains(index) && installations[index].available
         createToken.isEnabled = detected
@@ -118,11 +126,25 @@ final class AgentsWindow: NSWindowController {
             } catch { status.stringValue = error.localizedDescription }
         }
     }
+    @objc private func verifyConnection() {
+        guard !busy, let tokenPath else { return }
+        setBusy(true)
+        status.stringValue = "Checking MCP initialization and tool discovery…"
+        Task {
+            defer { setBusy(false) }
+            do {
+                let data = try await CommandRunner.run(binary, arguments: ["integrate", "verify", "--token-file", tokenPath])
+                let result = try JSONDecoder().decode(ConnectionVerification.self, from: data)
+                status.stringValue = result.message
+            } catch { status.stringValue = error.localizedDescription }
+        }
+    }
     private func setBusy(_ value: Bool) {
         busy = value; clients.isEnabled = !value; choose.isEnabled = !value
         let index = clients.indexOfSelectedItem
         createToken.isEnabled = !value && installations.indices.contains(index) && installations[index].available
         previewButton.isEnabled = !value && selectedArguments() != nil
         connect.isEnabled = !value && previewedArguments != nil
+        verifyButton.isEnabled = !value && tokenPath != nil
     }
 }

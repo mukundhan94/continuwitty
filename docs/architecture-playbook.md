@@ -791,3 +791,11 @@ explicitly replaces the schema's development admin password; external database
 startup preserves existing credential behavior. HTTP token management reuses the
 API's session authentication and token authorization. Client setup delegates to
 installed client CLIs; it does not rewrite their full configuration files.
+
+### Local MCP verification
+
+`integrate verify` reuses the CLI stdio bridge for sequential initialization and
+tool discovery under a total timeout. It returns protocol status independently
+of client registration/observation and calls no memory tools. The native setup
+window consumes its JSON result. Tokens remain in private files; backend error
+bodies are not included in diagnostics.

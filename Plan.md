@@ -2552,6 +2552,7 @@ source-built native companion adds service controls, private capture/search, glo
 shortcuts, ID-only favorites, and agent discovery/setup including Claude Desktop.
 Scoped token creation and initial native/web UX improvements are implemented.
 Full accessibility/hotkey/login validation, bulk setup,
-repair/remove, live connection verification, and handoffs remain tracked follow-ups.
+repair/remove, observing connections inside agents, and handoffs remain tracked follow-ups.
+Read-only MCP protocol verification is available in the CLI and agent setup window.
 
-The public Homebrew tap is published and source installation has been verified.
+The public Homebrew tap is published. Source is private; source installation and upgrades require authorized GitHub access.

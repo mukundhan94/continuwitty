@@ -6423,3 +6423,23 @@
   handoffs, signing/login validation, and the full accessibility/device matrix.
 - Final CodeScene MCP safeguard passed with no findings.
 - Final responsive-layout Docker acceptance: all 28 scenarios passed.
+
+## 2026-09-26 — MCP setup verification and private source access
+
+- Added `integrate verify --token-file PATH [--url URL] [--timeout 10s]` and help.
+  It exercises stdio framing, initialization, notification, and tool discovery;
+  it never calls tools. Invalid/auth/revoked responses fail with redacted errors.
+- Added Verify MCP connection in native agent setup. Its controls lock while busy;
+  token changes reset status. Success explicitly leaves client observation false.
+- Documented that public Homebrew tap installation/upgrade requires access and
+  HTTPS Git authentication to the private source. No public artifacts were published.
+- Validation: make check (Go tests and 8 evals), BDD generation/typecheck, all 28
+  Docker acceptance scenarios, seven native checks/build, disposable native DB/MCP
+  smoke including verification/revocation passed. Synthetic native UI inspection
+  verified button enablement and readable result text; no real client config changed.
+- CodeScene MCP pre-commit safeguard passed with no findings after simplifying
+  verification and test helpers. Graphify extraction ran; HTML remains over its
+  12,000-node limit. No schema or server API changes.
+- Remaining: actual client connection observation, repair/disconnect, bulk setup,
+  broader web-page audit, and handoff workflows. Installed Homebrew version is not
+  upgraded by this phase; use an authorized Git credential helper before upgrading.

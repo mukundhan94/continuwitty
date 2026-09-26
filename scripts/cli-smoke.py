@@ -22,7 +22,15 @@ def verify_scoped_token(work, project_id):
     assert scoped['scope'] == 'read' and scoped['allowed_project_ids'] == [project_id], scoped
     assert Path(scoped_path).stat().st_mode & 0o077 == 0
     assert Path(scoped_path).read_text().strip() not in json.dumps(scoped)
+    command = [binary, 'integrate', 'verify', '--token-file', scoped_path, '--url', base]
+    verified = json.loads(subprocess.check_output(command, text=True))
+    assert verified['protocol_verified'] and not verified['client_observed'], verified
+    assert verified['tool_count'] > 0, verified
     subprocess.check_output([binary, 'token', 'revoke', '--id', scoped['token_id'], '--url', base, '--data-dir', work])
+    rejected = subprocess.run(command, text=True, capture_output=True)
+    assert rejected.returncode != 0 and not rejected.stdout, rejected
+    assert Path(scoped_path).read_text().strip() not in rejected.stderr
+
 
 with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
     with open(Path(work) / 'server.log', 'w+') as log:

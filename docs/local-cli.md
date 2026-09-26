@@ -2,7 +2,18 @@
 
 ## Install with Homebrew
 
-Install from the public tap:
+The tap is public, but the application source repository is private. Installing or
+upgrading this source-built formula requires a GitHub account with access to
+`mukundhan94/continuwitty` and working HTTPS Git authentication. A public tap alone
+does not make the application publicly installable. Authenticate Git with your
+approved credential helper (for example, `gh auth login` followed by
+`gh auth setup-git`) and check access with:
+
+```sh
+git ls-remote https://github.com/mukundhan94/continuwitty.git HEAD
+```
+
+Do not place access tokens in the formula or repository URL. Then install:
 
 ```sh
 brew tap mukundhan94/continuwitty
@@ -319,3 +330,20 @@ after retrieval succeeds. Closing an unsaved capture asks whether to keep editin
 The web sign-in has no prefilled password. Use `continuwitty credentials` to obtain
 your managed login. The empty workspace explains how to begin; advanced memory
 recall controls are under **Memory recall settings** once a session is selected.
+
+## Verify MCP access
+
+```sh
+continuwitty integrate verify --token-file /absolute/path/to/agent.token
+continuwitty integrate verify --help
+```
+
+Or choose **Verify MCP connection** in the menu bar’s Connect agents window.
+Verification uses the same stdio bridge to initialize MCP and discover tools, with
+a ten-second total timeout (`--timeout` can override it). It calls no tools and
+writes no memories. Failures return a nonzero exit status without echoing backend
+error contents. Success returns JSON with `protocol_verified`, `tool_count`, and
+`client_observed: false`. Tool discovery does not prove that every tool can be
+executed under the token’s scope/project restrictions. This check does not inspect
+client configuration or establish that an agent has connected; restart/reconnect
+the agent and approve tools in that client separately.

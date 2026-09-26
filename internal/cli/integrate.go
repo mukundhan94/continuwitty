@@ -23,8 +23,11 @@ type integrationCommand struct {
 
 func runIntegrate(ctx context.Context, args []string, out, diagnostics io.Writer, getenv func(string) string) error {
 	if len(args) == 0 || isHelp(args[0]) {
-		_, err := io.WriteString(out, "Usage: continuwitty integrate <claude|claude-desktop|codex|copilot|vscode> --token-file PATH [--dry-run]\nUse integrate list to detect installed clients. Registers the stdio MCP bridge.\nclaude = Claude Code; copilot = Copilot CLI; vscode = VS Code Copilot.\n")
+		_, err := io.WriteString(out, "Usage: continuwitty integrate <claude|claude-desktop|codex|copilot|vscode> --token-file PATH [--dry-run]\nUse integrate list to detect installed clients; integrate verify --token-file PATH to check MCP. Registers the stdio MCP bridge.\nclaude = Claude Code; copilot = Copilot CLI; vscode = VS Code Copilot.\n")
 		return err
+	}
+	if args[0] == "verify" {
+		return (commandIO{out: out, diagnostics: diagnostics, getenv: getenv}).runVerify(ctx, args[1:])
 	}
 	if args[0] == "list" {
 		return listAgents(args[1:], out)
