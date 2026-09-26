@@ -6347,4 +6347,6 @@
 
 - Homebrew installation exposed nested SwiftPM sandbox-exec incompatibility.
   The recipe now disables SwiftPM's nested sandbox only for Homebrew builds;
-  Homebrew's enclosing sandbox remains enabled. Retesting the installation.
+  Homebrew's enclosing sandbox remains enabled. The upgraded local-test tap
+  installation and formula tests passed; the installed binary also passed native
+  Postgres/MCP/capture/search smoke and its app signature verified.
