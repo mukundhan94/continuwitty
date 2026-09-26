@@ -1,0 +1,55 @@
+# macOS menu bar implementation plan
+
+Implement in dependency order. Check off work only after its tests pass; keep
+partial milestones explicit. CLI, native app, and web UI use one API/database.
+
+## 1. Native companion and quick access
+- [ ] Native accessory app, status menu, open web workspace, and quit without stopping server.
+- [ ] Existing Homebrew service start/stop/restart; no second database owner.
+- [ ] Explicit clipboard capture, editable title/body, project selection, private-by-default save.
+- [ ] Search and recent engrams with preview/copy.
+- [ ] Launch-at-login option and actionable offline/error states.
+- [ ] Source app bundle build, CLI launcher, Homebrew packaging, help, and macOS CI.
+- [ ] Go API-boundary tests, Swift model tests, native build, real DB smoke, manual UI verification.
+- [ ] Global shortcut and pinned context (follow-up within this milestone).
+
+## 2. Connect agents
+- [ ] Detect Codex, Claude Code, Claude Desktop, Copilot CLI, and VS Code.
+- [ ] Connect selected clients with individual scoped tokens.
+- [ ] Preview, preserve existing settings, repair, disconnect, and rollback.
+- [ ] Claude Desktop config adapter and optional MCPB distribution.
+- [ ] Distinguish configured, protocol verified, and observed-in-client status.
+- [ ] Integration fixture tests, token rollback tests, and isolated real-client verification.
+
+## 3. Portable handoffs
+- [ ] Handoff templates: objective, decisions, sources, open questions, next action.
+- [ ] Select memories/collections, preview exact exported contents.
+- [ ] Private draft with intended recipient and optional reminder; saving never sends.
+- [ ] Versioned portable bundle, export via macOS share sheet, import preview/conflict handling.
+- [ ] Explain snapshot copies cannot be revoked; omit credentials and private unrelated data.
+- [ ] Round-trip, malformed bundle, permissions, and UI tests.
+
+## 4. Shared team workspaces
+- [ ] Explicit remote workspace connection; retain local private memories.
+- [ ] Individual identities, invitations, recipient/group permissions, and revocation.
+- [ ] Share selected context, inbox, acknowledgements, and audit trail.
+- [ ] Sync revisions, offline queues, deduplication, and conflict review.
+- [ ] Multi-user authorization and multi-instance end-to-end tests.
+
+## 5. Coordination and richer capture
+- [ ] Agent task claims/leases and explicit handoff queues.
+- [ ] Provenance/activity and stale/conflicting memory review.
+- [ ] Browser/share extension capture, optional OCR and voice capture.
+- [ ] Onboarding packs and reusable project context collections.
+- [ ] Signed/notarized release artifacts and versioned Homebrew cask.
+
+## Constraints
+
+Use the existing Go service for domain operations; no direct database access from
+Swift. GUI operations run asynchronously. Keep secrets out of arguments/logs and
+scope each client independently. Client trust prompts remain under client control.
+Localhost links are never represented as cross-machine sharing. The menu bar is
+for short workflows; detailed editing/admin stays in the web workspace.
+
+Signing/notarization needs an Apple Developer signing identity and release
+credentials; source-built local bundles can be tested before those are available.

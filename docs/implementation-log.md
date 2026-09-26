@@ -6318,3 +6318,10 @@
 - Verified personal GitHub identity and set repository-local author/committer to
   `mukundhan94 <66199904+mukundhan94@users.noreply.github.com>`. Correct the four
   unpushed implementation commits before publishing with a normal push.
+
+### 2026-09-26: menu bar roadmap
+
+- Added an ordered, test-driven checklist for the native companion, agent setup,
+  portable handoffs, team workspaces, and coordination. Implementation starts with
+  the native companion; future milestones remain unchecked.
+- Documentation-only change; CodeScene MCP pre-commit safeguard passed.

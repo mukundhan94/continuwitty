@@ -54,3 +54,13 @@
 - [x] Expand auth abuse-path tests (OIDC callback replay after pending-state consumption)
 - [x] Swap local deterministic embeddings for a real embedding model (OpenAI provider path with optional local fallback)
 - [x] Cross-provider engram reuse validation (same stored engram with different LLM providers)
+
+## macOS menu bar and collaboration
+
+Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
+
+- [ ] 1. Native companion, service controls, capture, search, and packaging.
+- [ ] 2. Detect/connect/verify agents, including Claude Desktop.
+- [ ] 3. Portable handoffs, private drafts, and import/export.
+- [ ] 4. Shared team workspaces, invitations, inbox, and permissions.
+- [ ] 5. Coordination, richer capture, and signed releases.
