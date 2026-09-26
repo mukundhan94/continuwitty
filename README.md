@@ -2,23 +2,24 @@
 
 Long LLM research runs produce valuable context that disappears between sessions. Engram Vault turns that context into durable, queryable "memory engrams" with full provenance so nothing is lost.
 
-## Local CLI
+## macOS CLI
 
-Build/install a single executable that includes the web UI and database schema:
+Homebrew packaging is in `Formula/continuwitty.rb`. Once published to main:
 
 ```bash
-make cli-install
+brew tap mukundhan94/continuwitty https://github.com/mukundhan94/continuwitty
+brew install --HEAD mukundhan94/continuwitty/continuwitty
 continuwitty serve
 ```
 
-Go 1.25+ and Node 20.19+ are required to build. Add Go's bin directory to `PATH`.
-Postgres with pgvector must be running (`make db-up` from this checkout), or set
-`DATABASE_URL`. Open http://127.0.0.1:8000/app/workspace. The installed binary
-needs neither Node nor this checkout to serve the UI. Agent clients can launch
-`continuwitty mcp` with an MCP token to use the same backend.
+One command starts a private native Postgres database, API/MCP, and bundled web UI.
+No Docker is required. Open http://127.0.0.1:8000/app/workspace and run
+`continuwitty credentials` for the generated login. `token` and `integrate` commands
+connect Claude Code, Codex, Copilot CLI, and VS Code. Every command has `--help`.
 
-See [CLI setup and agent sharing](docs/local-cli.md) for setup, configuration,
-current limits, and the standalone/Homebrew roadmap.
+For source builds: `brew install postgresql@17 pgvector`, then `make cli-install`.
+See [CLI setup](docs/local-cli.md) for tokens, agent integration, data storage,
+Homebrew services, and current limitations.
 
 ## Quick Start
 

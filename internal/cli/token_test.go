@@ -110,7 +110,7 @@ func TestAdminClientRejectsRedirectAndRedactsErrorBody(t *testing.T) {
 }
 
 func TestEveryCommandHasHelp(t *testing.T) {
-	for _, args := range [][]string{{"--help"}, {"serve", "--help"}, {"mcp", "--help"}, {"credentials", "--help"}, {"token", "--help"}, {"token", "create", "--help"}, {"token", "list", "--help"}, {"token", "revoke", "--help"}, {"integrate", "--help"}, {"integrate", "claude", "--help"}, {"integrate", "codex", "--help"}, {"integrate", "copilot", "--help"}, {"integrate", "vscode", "--help"}, {"help", "token", "create"}} {
+	for _, args := range [][]string{{"--help"}, {"version", "--help"}, {"serve", "--help"}, {"mcp", "--help"}, {"credentials", "--help"}, {"token", "--help"}, {"token", "create", "--help"}, {"token", "list", "--help"}, {"token", "revoke", "--help"}, {"integrate", "--help"}, {"integrate", "claude", "--help"}, {"integrate", "codex", "--help"}, {"integrate", "copilot", "--help"}, {"integrate", "vscode", "--help"}, {"help", "token", "create"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			var output bytes.Buffer
 			if err := Run(context.Background(), args, strings.NewReader(""), &output, &output, func(string) string { return "" }, "test"); err != nil {

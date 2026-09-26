@@ -12,7 +12,9 @@ description: Use this skill when implementing or modifying MCP personal access t
 - Updating OAuth compatibility flows that mint MCP-compatible bearer tokens.
 
 ## Core Rules
-- Never store plaintext token secrets at rest.
+- Server/database token records must never store plaintext token secrets.
+- CLI clients may explicitly save issued secrets with `token create --output` to
+  owner-only files; integration configs reference their paths, never copy secrets.
 - Generate token as `engram_mcp_<token_id_hex>_<secret>` and store only hashed secret + hint.
 - Keep token auth additive: bearer preferred, session-cookie fallback retained.
 - Keep OAuth compatibility additive: `.well-known` metadata and `/oauth/*` flows must reuse the same MCP authorization guards.

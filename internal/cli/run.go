@@ -41,6 +41,10 @@ func Run(ctx context.Context, args []string, in io.Reader, out, diagnostics io.W
 		_, err := io.WriteString(out, usage)
 		return err
 	}
+	if args[0] == "version" && len(args) == 2 && isHelp(args[1]) {
+		_, err := io.WriteString(out, "Usage: continuwitty version\nPrint the installed version.\n")
+		return err
+	}
 	if (args[0] == "version" || args[0] == "--version") && len(args) == 1 {
 		_, err := fmt.Fprintln(out, version)
 		return err

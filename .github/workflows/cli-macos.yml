@@ -1,0 +1,34 @@
+name: macOS CLI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-cli:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Native database dependencies
+        run: brew install postgresql@17 pgvector
+      - name: Native lifecycle and CLI tests
+        run: CONTINUWITTY_TEST_POSTGRES_BIN="$(brew --prefix postgresql@17)/bin" go test -race ./internal/localdb ./internal/localstate ./internal/cli ./internal/server
+      - name: Build bundled CLI
+        run: make cli-build
+      - name: End-to-end native server and MCP smoke
+        run: python3 scripts/cli-smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: continuwitty-macos-${{ runner.arch }}
+          path: bin/continuwitty

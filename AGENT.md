@@ -7,7 +7,9 @@ Use it as the default workflow when adding or refactoring features.
 - `cmd/api/`: legacy API entrypoint.
 - `cmd/continuwitty/`: local CLI entrypoint.
 - `internal/server/`: shared API runtime wiring and MCP adapters.
-- `internal/cli/`: stdio bridge and bundled web/server command.
+- `internal/cli/`: stdio bridge, bundled server, token and client setup commands.
+- `internal/localdb/`: native Postgres process/bootstrap lifecycle (macOS).
+- `internal/localstate/`: owner-only local credentials, token files, and server lock.
 - `internal/`: Go domain modules (API handlers, repositories, auth, providers, MCP, admin, ingestion, export).
 - `db/init/`: SQL schema and migration-style DDL.
 - `web/`: React UI (chat/session/pinning workflows, streaming UX, frontend tests).

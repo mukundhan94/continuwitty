@@ -780,3 +780,14 @@ errors are not replaced by HTML. The schema is embedded from `db/init`.
 Each agent launches its own stdio bridge, which forwards requests to the shared
 HTTP MCP endpoint. All bridges see the same Postgres records subject to existing
 actor, project, and token permissions. See [local CLI](local-cli.md).
+
+### Native macOS database management
+
+Without DATABASE_URL, the CLI locks its local state directory and starts Postgres
+17 through `internal/localdb`, using Homebrew binaries and pgvector. Private Unix
+sockets replace a TCP database listener. `internal/localstate` persists generated
+credentials and client token files with owner-only access. The managed bootstrap
+explicitly replaces the schema's development admin password; external database
+startup preserves existing credential behavior. HTTP token management reuses the
+API's session authentication and token authorization. Client setup delegates to
+installed client CLIs; it does not rewrite their full configuration files.

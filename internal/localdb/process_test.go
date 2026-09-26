@@ -23,6 +23,7 @@ func TestNativePostgresPersistsAndStops(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { _ = db.Close() })
 		conn, err := pgx.Connect(context.Background(), db.URL)
 		if err != nil {
 			db.Close()

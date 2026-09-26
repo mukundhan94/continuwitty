@@ -6282,3 +6282,23 @@
 - `make check` and managed-server smoke passed, including token revocation and
   cross-client sharing. CodeScene was attempted again; expired authentication
   still prevents a health verdict.
+
+### 2026-09-26: macOS Homebrew packaging
+
+- Added a macOS-only HEAD formula with native Postgres 17/pgvector dependencies,
+  embedded UI build, service definition, and help smoke tests. Added macOS CI
+  for native lifecycle/race tests, bundled build, and end-to-end MCP smoke.
+- Installed the recipe through isolated `continuwitty/local-test` Homebrew tap
+  using a local Git source override; public formula uses the GitHub main branch.
+- Verified native restart persistence, pgvector, CLI race tests, all 28 Docker
+  acceptance scenarios, and real Claude Code/Codex/Copilot CLI registration in
+  temporary configuration homes. Unrelated settings survived and tokens were
+  not copied into client config files. VS Code command shape is unit-tested.
+- Public brew install requires publishing these commits; no remote changes have
+  been made. Stable release bottles remain future work.
+- Graphify regenerated its graph/report but HTML rendering still exceeds its
+  node limit; this auxiliary command exits unsuccessfully.
+- Homebrew formula tests and full smoke using the installed Homebrew binary
+  passed. The Homebrew service definition was recognized without enabling it.
+- Final `make check` passed. CodeScene pre-commit was attempted and remains
+  unavailable because its configured access token is expired.

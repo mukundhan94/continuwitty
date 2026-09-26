@@ -10,7 +10,7 @@ import time
 import urllib.request
 import uuid
 
-binary = str(Path('bin/continuwitty').resolve())
+binary = str(Path(os.environ.get('CONTINUWITTY_SMOKE_BINARY', 'bin/continuwitty')).resolve())
 base = 'http://127.0.0.1:58439'
 with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
     with open(Path(work) / 'server.log', 'w+') as log:

@@ -1054,3 +1054,19 @@
   Previews contain file paths, never token material.
 - Added command help and tests for scopes, private files, refusal to overwrite,
   error redaction, redirect rejection, client command formats, and nested help.
+
+### 2026-09-26: macOS Homebrew packaging
+
+- Added a macOS-only HEAD formula with native Postgres 17/pgvector dependencies,
+  embedded UI build, service definition, and help smoke tests. Added macOS CI
+  for native lifecycle/race tests, bundled build, and end-to-end MCP smoke.
+- Installed the recipe through isolated `continuwitty/local-test` Homebrew tap
+  using a local Git source override; public formula uses the GitHub main branch.
+- Verified native restart persistence, pgvector, CLI race tests, all 28 Docker
+  acceptance scenarios, and real Claude Code/Codex/Copilot CLI registration in
+  temporary configuration homes. Unrelated settings survived and tokens were
+  not copied into client config files. VS Code command shape is unit-tested.
+- Public brew install requires publishing these commits; no remote changes have
+  been made. Stable release bottles remain future work.
+- Graphify regenerated its graph/report but HTML rendering still exceeds its
+  node limit; this auxiliary command exits unsuccessfully.

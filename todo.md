@@ -9,9 +9,9 @@
 
 - [x] One binary starts the API and serves the embedded web UI.
 - [x] Stdio MCP bridge shares backend memory across client processes.
-- [ ] Zero-setup database choice and lifecycle.
+- [x] Native macOS Postgres lifecycle through Homebrew dependencies.
 - [ ] Published binary releases and Homebrew tap.
-- [ ] Safe client configuration installers.
+- [x] Client configuration commands with secret-file references and previews.
 - [ ] Agent task claims, leases, and handoffs.
 
 ## Immediate (Current Sprint)

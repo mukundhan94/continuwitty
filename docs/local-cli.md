@@ -1,116 +1,177 @@
-# Local CLI and shared agent context
+# macOS CLI, Homebrew, and agent setup
 
-## Build and run
+## Install with Homebrew
 
-The CLI starts the existing Go API and serves the production React UI from the
-same executable and origin. The database schema is embedded too. This version
-still requires Postgres with pgvector; it does not start or install the database.
-
-From the checkout, with Go 1.25+ and Node 20.19+:
+After these commits are published to the repository's main branch:
 
 ```sh
-make cli-install
-# Ensure $(go env GOPATH)/bin is on PATH (or use your configured GOBIN).
-make db-up
+brew tap mukundhan94/continuwitty https://github.com/mukundhan94/continuwitty
+brew install --HEAD mukundhan94/continuwitty/continuwitty
 continuwitty serve
 ```
 
-Alternatively, `make cli-build` writes `bin/continuwitty` without installing it.
-Open http://127.0.0.1:8000/app/workspace and sign in using your configured account
-(the existing development defaults are admin / admin123).
+This initial formula builds from main (`--HEAD`); a stable versioned formula and
+prebuilt bottles are not published yet. It installs native Postgres 17 and pgvector
+as dependencies and embeds the production web UI and schema into the CLI.
+Docker is not needed. Go and Node are build dependencies only.
+
+Open http://127.0.0.1:8000/app/workspace. In another terminal, get the generated login:
 
 ```sh
-DATABASE_URL=postgresql://user:password@localhost:5432/mydb continuwitty serve --port 8000
+continuwitty credentials
 ```
 
-`serve` runs in the foreground; Ctrl-C or SIGTERM drains HTTP requests and closes
-the database pool. It binds to 127.0.0.1 by default. `--host` and `--port` override
-the listen address; these CLI defaults take precedence over API_HOST/API_PORT.
-Existing API/provider/auth environment settings still apply. The CLI does not
-load a checkout's `.env` file automatically; export needed variables first.
-
-`--data-dir` selects the checkpoint/audit directory. The default is
-`os.UserConfigDir()/continuwitty` (on macOS, `~/Library/Application Support/continuwitty`).
-Explicit AUDIT_LOG_PATH and LANGGRAPH_CHECKPOINT_PATH settings take precedence.
-Engrams and projects remain in Postgres. `--web-dir /absolute/path/to/web/dist`
-can override embedded assets during development.
-
-Building without `-tags embedweb` leaves assets out; `serve` then requires
-`--web-dir`. A bundled build runs outside the source checkout with no Node runtime.
-
-## Connect agents
-
-Keep one `continuwitty serve` running. Create an MCP write token in the web UI at
-`/app/admin/tokens`. Configure each MCP-capable client to launch the installed
-binary with the `mcp` argument. Use an absolute binary path when the client does
-not inherit your shell PATH.
-
-Generic stdio configuration (the enclosing configuration format depends on the client):
-
-```json
-{
-  "mcpServers": {
-    "continuwitty": {
-      "command": "/absolute/path/to/continuwitty",
-      "args": ["mcp"],
-      "env": {
-        "ENGRAM_MCP_TOKEN": "<your MCP token>",
-        "CONTINUWITTY_URL": "http://127.0.0.1:8000"
-      }
-    }
-  }
-}
-```
-
-The `mcp` command forwards newline-delimited JSON-RPC to the existing authenticated
-API. It requests JSON final responses, preserves request IDs and tool results,
-and emits diagnostics only to stderr. Requests are processed sequentially per
-client, with a two-minute timeout and an 8 MiB message bound. It does not relay
-intermediate SSE progress or implement a general-purpose remote MCP proxy.
-HTTP redirects are rejected. Non-loopback servers require HTTPS.
-`--url` and `--timeout` override the corresponding defaults. No extra service is
-started by `mcp`; each client bridge connects to the shared `serve` process.
-
-An example instruction to give each participating agent:
-
-> At the start of work, query Continuwitty for relevant context in the selected
-> project. After a useful milestone, save decisions, findings, unresolved
-> questions, provenance, and the next action as an engram. Before continuing
-> another agent's work, retrieve its handoff and check whether it is still current.
-
-Use the same project and account, or project-visible records and active project
-membership for separate accounts. Token project restrictions still apply.
-Memory tools include `engram_create`, `engram_query`, `engram_get`, and
-`engram_rehydrate`. The CLI preserves the existing contracts and aliases.
-
-MCP access does not automatically capture transcripts, cause agents to call tools,
-or wake idle agents. Shared context is implemented; task claiming, leases,
-heartbeats, and automatic orchestration are future work.
-
-## Validation
-
-`make check`, `make web-check`, and the focused CLI/server tests cover the runtime.
-After building the bundled CLI, run the following only against a disposable database:
+For background startup at login, use Homebrew's per-user service instead of a
+foreground process:
 
 ```sh
-DATABASE_URL=postgresql://engram:engram@127.0.0.1:55439/engram_vault python3 scripts/cli-smoke.py
+brew services start mukundhan94/continuwitty/continuwitty
+brew services stop mukundhan94/continuwitty/continuwitty
 ```
 
-The smoke script starts the binary from a temporary working directory, checks UI
-assets and login, creates a token/project/memory, retrieves that memory from a
-second CLI process, and verifies graceful termination. It creates test records;
-use a fresh database and the default development account.
+Do not run `brew services start postgresql@17` for this application. Continuwitty
+owns a separate private cluster and starts/stops its Postgres process itself.
 
-## Next milestones
+## How local storage works
 
-1. Choose embedded storage versus CLI-managed Postgres for zero-setup installation.
-   The existing repositories are Postgres-specific, so embedded storage requires
-   a deliberate adapter and migration path rather than replacing a connection URL.
-2. Publish versioned macOS/Linux binaries and checksums, then a Homebrew tap.
-   Homebrew installation is not published by this change.
-3. Add client-specific configuration installers that merge existing settings.
-4. Add task ownership, expiring claims, handoffs, and event polling for active
-   collaboration. MCP clients still determine when agents run.
+`serve` creates state under `~/Library/Application Support/continuwitty` by default:
 
-References: [MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports),
-[Homebrew taps](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap).
+- `postgres/`: persistent database cluster.
+- `credentials.json`: generated web login and internal secrets, mode 0600.
+- `postgres.log`: database diagnostics.
+- Checkpoint/audit files and a server ownership lock.
+
+The database accepts connections through a private temporary Unix socket; TCP is
+disabled. The HTTP application binds to 127.0.0.1:8000. Ctrl-C/SIGTERM drains API
+requests and stops Postgres. Stop/restart and uninstall preserve the database.
+A second process cannot own the same state directory. A different Postgres major
+version or incomplete cluster fails with an error, without deleting data.
+
+The local OS account is the trust boundary. A hard-killed CLI can leave Postgres
+running; inspect `postgres.log` and use the matching Postgres 17 `pg_ctl` to stop
+that specific cluster before retrying. Do not delete postmaster.pid to bypass it.
+Major-version upgrades require an explicit backup/migration, not a new binary
+pointed at the old cluster. Back up the cluster with Postgres tools or export
+projects through the existing UI before an upgrade.
+
+```sh
+continuwitty serve --port 8001 --data-dir /absolute/private/directory
+continuwitty credentials --data-dir /absolute/private/directory
+```
+
+`--postgres-bin` overrides binary discovery. Homebrew builds embed the dependency's
+stable opt path; source builds also search Apple Silicon and Intel Homebrew paths.
+Managed local mode always uses its generated admin credentials. Existing
+APP_SESSION_SECRET/MCP_TOKEN_PEPPER/OAUTH_CLIENT_SECRET_PEPPER overrides must remain
+stable across restarts; changing the token pepper invalidates existing tokens.
+
+## Existing Postgres
+
+```sh
+DATABASE_URL=postgresql://user:password@localhost:5432/mydb continuwitty serve
+```
+
+An explicit DATABASE_URL disables database process management and generated local
+credential application. Existing auth settings apply. The CLI does not load `.env`
+automatically. `--host`/`--port` take precedence over API_HOST/API_PORT.
+AUDIT_LOG_PATH and LANGGRAPH_CHECKPOINT_PATH override the local state paths.
+
+## Tokens and agent configuration
+
+Keep `serve` running. Create a token, storing its secret in a new private file:
+
+```sh
+continuwitty token create --name local-agents --scope write \
+  --output "$HOME/.config/continuwitty/agents.token"
+```
+
+The default scope is read. `--scope write` allows memory writes as well as reads.
+Use repeated `--project ID` and `--tool NAME` to restrict a token, and
+`--expires-in 30` for expiry in days. Without `--output`, create prints JSON
+containing the token once. With `--output`, stdout contains metadata and the file
+path, never the token. Files are mode 0600 and existing files are never overwritten.
+The server continues to store only token hashes; the client secret file must be
+kept private. Use separate tokens per client when independent revocation matters.
+
+```sh
+continuwitty token list
+continuwitty token list --limit 50 --offset 50
+continuwitty token revoke --id TOKEN_UUID
+```
+
+For external servers, supply `--username` and a password environment variable
+(default CONTINUWITTY_PASSWORD, configurable with `--password-env`). Managed local
+credentials are never sent to non-loopback servers. Non-loopback API URLs require
+HTTPS; redirects are rejected. `--url` selects the server, and `--data-dir` selects
+managed credentials when using a custom local directory.
+
+Connect installed agents using their own configuration commands:
+
+```sh
+continuwitty integrate claude --token-file "$HOME/.config/continuwitty/agents.token"
+continuwitty integrate codex --token-file "$HOME/.config/continuwitty/agents.token"
+continuwitty integrate copilot --token-file "$HOME/.config/continuwitty/agents.token"
+continuwitty integrate vscode --token-file "$HOME/.config/continuwitty/agents.token"
+```
+
+`claude` means Claude Code; `copilot` means Copilot CLI; `vscode` covers VS Code
+Copilot. The respective `claude`, `codex`, `copilot`, or `code` command must be on
+PATH. Configuration is user-scoped and uses the name `continuwitty`; existing
+same-name behavior follows that client's add command. Unrelated settings are
+managed/preserved by the client itself. Claude Desktop is not covered by these
+commands. `--dry-run` prints the planned invocation without executing it.
+
+Client configurations contain the absolute CLI path and token-file path, not the
+secret. Homebrew's stable bin path is preferred so upgrades do not break clients.
+`--binary` overrides it. Reconnect/restart agents after setup. If a client sandbox
+blocks access to the private token file or localhost, grant those specific accesses
+using the client's controls. Configuration registration does not bypass client
+trust prompts or automatically authorize tool calls.
+
+## MCP and context sharing
+
+`continuwitty mcp --token-file /absolute/path/to/token` serves stdio and forwards to
+the shared API. ENGRAM_MCP_TOKEN remains supported; an explicit token file wins.
+`--url` or CONTINUWITTY_URL selects the API; `--timeout` defaults to two minutes.
+Messages are bounded to 8 MiB and processed sequentially per client. The bridge
+returns JSON final responses; intermediate SSE progress is not relayed. Logs go
+to stderr. The bridge does not start a second server/database.
+
+Give each agent this workflow: retrieve relevant project context before working,
+then save useful decisions, findings, provenance, open questions, and next steps.
+Use the same project/account, or project-visible records and active membership for
+separate users. Existing token scope/project restrictions remain enforced.
+MCP does not automatically capture transcripts, wake idle agents, or coordinate
+file edits. Task claiming, leases, and automatic orchestration remain future work.
+
+## Help and development
+
+```sh
+continuwitty --help
+continuwitty serve --help
+continuwitty token create --help
+continuwitty integrate codex --help
+continuwitty help token revoke
+```
+
+For source builds: Go 1.25+, Node 20.19+ (or supported newer Node), and
+`brew install postgresql@17 pgvector`, then `make cli-build` or `make cli-install`.
+Building without `-tags embedweb` requires `serve --web-dir /path/to/web/dist`.
+
+Validation: `make check`, `make web-check`, Docker acceptance for external-server
+compatibility, and native database/CLI tests. To include actual native DB tests:
+
+```sh
+CONTINUWITTY_TEST_POSTGRES_BIN="$(brew --prefix postgresql@17)/bin" \
+  go test -race ./internal/localdb ./internal/localstate ./internal/cli
+python3 scripts/cli-smoke.py
+```
+
+The smoke script uses a temporary managed cluster and removes it after shutdown.
+If DATABASE_URL is set, it writes test records to that external database, so use
+only a disposable database. CONTINUWITTY_SMOKE_BINARY can select an installed binary.
+
+Sources: [Codex MCP](https://developers.openai.com/codex/mcp),
+[Claude Code MCP](https://code.claude.com/docs/en/mcp),
+[Copilot CLI MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers),
+[Homebrew pgvector](https://formulae.brew.sh/formula/pgvector).

@@ -16,8 +16,9 @@ This file is the canonical roadmap for the project.
 
 - Implemented: `continuwitty serve` bundles web UI + API + schema; `continuwitty mcp`
   connects stdio clients to the shared backend. See [local CLI](docs/local-cli.md).
-- Pending: zero-setup database lifecycle/embedded storage, published Homebrew
-  distribution, client configuration installers, and task coordination primitives.
+- Implemented: private native Postgres lifecycle, scoped token CLI, client integration
+  commands, help, macOS CI, and Homebrew formula.
+- Pending: publish the Homebrew formula, versioned bottles, and task coordination primitives.
 
 ## Product Mission
 
