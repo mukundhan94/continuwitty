@@ -4,10 +4,10 @@ Long LLM research runs produce valuable context that disappears between sessions
 
 ## macOS CLI
 
-Homebrew packaging is in `Formula/continuwitty.rb`. Once published to main:
+Install the development build from the public [Homebrew tap](https://github.com/mukundhan94/homebrew-continuwitty):
 
 ```bash
-brew tap mukundhan94/continuwitty https://github.com/mukundhan94/continuwitty
+brew tap mukundhan94/continuwitty
 brew install --HEAD mukundhan94/continuwitty/continuwitty
 continuwitty serve
 ```

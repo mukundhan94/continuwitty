@@ -10,7 +10,8 @@
 - [x] One binary starts the API and serves the embedded web UI.
 - [x] Stdio MCP bridge shares backend memory across client processes.
 - [x] Native macOS Postgres lifecycle through Homebrew dependencies.
-- [ ] Published binary releases and Homebrew tap.
+- [x] Published Homebrew tap and verified source installation.
+- [ ] Versioned binary releases and prebuilt bottles.
 - [x] Client configuration commands with secret-file references and previews.
 - [ ] Agent task claims, leases, and handoffs.
 

@@ -1154,3 +1154,12 @@
   shortcut delivery, and manual native UI/login testing remain tracked follow-ups.
   No schema or API endpoint changes.
 - Final Docker acceptance: all 28 scenarios passed; temporary test stack removed.
+
+### 2026-09-26: publish and verify the Homebrew tap
+
+- Published `mukundhan94/homebrew-continuwitty` with the existing formula so the
+  conventional tap and fully qualified install commands resolve publicly.
+- Replaced the temporary test-tap package with public `HEAD-711b90b`; install and
+  `brew test` passed. User database/settings retained outside the package.
+- Updated install/migration instructions. `make check` passed; CodeScene MCP
+  pre-commit safeguard passed with no findings. Versioned bottles remain planned.

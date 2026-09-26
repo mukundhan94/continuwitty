@@ -2,10 +2,10 @@
 
 ## Install with Homebrew
 
-After these commits are published to the repository's main branch:
+Install from the public tap:
 
 ```sh
-brew tap mukundhan94/continuwitty https://github.com/mukundhan94/continuwitty
+brew tap mukundhan94/continuwitty
 brew install --HEAD mukundhan94/continuwitty/continuwitty
 continuwitty serve
 ```
@@ -283,3 +283,17 @@ reports **configured**, not protocol verified or observed in the client.
 
 Claude Desktop configuration format follows the official
 [MCP local server guide](https://modelcontextprotocol.io/docs/develop/connect-local-servers).
+
+## Migrating from the temporary test tap
+
+If Homebrew reports that Continuwitty came from `continuwitty/local-test`:
+
+```sh
+brew uninstall continuwitty/local-test/continuwitty
+brew untap continuwitty/local-test
+brew install --HEAD mukundhan94/continuwitty/continuwitty
+```
+
+Uninstalling the formula retains your database and settings in Application Support.
+The public tap is `mukundhan94/homebrew-continuwitty`; it has a normal origin remote.
+Upgrade with `brew upgrade --fetch-HEAD continuwitty`.
