@@ -25,3 +25,12 @@ themes. It checks horizontal overflow, actual rendered text/control contrast
 (at least 4.5:1), same-origin link destinations, responsive navigation, protected
 access-token routing to sign-in, and keyboard access to the skip link. This is a
 focused regression audit, not a claim of full accessibility certification.
+
+
+## Follow-up: visual explanations and icon controls
+
+Restored the useful memory-loop, architecture, and before/after concepts from the
+original pages as responsive, text-accessible diagrams and practical examples.
+The guide now defines an engram and MCP, and shows a teammate handoff across agents.
+The theme switch uses a sun/moon icon with an action tooltip and accessible name
+in both public navigation and the workspace. Existing theme persistence remains.

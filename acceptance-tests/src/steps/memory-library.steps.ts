@@ -35,7 +35,7 @@ When('I open the library on a narrow screen', async ({ page }) => {
 Then('the library fits the screen in both themes', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Memories', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.getByRole('button', { name: /appearance$/ }).click()
+  await page.getByRole('button', { name: /Switch to .* theme/ }).click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await expect(page.getByRole('button', { name: 'New memory', exact: true })).toBeVisible()
 })

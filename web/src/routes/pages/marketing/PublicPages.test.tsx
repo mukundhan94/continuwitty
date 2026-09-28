@@ -31,8 +31,13 @@ it.each([
 })
 it('switches themes from the public header', async () => {
   const user = userEvent.setup(); open()
-  await user.click(screen.getByRole('button', { name: 'Dark appearance' }))
-  expect(screen.getByRole('button', { name: 'Light appearance' })).toBeVisible()
+  const toggle = screen.getByRole('button', { name: 'Switch to dark theme' })
+  expect(toggle).toHaveAttribute('title', 'Switch to dark theme')
+  expect(toggle.textContent).toBe('')
+  toggle.focus()
+  await user.keyboard(' ')
+  expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeVisible()
+  expect(localStorage.getItem('engram.theme.mode')).toBe('dark')
 
 })
 
@@ -42,4 +47,13 @@ it('starts a linked guide at its main content for keyboard users', async () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Connect your agents')
   expect(screen.getByRole('main')).toHaveFocus()
   expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+})
+
+it('explains the memory loop and permission boundary without requiring diagrams to be seen', () => {
+  open('/how-it-works')
+  const loop = screen.getByRole('figure', { name: 'The memory loop' })
+  expect(loop).toHaveTextContent('Capture')
+  expect(loop).toHaveTextContent('connecting MCP alone does not capture every conversation')
+  expect(screen.getByRole('figure', { name: 'How people and agents access shared memory' })).toHaveTextContent('MCP tokens can restrict it further')
+  expect(screen.getByRole('heading', { name: 'What is an engram?' })).toBeVisible()
 })

@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import type { ProjectRecord, UserProfile } from '../../api/types'
-import { useThemeMode } from '../../styles/useThemeMode'
+import { ThemeToggle } from '../ThemeToggle'
 import { Field, Message, Secondary, Sidebar } from './styles'
 
 interface SidebarProps {
@@ -8,7 +8,6 @@ interface SidebarProps {
   onSelect: (id: string) => void; onLogout: () => Promise<void>
 }
 export function LibrarySidebar({ user, path, project, projects, loading, dirty, onSelect, onLogout }: SidebarProps) {
-  const { mode, toggleMode } = useThemeMode()
   return <Sidebar onClickCapture={event => {
     if (!dirty) return
     const target = event.target as HTMLElement
@@ -17,7 +16,7 @@ export function LibrarySidebar({ user, path, project, projects, loading, dirty, 
     <div><h1>Continuwitty</h1><Message>Your shared context</Message></div>
     <ProjectPicker project={project} projects={projects} loading={loading} onSelect={onSelect} />
     <Navigation path={path} isAdmin={user.role === 'admin'} />
-    <footer><Message>{user.username}</Message><Secondary onClick={toggleMode}>{mode === 'dark' ? 'Light appearance' : 'Dark appearance'}</Secondary><Secondary onClick={() => { if (!dirty || window.confirm('Discard unsaved changes and sign out?')) void onLogout() }}>Sign out</Secondary></footer>
+    <footer><Message>{user.username}</Message><ThemeToggle /><Secondary onClick={() => { if (!dirty || window.confirm('Discard unsaved changes and sign out?')) void onLogout() }}>Sign out</Secondary></footer>
   </Sidebar>
 }
 function ProjectPicker({ project, projects, loading, onSelect }: Pick<SidebarProps, 'project' | 'projects' | 'loading' | 'onSelect'>) {

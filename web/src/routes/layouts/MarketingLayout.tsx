@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import styled from 'styled-components'
 import { PublicRouteReset } from './PublicRouteReset'
-import { useThemeMode } from '../../styles/useThemeMode'
+import { ThemeToggle } from '../../components/ThemeToggle'
 import { MARKETING_TOP_NAV } from '../constants'
 import { MarketingFooter } from '../pages/marketing/components/MarketingFooter'
 import { PrimaryLink } from '../pages/marketing/components/PublicStyles'
@@ -25,11 +25,10 @@ const Content = styled.main`flex: 1; min-width: 0; padding: 0 clamp(16px, 4vw, 4
 const Skip = styled.a`position: absolute; top: -100px; left: 16px; padding: 12px; background: var(--color-card); z-index: 100; &:focus { top: 8px; }`
 export function MarketingLayout() {
   const [open, setOpen] = useState(false)
-  const { mode, toggleMode } = useThemeMode()
   return <Shell><PublicRouteReset /><Skip href="#main-content">Skip to content</Skip><Bar>
     <Brand to="/">Continuwitty</Brand>
     <Menu aria-expanded={open} aria-controls="public-navigation" onClick={() => setOpen(!open)}>Menu</Menu>
     <Nav id="public-navigation" aria-label="Main navigation" $open={open}>{MARKETING_TOP_NAV.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</Nav>
-    <Toggle onClick={toggleMode}>{mode === 'dark' ? 'Light appearance' : 'Dark appearance'}</Toggle><PrimaryLink to="/login">Sign in</PrimaryLink>
+    <ThemeToggle /><PrimaryLink to="/login">Sign in</PrimaryLink>
   </Bar><Content id="main-content" tabIndex={-1}><Outlet /></Content><MarketingFooter /></Shell>
 }

@@ -15,7 +15,7 @@ async function readable(page: Page) {
       if (color !== 'rgba(0, 0, 0, 0)') return color
       return element.parentElement ? background(element.parentElement) : 'rgb(255, 255, 255)'
     }
-    return Array.from(document.querySelectorAll('h1,h2,h3,p,a,button')).filter(element => {
+    return Array.from(document.querySelectorAll('h1,h2,h3,p,a,button,figcaption')).filter(element => {
       const rect = element.getBoundingClientRect()
       return rect.width > 0 && rect.height > 0 && rect.bottom > 0
     }).flatMap(element => {
@@ -53,9 +53,13 @@ Then('the public pages have readable themes and working navigation', async ({ pa
     await page.setViewportSize({ width, height: 844 })
     for (const mode of ['light', 'dark']) {
       await page.goto('/')
-      const toggle = page.getByRole('button', { name: mode === 'dark' ? 'Dark appearance' : 'Light appearance' })
+      const toggle = page.getByRole('button', { name: mode === 'dark' ? 'Switch to dark theme' : 'Switch to light theme' })
       if (await toggle.count()) await toggle.click()
       for (const path of paths) { await page.goto(path); await readable(page); await verifyLinks(page) }
+      await page.goto('/how-it-works')
+      await expect(page.getByRole('figure', { name: 'The memory loop', exact: true })).toBeVisible()
+      await expect(page.getByRole('figure', { name: 'How people and agents access shared memory', exact: true })).toBeVisible()
+      await page.screenshot({ path: `artifacts/diagrams-${mode}-${width}.png`, fullPage: true })
       await page.goto('/'); await page.screenshot({ path: `artifacts/public-${mode}-${width}.png`, fullPage: true })
     }
   }
