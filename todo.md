@@ -218,3 +218,8 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - Validation passed: backend and 8/8 evals, 231 frontend tests/build, acceptance generation/typecheck, 37 Docker scenarios, desktop/mobile theme review, and CodeScene safeguard.
 - Remaining: client-only macOS distribution, browser CLI login/profiles, native-client compatibility matrix, and native OAuth compatibility.
 - Specification and phase checklist: docs/remote-onboarding-plan.md.
+
+## Claude Code skill
+
+- Completed the standalone skill and browser download path; backend/evals, 232 frontend tests, 38 Docker scenarios, eight Claude behavioral cases with targeted refinements, and CodeScene passed.
+- Keep automatic hooks/background capture out of v1. Installer/profile/OAuth roadmap remains separate.

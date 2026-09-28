@@ -13,3 +13,5 @@ Approved sequence (2026-09-28):
 Only hosts run the server/database. Direct HTTP-capable agents need no Continuwitty CLI. A host CLI cannot configure another computer. Installation instructions must distinguish existing native agent commands from proposed Continuwitty commands. Browser token tests do not prove agent installation or a persistent connection. Token usage can include manual verification; never infer agent identity from token last-use alone.
 
 Validation: frontend interaction tests, backend gate/evals, Docker acceptance, theme/responsive review, CodeScene safeguard before each phase commit. Preserve session hiding, token authorization, and one-year personal expiry. No schema changes planned for the first delivery.
+
+- [x] Claude Code memory skill and credential-free web download; validation recorded in the implementation log.

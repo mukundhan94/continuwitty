@@ -1429,3 +1429,7 @@
 ## Hosted user onboarding — 2026-09-28
 
 Dashboard, simplified personal credentials, remote-agent instructions, and bearer-only browser verification implemented. Validation passed: backend/evals, 231 frontend tests/build, 37 Docker scenarios, responsive theme review, and CodeScene safeguard. Details: `docs/implementation-log.md`. Follow-ups tracked in `docs/remote-onboarding-plan.md`: lightweight client distribution, browser CLI login, and native OAuth compatibility.
+
+## Claude Code skill — 2026-09-28
+
+Skill and web download complete. Catalog/backend checks, 232 frontend tests, 38 Docker scenarios, eight isolated Claude behavioral cases with targeted refinements, and CodeScene passed; details are tracked in the implementation log. No schema or runtime authorization changes.

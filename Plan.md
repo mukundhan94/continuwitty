@@ -2709,3 +2709,10 @@ with 7/30/90/180/365-day expiry options and private token files.
 - [ ] Native OAuth connector compatibility review and tests.
 
 Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
+
+## Claude Code skill
+
+- [x] Author recall/save/handoff/resume guidance against current MCP tools.
+- [x] Offer a credential-free skill download and installation guidance in the web UI.
+- [x] Complete catalog, behavioral, frontend, Docker, and CodeScene checks for the bundled release.
+- [ ] Reuse proven workflows for other agent skill formats after Claude validation.

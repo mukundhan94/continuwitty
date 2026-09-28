@@ -37,3 +37,19 @@ async function captureThemes(page: Page, name: string) {
     }
   }
 }
+
+Then('I can download the Claude Code skill without creating a credential', async ({ page }) => {
+  await page.goto('/app/tokens')
+  await page.getByText('Claude Code skill — remember and resume useful context', { exact: true }).click()
+  const link = page.getByRole('link', { name: 'Download Claude Code skill' })
+  const downloadEvent = page.waitForEvent('download')
+  await link.click()
+  const download = await downloadEvent
+  expect(download.suggestedFilename()).toBe('SKILL.md')
+  const response = await page.request.get('/skills/continuwitty/SKILL.md')
+  expect(response.ok()).toBe(true)
+  const skill = await response.text()
+  expect(skill).toMatch(/^---\nname: continuwitty\n/)
+  expect(skill).not.toContain('engram_mcp_')
+  await expect(page.getByLabel('Personal token')).toHaveCount(0)
+})
