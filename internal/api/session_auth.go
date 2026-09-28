@@ -44,6 +44,7 @@ type SessionAuthDependencies struct {
 	CookieSecure             bool
 	LoginAttemptGuard        SessionLoginAttemptGuard
 	LogAuditEvent            SessionAuditLogger
+	SearchUsers              func(context.Context, models.UserDirectoryQuery) ([]models.UserRecord, error)
 	ListUsers                func(ctx context.Context, limit, offset int) ([]models.UserRecord, error)
 	CreateUser               func(ctx context.Context, input SessionUserCreateInput) (*models.UserRecord, error)
 	UpdateUser               func(ctx context.Context, userID uuid.UUID, input SessionUserUpdateInput) (*models.UserRecord, error)
@@ -156,6 +157,7 @@ type sessionAuthDependencies struct {
 	cookieSecure             bool
 	loginAttemptGuard        SessionLoginAttemptGuard
 	logAuditEvent            SessionAuditLogger
+	searchUsers              func(context.Context, models.UserDirectoryQuery) ([]models.UserRecord, error)
 	listUsers                func(ctx context.Context, limit, offset int) ([]models.UserRecord, error)
 	createUser               func(ctx context.Context, input SessionUserCreateInput) (*models.UserRecord, error)
 	updateUser               func(ctx context.Context, userID uuid.UUID, input SessionUserUpdateInput) (*models.UserRecord, error)
@@ -288,6 +290,7 @@ func newSessionAuthDependencies(dependencies SessionAuthDependencies) sessionAut
 		loginAttemptGuard:        dependencies.LoginAttemptGuard,
 		logAuditEvent:            dependencies.LogAuditEvent,
 		listUsers:                dependencies.ListUsers,
+		searchUsers:              dependencies.SearchUsers,
 		createUser:               dependencies.CreateUser,
 		updateUser:               dependencies.UpdateUser,
 		hashPassword:             dependencies.HashPassword,

@@ -879,3 +879,20 @@ The additive, indexed `invitations` table uses idempotent DDL. Public UI secrets
 travel in URL fragments (removed from the current address on load) and JSON bodies,
 not server request paths. Creation returns the secret once; list responses contain
 only metadata. Acceptance leaves login explicit and does not switch browser sessions.
+
+
+### Account directory and administrator preservation (2026-09-28)
+
+The admin Users page calls the existing user API with server-side username/status
+filters and stable pagination. `internal/repository/user_management.go` owns search
+SQL and protected account mutations. An additive `users_created_id_idx` supports
+ordered directory traversal; literal substring search is not an indexed text search.
+
+Role/status updates acquire a transaction-scoped advisory lock before reading the
+current account and checking for another active admin. Under the default READ
+COMMITTED isolation, the check sees prior serialized commits. The transaction
+updates the account and commits atomically; a last-admin conflict maps to HTTP 409.
+All runtime API mutations use this protected repository path. UI self-mutation
+controls are disabled, while API self-updates remain supported subject to the guard.
+Existing request-time account lookup applies role and active-status changes to
+subsequent sessions and MCP requests. Reactivation does not revoke credentials.

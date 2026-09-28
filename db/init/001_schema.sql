@@ -986,3 +986,5 @@ CREATE TABLE IF NOT EXISTS invitations (
 CREATE INDEX IF NOT EXISTS invitations_created_idx ON invitations(created_at DESC, invitation_id);
 CREATE INDEX IF NOT EXISTS invitations_project_idx ON invitations(project_id);
 CREATE INDEX IF NOT EXISTS invitations_inviter_idx ON invitations(inviter_id);
+
+CREATE INDEX IF NOT EXISTS users_created_id_idx ON users(created_at, user_id);

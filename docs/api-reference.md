@@ -437,3 +437,16 @@ usernames return 409 and leave the existing account untouched. Invalid inputs
 return 400. The inviter must remain an active administrator and the project must
 remain unarchived when the invitation is accepted. Existing accounts should be
 added using project membership APIs rather than invitation acceptance.
+
+
+### User directory and account protection
+
+Administrator-only `GET /api/v1/users` accepts optional `q` (literal,
+case-insensitive username substring, at most 64 bytes) and `status`
+(`all`, `active`, `inactive`; default `all`), alongside existing `limit`/`offset`.
+Filtering occurs before pagination, ordered by creation time then user ID.
+Responses remain arrays of public user records; password hashes are omitted.
+
+`PATCH /api/v1/users/{user_id}` retains role/status fields and returns 409 when
+an update would demote or deactivate the last active administrator. This guard
+serializes account changes in Postgres so simultaneous updates cannot bypass it.

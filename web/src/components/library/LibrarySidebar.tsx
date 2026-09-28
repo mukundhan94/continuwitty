@@ -25,5 +25,5 @@ function ProjectPicker({ project, projects, loading, onSelect }: Pick<SidebarPro
 }
 function Navigation({ path, isAdmin }: { path: string; isAdmin: boolean }) {
   const memoriesActive = path === '/app/workspace' || path.startsWith('/app/engrams')
-  return <nav aria-label="Main navigation"><NavLink to="/app/engrams" className={() => memoriesActive ? 'active' : ''}>Memories</NavLink><NavLink to="/app/documents">Documents</NavLink><NavLink to="/app/projects" end>Projects</NavLink><NavLink to="/app/projects/transfer/export">Transfer</NavLink><NavLink to="/app/tokens">Access tokens</NavLink>{isAdmin && <><NavLink to="/app/admin/invitations">Invitations</NavLink><NavLink to="/app/admin/observability">System health</NavLink></>}</nav>
+  return <nav aria-label="Main navigation"><NavLink to="/app/engrams" className={() => memoriesActive ? 'active' : ''}>Memories</NavLink><NavLink to="/app/documents">Documents</NavLink><NavLink to="/app/projects" end>Projects</NavLink><NavLink to="/app/projects/transfer/export">Transfer</NavLink><NavLink to="/app/tokens">Access tokens</NavLink>{isAdmin && <><NavLink to="/app/admin/users">Users</NavLink><NavLink to="/app/admin/invitations">Invitations</NavLink><NavLink to="/app/admin/observability">System health</NavLink></>}</nav>
 }

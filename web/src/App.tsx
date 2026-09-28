@@ -93,6 +93,7 @@ const APP_ROUTE_PATTERNS = [
   APP_ROUTES.adminCollections,
   APP_ROUTES.adminCuration,
   APP_ROUTES.adminContradictions,
+  APP_ROUTES.users,
   APP_ROUTES.invitations,
   APP_ROUTES.adminTokens,
   APP_ROUTES.adminObservability,

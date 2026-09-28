@@ -453,6 +453,7 @@ func buildSessionAuthDependencies(runtimeDependencies sessionAuthRuntimeDependen
 		GenerateCSRFToken:        auth.GenerateCSRFToken,
 		HashPassword:             hashPasswordWithRandomSalt,
 		ListUsers:                listUsersDependency(runtimeDependencies.pool),
+		SearchUsers:              searchUsersDependency(runtimeDependencies.pool),
 		CreateUser:               createUserDependency(runtimeDependencies.pool),
 		UpdateUser:               updateUserDependency(runtimeDependencies.pool),
 		ResolveProjectIDForWrite: resolveProjectIDForWriteDependency(runtimeDependencies.projectService),
@@ -516,7 +517,7 @@ func updateUserDependency(
 		userID uuid.UUID,
 		input internalapi.SessionUserUpdateInput,
 	) (*models.UserRecord, error) {
-		return repository.UpdateUser(
+		return repository.UpdateUserProtected(
 			ctx,
 			pool,
 			userID,

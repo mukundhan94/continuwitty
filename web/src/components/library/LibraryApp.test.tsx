@@ -32,6 +32,12 @@ beforeEach(() => {
   vi.mocked(readMemory).mockResolvedValue({ engram_id: 'memory-1', title: 'Release checklist', compact_summary: '', detailed_summary_markdown: 'Full context to preserve.', context_markdown: '# Complete agent context', visibility_scope: 'private' })
 })
 describe('memory-first workspace', () => {
+  it('hides Users and redirects non-administrators away from account management', async () => {
+    open('/app/admin/users')
+    expect(await screen.findByRole('heading', { name: 'Memories' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Users' })).not.toBeInTheDocument()
+  })
   it.each(['/app/tokens', '/app/admin/tokens'])('opens personal access at %s without a project or admin role', async path => {
     vi.mocked(listProjects).mockResolvedValue([])
     open(path)

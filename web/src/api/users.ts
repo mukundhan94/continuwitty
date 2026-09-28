@@ -7,3 +7,13 @@ export interface AccountRecord extends UserProfile { is_active: boolean }
 export function listAccounts() {
   return apiJson<AccountRecord[]>('/api/v1/users?limit=500&offset=0')
 }
+
+export interface DirectoryFilter { q: string; status: 'all' | 'active' | 'inactive'; offset: number }
+export interface AccountUpdate { role?: UserProfile['role']; is_active?: boolean }
+export function searchAccounts(filter: DirectoryFilter) {
+  const params = new URLSearchParams({ q: filter.q, status: filter.status, offset: String(filter.offset), limit: '50' })
+  return apiJson<AccountRecord[]>(`/api/v1/users?${params}`)
+}
+export function updateAccount(id: string, update: AccountUpdate) {
+  return apiJson<AccountRecord>(`/api/v1/users/${id}`, { method: 'PATCH', body: JSON.stringify(update) })
+}

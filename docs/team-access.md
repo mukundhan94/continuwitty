@@ -20,8 +20,7 @@ project memberships later through **Projects → Manage access**.
 Use a new username. Invitations cannot change the password or permissions of an
 existing account. To add an existing teammate, manage their project membership.
 Pending links can be revoked from Invitations; accepted links cannot be used again.
-Revoking a link does not revoke an accepted account's access. Account deactivation
-currently uses `PATCH /api/v1/users/{user_id}`; a Users screen is the next phase.
+Revoking a link does not revoke an accepted account's access. Account deactivation is available in **Users**.
 
 Links become unavailable when expired, revoked, consumed, or while the inviting
 administrator is inactive/demoted or the project is archived. Issue a replacement
@@ -40,3 +39,24 @@ a disposable pgvector database (never an existing user's database):
 CONTINUWITTY_INVITATION_TEST_DATABASE_URL='postgres://USER:PASSWORD@localhost:PORT/TEST_DB?sslmode=disable' \
   go test ./internal/repository -run TestInvitationDatabase -count=1 -v
 ```
+
+## Manage accounts
+
+Administrators can open **Users** to search all usernames, filter active/inactive
+accounts, and browse 50 accounts per page. Role changes and deactivation require
+confirmation. The current account cannot change its own role/status from this UI;
+another administrator can do so. The server rejects removing its last active
+administrator with HTTP 409, including concurrent changes.
+
+**Member** (`viewer`) uses existing projects; **Creator** (`analyst`) can also
+create projects; **Administrator** (`admin`) has full server access. Project
+viewer/editor membership separately controls reading or contributing shared context.
+Use **Manage project access** to open Projects and edit those memberships.
+
+Deactivation blocks sign-in, session requests, and subsequent MCP requests.
+Memberships and credentials are retained. Reactivation restores access through
+existing unexpired, unrevoked credentials; revoke tokens separately if they must
+never work again. Role changes affect subsequent MCP authorization as well.
+
+The same disposable database test setup above runs administrator concurrency and
+search/pagination coverage with `go test ./internal/repository -run TestUserDatabase -count=1 -v`.

@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import type { ProjectRecord, UserProfile } from '../../api/types'
 import { AdminObservabilityPage } from '../AdminObservabilityPage'
 import { TransferPage } from './TransferPage'
+import { UsersPage } from './UsersPage'
 import { InvitationsPage } from './InvitationsPage'
 import { AccessPage } from './AccessPage'
 import { DocumentsPage } from './DocumentsPage'
@@ -26,7 +28,8 @@ function section(path: string) {
 export function LibraryPage(props: LibraryPageProps) {
   const { user, path, project, projects, isAdmin, loading, onRefresh, onSelect, onProjectChange } = props
   const area = section(path)
-  if (path === '/app/admin/invitations') return isAdmin ? <InvitationsPage projects={projects} /> : <Navigate to="/app/workspace" replace />
+  if (path === '/app/admin/users') return <AdminOnly isAdmin={isAdmin}><UsersPage user={user} /></AdminOnly>
+  if (path === '/app/admin/invitations') return <AdminOnly isAdmin={isAdmin}><InvitationsPage projects={projects} /></AdminOnly>
   if (path === '/app/admin/tokens') return <Navigate to="/app/tokens" replace />
   if (area === 'hidden') return <Navigate to="/app/workspace" replace />
   if (area === 'access') return <AccessPage />
@@ -45,4 +48,8 @@ export function LibraryPage(props: LibraryPageProps) {
 function AdminPage({ isAdmin }: { isAdmin: boolean }) {
   if (!isAdmin) return <Navigate to="/app/workspace" replace />
   return <><Heading><h2>System health</h2></Heading><AdminObservabilityPage /></>
+}
+
+function AdminOnly({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
+  return isAdmin ? children : <Navigate to="/app/workspace" replace />
 }
