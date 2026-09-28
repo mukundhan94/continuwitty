@@ -138,6 +138,8 @@ export function LoginView({ isSubmitting, error, onSubmit }: LoginViewProps) {
 
         {error ? <ErrorText role="alert" className="mt-1">{error}</ErrorText> : null}
         <LocalLoginHelp />
+        <SupportText>Invited by a teammate? Use your invitation link first to create an account. Contact your server administrator if you need access.</SupportText>
+        <a href="/">Back to home</a>
       </LoginCard>
     </LoginShell>
   )

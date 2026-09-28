@@ -6646,3 +6646,11 @@
 - Validate HTTP(S) origins before issuing invitations; reject credentials, paths, queries, fragments, and wildcard listen addresses. Existing same-origin invitations remain supported.
 - Clarified `serve --host` help and documented LAN binding, reachable destinations, network prerequisites, hosted HTTPS/VPN use, and remote MCP setup. Default listening stays loopback-only; this UI does not configure networking or expose the server automatically.
 - Added address-validation and UI regression coverage plus explicit address selection in the real invitation acceptance scenario. Validation: make check (backend suite, 8/8 evals), make web-check (205 tests and production build), acceptance generation/typecheck, and all 35 isolated Docker scenarios passed. CodeScene MCP safeguard passed with no findings after splitting address parsing and origin validation.
+
+
+## Public website UX audit (2026-09-28)
+
+- Rebuilt the landing page and five linked public pages around the current memory-first app. Removed low-contrast hard-coded marketing colors, session-led examples, inactive pricing controls, and misleading sales/login CTAs. Existing public paths remain available; /pricing now explains hosting options.
+- Reused semantic theme colors and shared public primitives, added a persistent theme switch, clearer action labels, underlined text links, accessible responsive navigation, skip navigation, and focus/scroll reset between public guides. Login now explains invitations and links back home.
+- Added route/theme/focus regression tests and desktop/mobile browser audits for link destinations, contrast, overflow, and sign-in handoff. Audit findings and scope are recorded in docs/public-ux-audit.md. No backend, schema, or authorization changes.
+- Validation: make check and 8/8 evals, make web-check (213 tests and production build), acceptance generation/typecheck, and all 36 isolated Docker scenarios passed. Public-page browser checks cover six routes in both themes at desktop/mobile widths with 4.5:1 text/control contrast, no horizontal overflow, and working sign-in/navigation links. Desktop and mobile screenshots were visually inspected. CodeScene MCP safeguard passed with no findings.

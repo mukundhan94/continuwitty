@@ -189,6 +189,8 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   a {
-    color: inherit;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
