@@ -60,3 +60,30 @@ never work again. Role changes affect subsequent MCP authorization as well.
 
 The same disposable database test setup above runs administrator concurrency and
 search/pagination coverage with `go test ./internal/repository -run TestUserDatabase -count=1 -v`.
+
+## Share invitations with another machine
+
+In **Invitations → Server address**, enter the reachable origin of this same
+Continuwitty server, for example `https://context.example.com` or
+`http://your-mac.local:8000`. The generated link uses that address even when you
+administer the app through localhost. The browser remembers the address for later
+invitations; it never saves the invitation secret with that preference.
+
+For a trusted LAN, stop the existing local server and restart with:
+
+```sh
+continuwitty serve --host 0.0.0.0 --port 8000
+```
+
+Set Server address to your Mac's reachable hostname or LAN IP and port. Both
+machines must have a network route to each other, and the Mac's firewall must
+permit the server connection. `0.0.0.0` is a listening address, not a destination;
+`localhost` and `127.0.0.1` on the recipient's machine point to that recipient.
+Before sharing, open the chosen address on the teammate's machine to check access.
+
+For access beyond a trusted LAN, use the HTTPS [team deployment](team-deployment.md)
+or a VPN/reverse proxy configured for this same server. Editing the field does not
+configure DNS, TLS, a tunnel, port forwarding, or firewall rules. The default CLI
+listener remains loopback-only. Links do not transfer accounts to another server.
+After acceptance, sign in and create a personal MCP token at the same address; use
+that address as the remote CLI integration's `--url`.

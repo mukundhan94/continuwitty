@@ -24,7 +24,7 @@ import (
 func runServe(ctx context.Context, args []string, diagnostics io.Writer) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
-	host := flags.String("host", "127.0.0.1", "HTTP listen host")
+	host := flags.String("host", "127.0.0.1", "HTTP listen host (127.0.0.1: this Mac only; 0.0.0.0: allow LAN access; invite with a reachable hostname or LAN IP)")
 	port := flags.Int("port", 8000, "HTTP port for web UI, API, and MCP")
 	dir := flags.String("web-dir", "", "override bundled web UI directory")
 	postgresBin := flags.String("postgres-bin", "", "Postgres 17 bin directory (default Homebrew dependency)")

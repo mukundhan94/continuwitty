@@ -2674,3 +2674,11 @@ with 7/30/90/180/365-day expiry options and private token files.
 - Added an idempotent users(created_at, user_id) index. Directory filters are applied before paging; usernames use literal, case-insensitive substring matching. Existing list/update response shapes are preserved.
 - Validation: make check (backend suite and 8/8 evals), make web-check (190 tests and production build), acceptance generation/typecheck, all 35 Docker acceptance scenarios, and dedicated real-Postgres concurrency, deactivation/demotion, pagination, filtering, and repeated-schema tests passed. Browser coverage verifies non-admin denial, live MCP deactivation/reactivation, and viewer-to-creator project creation. CodeScene findings were resolved through smaller UI rendering and regression-test helpers; the MCP safeguard passed with no findings.
 - Next: service accounts for unattended agents, then remote profiles. Public hosting target/domain remains pending.
+
+
+## Reachable invitation addresses (2026-09-28)
+
+- Added Invitations → Server address so administrators can generate recipient links with a reachable hostname/LAN IP while using localhost themselves. The selected origin is remembered per browser; invitation secrets are not persisted with it.
+- Validate HTTP(S) origins before issuing invitations; reject credentials, paths, queries, fragments, and wildcard listen addresses. Existing same-origin invitations remain supported.
+- Clarified `serve --host` help and documented LAN binding, reachable destinations, network prerequisites, hosted HTTPS/VPN use, and remote MCP setup. Default listening stays loopback-only; this UI does not configure networking or expose the server automatically.
+- Added address-validation and UI regression coverage plus explicit address selection in the real invitation acceptance scenario. Validation: make check (backend suite, 8/8 evals), make web-check (205 tests and production build), acceptance generation/typecheck, and all 35 isolated Docker scenarios passed. CodeScene MCP safeguard passed with no findings after splitting address parsing and origin validation.
