@@ -2654,3 +2654,13 @@ with 7/30/90/180/365-day expiry options and private token files.
 - No schema migration. Existing token IDs, secrets, and expiry dates remain valid. Project membership, resource ownership, token scope and allowlists continue to apply at request time.
 - Validation: make check (all backend tests and 8/8 evals), make web-check (181 tests), acceptance generation/typecheck, and all 33 Docker acceptance scenarios passed. Real-database checks cover cross-owner isolation, read/tool/project restrictions, editor-to-viewer changes, membership removal, admin-only tools, revocation, and deactivation. CodeScene flagged one complex test helper; extracted the fixture setup, reran the focused tests, and the MCP safeguard passed with no findings.
 - Next: single-use expiring invitations, then Users management. Hosted server/domain selection remains pending.
+
+
+## Single-use teammate invitations (2026-09-28)
+
+- Added admin invitation creation, list/pagination and revocation, with a public new-account acceptance page. Admins choose a username, one project, viewer/editor membership and a 1–7 day expiry. Links are manually shared; no email or existing-account takeover flow.
+- Added an idempotent invitations table and hashed 256-bit secrets. Account creation, default project, membership, invitation consumption, and project audit events share a locked database transaction. Expiry is checked at consumption; inviter account/admin status and project availability are rechecked.
+- New accounts have the viewer account role plus the chosen project membership and can issue personal MCP tokens. Acceptance never grants admin/owner roles or signs the browser into a different account automatically.
+- UI links use a fragment removed after load; API responses are no-store and list metadata excludes secrets and hashes. Revocation hides the freshly created link. Existing memberships continue to use Projects → Manage access.
+- Validation: make check (backend suite and 8/8 evals), make web-check (185 tests), acceptance generation/typecheck, and all 34 Docker scenarios passed. Dedicated real-Postgres tests verified concurrent single-use acceptance, expiry, revocation, inviter deactivation/demotion, project archival, username-conflict rollback, and repeated schema initialization. The first browser run stopped at an overly strict dropdown test locator; the corrected selector passes. CodeScene findings were resolved by separating submission/loading state, pagination, and test setup; the MCP safeguard now passes with no findings.
+- Next: Users screen for account status and access management, followed by service accounts and remote profiles. Public hosting target/domain remains pending.

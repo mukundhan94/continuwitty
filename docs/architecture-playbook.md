@@ -857,3 +857,25 @@ intersects token scope/allowlists with the owner's current domain permissions.
 Membership removal removes shared-resource access, while ordinary owner rights
 remain governed by the resource service. No schema migration is required. Users,
 invitation acceptance, and service-account administration remain separate phases.
+
+
+### Atomic invitations (2026-09-28)
+
+`internal/invitations` validates new-account invitations and generates 256-bit
+random secrets. `internal/repository/invitation*.go` stores SHA-256 hashes and owns
+transactions; `internal/api/invitations.go` handles session-admin authorization and
+public secret-based acceptance. No email delivery or external identity verification
+is implied: possession of the privately shared link authorizes the account setup.
+
+Acceptance locks the invitation row, locks and rechecks the inviter and project,
+creates a viewer account, grants viewer/editor membership, sets its default project,
+and writes project audit events before commit. A second concurrent acceptance or
+revocation cannot also consume the link. Final consumption rechecks wall-clock
+expiry; all writes roll back on conflict or failure. Inviter demotion/deactivation
+and project archival make links unavailable while those conditions hold. Existing
+accounts are never modified by acceptance.
+
+The additive, indexed `invitations` table uses idempotent DDL. Public UI secrets
+travel in URL fragments (removed from the current address on load) and JSON bodies,
+not server request paths. Creation returns the secret once; list responses contain
+only metadata. Acceptance leaves login explicit and does not switch browser sessions.

@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom'
 import type { ProjectRecord, UserProfile } from '../../api/types'
 import { AdminObservabilityPage } from '../AdminObservabilityPage'
 import { TransferPage } from './TransferPage'
+import { InvitationsPage } from './InvitationsPage'
 import { AccessPage } from './AccessPage'
 import { DocumentsPage } from './DocumentsPage'
 import { MemoryLibrary } from './MemoryLibrary'
@@ -25,6 +26,7 @@ function section(path: string) {
 export function LibraryPage(props: LibraryPageProps) {
   const { user, path, project, projects, isAdmin, loading, onRefresh, onSelect, onProjectChange } = props
   const area = section(path)
+  if (path === '/app/admin/invitations') return isAdmin ? <InvitationsPage projects={projects} /> : <Navigate to="/app/workspace" replace />
   if (path === '/app/admin/tokens') return <Navigate to="/app/tokens" replace />
   if (area === 'hidden') return <Navigate to="/app/workspace" replace />
   if (area === 'access') return <AccessPage />

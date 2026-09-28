@@ -78,10 +78,12 @@ resources; existing owner access to their own resources follows the normal resou
 policy. Revocation or account deactivation blocks subsequent MCP requests. Already
 running requests and copies previously retrieved by an agent cannot be recalled.
 
-Administrators can currently create accounts through `POST /api/v1/users` and grant
-project membership. Give each person their own account rather than an admin token.
-**Current boundary:** invitation acceptance, the Users screen, service accounts, and
-the remote profile picker are subsequent phases. OAuth is deliberately disabled in
+Administrators can invite new teammates from **Invitations** in the web sidebar.
+Choose a new username, one project and viewer/editor access, then privately send the
+single-use link. See [team access](team-access.md) for acceptance and revocation.
+Existing accounts can be added through Projects → Manage access.
+**Current boundary:** the Users screen, service accounts, and the remote profile
+picker are subsequent phases. OAuth is deliberately disabled in
 this deployment until client registration, audience binding, renewal, and client
 compatibility have been reviewed. Clients requiring OAuth cannot yet use this
 package directly; supported local bridges use bearer tokens.

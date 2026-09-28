@@ -966,3 +966,23 @@ SET
   revoked_at = NULL,
   revoked_by_user_id = NULL,
   updated_at = GREATEST(project_members.updated_at, EXCLUDED.updated_at);
+
+-- Single-use invitations create a new account and project membership atomically.
+CREATE TABLE IF NOT EXISTS invitations (
+  invitation_id UUID PRIMARY KEY,
+  username TEXT NOT NULL,
+  project_id TEXT NOT NULL REFERENCES projects(project_id),
+  project_role TEXT NOT NULL CHECK (project_role IN ('viewer', 'editor')),
+  inviter_id UUID NOT NULL REFERENCES users(user_id),
+  secret_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  revoked_at TIMESTAMPTZ,
+  accepted_at TIMESTAMPTZ,
+  accepted_user_id UUID REFERENCES users(user_id),
+  CHECK (expires_at > created_at),
+  CHECK (NOT (revoked_at IS NOT NULL AND accepted_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS invitations_created_idx ON invitations(created_at DESC, invitation_id);
+CREATE INDEX IF NOT EXISTS invitations_project_idx ON invitations(project_id);
+CREATE INDEX IF NOT EXISTS invitations_inviter_idx ON invitations(inviter_id);

@@ -14,6 +14,7 @@ import type {
   PinnedDocumentRecord,
   UserProfile,
 } from './api/types'
+import { AcceptInvitationPage } from './components/library/AcceptInvitationPage'
 import { LibraryApp } from './components/library/LibraryApp'
 import { AdminMemoryPage } from './components/AdminMemoryPage'
 import { AdminMcpTokenPanel } from './components/AdminMcpTokenPanel'
@@ -92,6 +93,7 @@ const APP_ROUTE_PATTERNS = [
   APP_ROUTES.adminCollections,
   APP_ROUTES.adminCuration,
   APP_ROUTES.adminContradictions,
+  APP_ROUTES.invitations,
   APP_ROUTES.adminTokens,
   APP_ROUTES.adminObservability,
 ] as const
@@ -955,6 +957,7 @@ export default function App() {
         <Route path={MARKETING_ROUTES.pricing} element={<PricingPage />} />
       </Route>
 
+      <Route path="/invite" element={<AcceptInvitationPage />} />
       <Route path={MARKETING_ROUTES.login} element={<Screen />} />
       <Route path={APP_ROUTES.tokens} element={<LibraryApp />} />
       <Route path="/app" element={<Navigate to={APP_ROUTES.workspace} replace />} />

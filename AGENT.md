@@ -12,6 +12,7 @@ Use it as the default workflow when adding or refactoring features.
 - `macos/`: native menu bar companion and MenuCore checks; uses CLI/API boundaries.
 - `internal/localdb/`: native Postgres process/bootstrap lifecycle (macOS).
 - `internal/localstate/`: owner-only local credentials, token files, and server lock.
+- `internal/invitations/`: invitation validation and secret handling; repository transactions atomically create accounts, membership, and audit events.
 - `internal/`: Go domain modules (API handlers, repositories, auth, providers, MCP, admin, ingestion, export).
 - `db/init/`: SQL schema and migration-style DDL.
 - `web/`: React UI (chat/session/pinning workflows, streaming UX, frontend tests).

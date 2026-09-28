@@ -7,6 +7,7 @@ import (
 
 	"engram/internal/config"
 	"engram/internal/export"
+	"engram/internal/invitations"
 	"engram/internal/mcp"
 
 	"github.com/go-chi/chi/v5"
@@ -20,6 +21,7 @@ func NewRouter(settings config.Settings) http.Handler {
 
 // RouterDependencies captures optional services required by composed API routes.
 type RouterDependencies struct {
+	Invitations         *invitations.Service
 	MemoryAdminService  MemoryAdminService
 	RequireAdminActor   RequireAdminActor
 	SessionAuth         SessionAuthDependencies
@@ -110,6 +112,7 @@ func mountSessionDependencyRoutes(router chi.Router, dependencies RouterDependen
 		return
 	}
 	MountSessionAuthRoutes(router, dependencies.SessionAuth)
+	MountInvitationRoutes(router, dependencies.Invitations, dependencies.SessionAuth)
 	MountSessionUIRoutes(router, dependencies.SessionAuth)
 }
 

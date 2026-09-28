@@ -411,3 +411,29 @@ Planned upgrade: swap to a local embedding model (e.g. sentence-transformers) or
 Chunk IDs are scoped to the document as well as content and boundaries. Re-ingesting the same document with unchanged chunk settings is deterministic. Existing pre-upgrade chunk IDs remain readable until that document is re-ingested; re-ingestion replaces them with document-scoped IDs while retaining the document ID.
 
 `GET /api/v1/ingestion/documents/{document_id}` requires an authenticated actor and returns `{ "document": <DocumentRecord>, "content_text": "..." }`. The document owner, active administrators, or active members of the same project for project-visible documents may read it. Missing/inaccessible IDs return 404; malformed UUIDs return 400. The text is the normalized content stored during ingestion, not original uploaded bytes. Listing uses the same project-correlated visibility policy.
+
+
+### Invitations
+
+Admin session required for creation, listing, and revocation. Public inspection and
+acceptance require the single-use bearer secret in a JSON body; never place it in
+a query string. All invitation responses use `Cache-Control: no-store`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/invitations` | Create invitation: `username`, `project_id`, `project_role` (`viewer` or `editor`), `expires_in_days` (1–7, default 7) |
+| GET | `/api/v1/invitations?offset=0` | List metadata, 100 rows per page; secrets/hashes omitted |
+| POST | `/api/v1/invitations/{invitation_id}/revoke` | Revoke an unused invitation |
+| POST | `/api/v1/invitations/inspect` | Inspect a valid invitation using `{ "token": "..." }` |
+| POST | `/api/v1/invitations/accept` | Accept using `token` and a password of 12–128 bytes; creates account and membership atomically |
+
+Creation returns `{ invitation, token }`; the secret is shown once. Acceptance
+returns the new public user record (201), without creating a session. The account
+role is `viewer`; project membership can be viewer or editor. It cannot create
+projects or manage users. No request field can grant administrator or owner status.
+
+Unavailable, expired, consumed, or revoked invitations return 404. Existing
+usernames return 409 and leave the existing account untouched. Invalid inputs
+return 400. The inviter must remain an active administrator and the project must
+remain unarchived when the invitation is accepted. Existing accounts should be
+added using project membership APIs rather than invitation acceptance.

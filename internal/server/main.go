@@ -21,6 +21,7 @@ import (
 	internalexport "engram/internal/export"
 	"engram/internal/graph"
 	"engram/internal/ingestion"
+	"engram/internal/invitations"
 	"engram/internal/mcp"
 	"engram/internal/mcptokens"
 	"engram/internal/models"
@@ -123,6 +124,7 @@ func buildHandler(
 	services := initializeRuntimeServices(settings, pool, chatObservability)
 
 	routerDependencies := internalapi.RouterDependencies{
+		Invitations:        invitations.NewService(repository.NewInvitationStore(pool)),
 		MemoryAdminService: services.memoryAdminService,
 		RequireAdminActor:  internalapi.RequireAdminActorFromContext,
 		SessionAuth: buildSessionAuthDependencies(
