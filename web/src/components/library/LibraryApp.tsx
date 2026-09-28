@@ -44,9 +44,17 @@ export function LibraryApp() {
   const location = useLocation()
   if (auth.checking) return <Content><Message role="status">Opening your workspace…</Message></Content>
   if (auth.unavailable) return <Content><Empty><h2>Workspace unavailable</h2><ErrorMessage>{auth.error}</ErrorMessage><button onClick={() => void auth.check()}>Try again</button></Empty></Content>
+  if (!auth.user && location.pathname === '/app/workspace') return <Navigate to="/login" replace />
   if (!auth.user) return <LoginView isSubmitting={auth.busy} error={auth.error || null} onSubmit={auth.login} />
-  if (location.pathname === '/login') return <Navigate to="/app/workspace" replace />
+  if (location.pathname === '/login') {
+    return <Navigate to={postLoginDestination(location.search)} replace />
+  }
   return <LibraryWorkspace user={auth.user} onLogout={auth.logout} authError={auth.error} />
+}
+
+function postLoginDestination(search: string) {
+  const next = new URLSearchParams(search).get('next')
+  return next?.startsWith('/app/') && !next.includes('\\') ? next : '/app/home'
 }
 
 function LibraryWorkspace({ user, onLogout, authError }: { user: UserProfile; onLogout: () => Promise<void>; authError: string }) {

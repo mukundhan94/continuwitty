@@ -32,6 +32,35 @@ beforeEach(() => {
   vi.mocked(readMemory).mockResolvedValue({ engram_id: 'memory-1', title: 'Release checklist', compact_summary: '', detailed_summary_markdown: 'Full context to preserve.', context_markdown: '# Complete agent context', visibility_scope: 'private' })
 })
 describe('memory-first workspace', () => {
+  it('takes a signed-out workspace visitor to Home after signing in', async () => {
+    vi.mocked(getSessionProfile).mockRejectedValueOnce(new ApiError(401, 'Sign in'))
+    const user = userEvent.setup(); open('/app/workspace')
+    await user.type(await screen.findByLabelText(/Username/), 'Alex')
+    await user.type(screen.getByLabelText(/Password/), 'test-password')
+    await user.click(screen.getByRole('button', { name: /Sign in/i }))
+    expect(await screen.findByRole('heading', { name: 'Welcome, Alex' })).toBeVisible()
+  })
+  it('opens the getting-started dashboard after login', async () => {
+    open('/login')
+    expect(await screen.findByRole('heading', { name: 'Welcome, Alex' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Connect an agent' })).toHaveAttribute('href', '/app/tokens?setup=1')
+    expect(screen.queryByRole('link', { name: 'Invite a teammate' })).not.toBeInTheDocument()
+  })
+  it('preserves a safe post-login deep link', async () => {
+    open('/login?next=%2Fapp%2Ftokens')
+    expect(await screen.findByRole('heading', { name: 'Access tokens' })).toBeVisible()
+  })
+  it('ignores external post-login destinations', async () => {
+    open('/login?next=https%3A%2F%2Fevil.example')
+    expect(await screen.findByRole('heading', { name: 'Welcome, Alex' })).toBeVisible()
+  })
+  it('explains how to get access when no projects exist', async () => {
+    vi.mocked(listProjects).mockResolvedValue([])
+    open('/app/home')
+    expect(await screen.findByText(/Ask a project owner to invite/)).toBeVisible()
+    expect(screen.queryByText('Create your first project')).not.toBeInTheDocument()
+  })
+
   it('hides Users and redirects non-administrators away from account management', async () => {
     open('/app/admin/users')
     expect(await screen.findByRole('heading', { name: 'Memories' })).toBeVisible()
@@ -43,7 +72,7 @@ describe('memory-first workspace', () => {
     open(path)
     expect(await screen.findByRole('heading', { name: 'Access tokens' })).toBeVisible()
     await waitFor(() => expect(listMcpTokens).toHaveBeenCalled())
-    expect(screen.getByLabelText('Expiry Days')).toHaveAttribute('max', '365')
+    expect(screen.getByRole('button', { name: 'Connect an agent' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'System health' })).not.toBeInTheDocument()
   })
   it('shows real memories without session UI or chat requests', async () => {

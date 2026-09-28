@@ -275,7 +275,7 @@ export interface McpTokenCreateRequest {
   expires_in_days: number
 }
 
-export interface McpTokenCreateResponse extends McpTokenSummary {
+export interface McpTokenCreateResponse extends Omit<McpTokenSummary, 'last_used_at' | 'revoked_at' | 'is_active'> {
   token: string
 }
 

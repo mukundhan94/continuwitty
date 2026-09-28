@@ -4,6 +4,7 @@ import { test, expect, signInIfNeeded } from '../support/fixtures'
 const { Given, When, Then } = createBdd(test)
 Given('I use the memory library', async ({ page }) => {
   await signInIfNeeded(page)
+  await page.goto('/app/engrams')
   await expect(page.getByRole('heading', { name: 'Memories', exact: true })).toBeVisible()
 })
 When('I save a private memory without a session', async ({ page, scenarioState }) => {

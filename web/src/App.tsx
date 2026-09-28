@@ -961,7 +961,8 @@ export default function App() {
       <Route path="/invite" element={<AcceptInvitationPage />} />
       <Route path={MARKETING_ROUTES.login} element={<Screen />} />
       <Route path={APP_ROUTES.tokens} element={<LibraryApp />} />
-      <Route path="/app" element={<Navigate to={APP_ROUTES.workspace} replace />} />
+      <Route path="/app/home" element={<LibraryApp />} />
+      <Route path="/app" element={<Navigate to="/app/home" replace />} />
       {APP_ROUTE_PATTERNS.map((path) => (
         <Route key={path} path={path} element={<Screen />} />
       ))}

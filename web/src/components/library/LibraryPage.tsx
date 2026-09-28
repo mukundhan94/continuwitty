@@ -5,6 +5,7 @@ import { AdminObservabilityPage } from '../AdminObservabilityPage'
 import { TransferPage } from './TransferPage'
 import { UsersPage } from './UsersPage'
 import { InvitationsPage } from './InvitationsPage'
+import { HomePage } from './HomePage'
 import { AccessPage } from './AccessPage'
 import { DocumentsPage } from './DocumentsPage'
 import { MemoryLibrary } from './MemoryLibrary'
@@ -26,15 +27,20 @@ function section(path: string) {
   return 'memories'
 }
 export function LibraryPage(props: LibraryPageProps) {
-  const { user, path, project, projects, isAdmin, loading, onRefresh, onSelect, onProjectChange } = props
+  const { user, path, project, projects, isAdmin, loading } = props
   const area = section(path)
   if (path === '/app/admin/users') return <AdminOnly isAdmin={isAdmin}><UsersPage user={user} /></AdminOnly>
   if (path === '/app/admin/invitations') return <AdminOnly isAdmin={isAdmin}><InvitationsPage projects={projects} /></AdminOnly>
   if (path === '/app/admin/tokens') return <Navigate to="/app/tokens" replace />
   if (area === 'hidden') return <Navigate to="/app/workspace" replace />
-  if (area === 'access') return <AccessPage />
+  if (area === 'access') return <AccessPage projects={projects} project={project} projectsLoading={loading} />
   if (area === 'health') return <AdminPage isAdmin={isAdmin} />
   if (loading) return <Message role="status">Loading projects…</Message>
+  if (path === '/app/home') return <HomePage user={user} projects={projects} project={project} />
+  return <ProjectPages {...props} />
+}
+function ProjectPages({ user, path, project, projects, isAdmin, onRefresh, onSelect, onProjectChange }: LibraryPageProps) {
+  const area = section(path) as 'projects' | 'transfer' | 'documents' | 'memories'
   const projectPage = <ProjectsPage user={user} projects={projects} onRefresh={onRefresh} onSelect={onSelect} />
   if (!project) return projectPage
   const pages = {

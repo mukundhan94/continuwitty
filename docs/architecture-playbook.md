@@ -896,3 +896,17 @@ All runtime API mutations use this protected repository path. UI self-mutation
 controls are disabled, while API self-updates remain supported subject to the guard.
 Existing request-time account lookup applies role and active-status changes to
 subsequent sessions and MCP requests. Reactivation does not revoke credentials.
+
+### Browser onboarding and credential checks
+
+`LibraryApp` resolves ordinary login to `/app/home` while preserving internal
+app deep links. `HomePage` uses the existing authorized project list. Personal
+credential state is isolated in `usePersonalTokens`; the form and credential
+list do not reuse the administrator panel. Issued secrets are excluded from
+list state and held only for the temporary `AgentSetup` guide.
+
+`verifyMcpToken` calls the same-origin JSON MCP transport with an explicit bearer
+header, no session cookies, no redirects, and a bounded timeout. No server
+proxy, alternate token endpoint, schema, or authorization changes are involved.
+Client setup generators contain placeholders only. Browser verification and
+last token use must never be labeled as a live installed-agent connection.

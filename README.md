@@ -58,7 +58,8 @@ Prerequisites: Docker, Go 1.25+, Node 18+. See [docs/env-reference.md](docs/env-
 | [migration/migrate.md](migration/migrate.md) | Go migration plan and completion checklist |
 | [todo.md](todo.md) | Forward-looking work items |
 | [docs/api-reference.md](docs/api-reference.md) | REST endpoints, request/response schemas |
-| [docs/mcp-guide.md](docs/mcp-guide.md) | MCP transport, auth, tools, and typed clients |
+| [docs/mcp-guide.md](docs/mcp-guide.md) | MCP transport, auth, tools, hosted-user onboarding, and typed clients |
+| [docs/remote-onboarding-plan.md](docs/remote-onboarding-plan.md) | Home dashboard, personal tokens, remote setup, and client roadmap |
 | [docs/testing-guide.md](docs/testing-guide.md) | Test suites, acceptance tests, eval harness |
 | [docs/evalops-governance-v1.md](docs/evalops-governance-v1.md) | Phase 23 EvalOps governance contract and delta-gate operations |
 | [docs/user-workflows.md](docs/user-workflows.md) | Docker stack, local validation, admin runbook, CLI |

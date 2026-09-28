@@ -1,12 +1,7 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { When, Then, expect, signInWithCredentials, waitForAppShell } from '../support/fixtures'
 import { acceptanceEnv } from '../support/env'
-
-type OptionSnapshot = {
-  tools: string[]
-  projects: string[]
-}
 
 type MockTokenSummary = {
   token_id: string
@@ -22,24 +17,12 @@ type MockTokenSummary = {
   is_active: boolean
 }
 
-let optionSnapshot: OptionSnapshot = { tools: [], projects: [] }
 let mockTokens: MockTokenSummary[] = []
 let createdTokenName: string | null = null
 let createdViewerUsername: string | null = null
 const createdViewerPassword = 'viewerpass123'
 const adminUsername = 'admin'
 const adminPassword = 'admin123'
-
-async function optionValues(select: Locator): Promise<string[]> {
-  return select.evaluate((element) => {
-    if (!(element instanceof HTMLSelectElement)) {
-      return []
-    }
-    return [...element.options]
-      .map((item) => item.value)
-      .filter((value) => value.trim().length > 0)
-  })
-}
 
 async function ensureAdminSession(page: Page) {
   const meResponse = await page.request.get('/api/v1/me')
@@ -144,66 +127,28 @@ When('I open the admin MCP token manager', async ({ page }) => {
   await ensureAdminSession(page)
   await installMcpTokenMocks(page)
   await page.goto(adminTokensRoute(), { waitUntil: 'domcontentloaded' })
-  await expect(page.getByTestId('admin-mcp-token-page')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Connect an agent', exact: true }).click()
 })
 
-Then('I should see selectable MCP tool and project options', async ({ page }) => {
-  const toolSelect = page.getByTestId('admin-tool-options')
-  const projectSelect = page.getByTestId('admin-project-options')
-
-  await expect(toolSelect).toBeVisible()
-  await expect(projectSelect).toBeVisible()
-  await expect
-    .poll(async () => {
-      const tools = await optionValues(toolSelect)
-      const projects = await optionValues(projectSelect)
-      return tools.length > 0 && projects.length > 0
-    })
-    .toBe(true)
-
-  const tools = await optionValues(toolSelect)
-  const projects = await optionValues(projectSelect)
-
-  expect(tools.length).toBeGreaterThan(0)
-  expect(projects.length).toBeGreaterThan(0)
-
-  optionSnapshot = { tools, projects }
+Then('I should see MCP tool and project choices', async ({ page }) => {
+  await expect(page.getByLabel('All projects I can access')).toBeVisible()
+  await page.getByText('Advanced: restrict individual tools', { exact: true }).click()
+  await expect(page.getByLabel('engram_query', { exact: true })).toBeVisible()
 })
 
-When('I add tool and project chips and create a new MCP token', async ({ page }) => {
+When('I choose project and tool restrictions and create a new MCP token', async ({ page }) => {
   createdTokenName = `acceptance-admin-token-${Date.now()}`
-
-  const toolCandidate = optionSnapshot.tools.includes('engram.query')
-    ? 'engram.query'
-    : optionSnapshot.tools[0]
-  const projectCandidate = optionSnapshot.projects.includes('engram-vault')
-    ? 'engram-vault'
-    : optionSnapshot.projects[0]
-
-  await page.getByLabel('Token Name').fill(createdTokenName)
-  await page.getByLabel('Scope').selectOption('write')
-
-  await page.getByTestId('admin-tool-options').selectOption(toolCandidate)
-  await page.getByTestId('admin-add-tool-chip').click()
-  await expect(page.getByLabel(`Remove tool ${toolCandidate}`)).toBeVisible()
-
-  await page.getByTestId('admin-project-options').selectOption(projectCandidate)
-  await page.getByTestId('admin-add-project-chip').click()
-  await expect(page.getByLabel(`Remove project ${projectCandidate}`)).toBeVisible()
-
-  await page.getByRole('button', { name: /^Create Token$/i }).click()
+  await page.getByLabel('Name', { exact: true }).fill(createdTokenName)
+  await page.getByRole('combobox', { name: 'Access', exact: true }).selectOption('write')
+  await page.getByLabel('engram_query', { exact: true }).check()
+  const choices = page.locator('fieldset').filter({ has: page.locator('legend', { hasText: 'Projects' }) }).last()
+  await choices.getByRole('checkbox').nth(1).check()
+  await page.getByRole('button', { name: 'Create token', exact: true }).last().click()
 })
 
 Then('I should see the one-time MCP token value and a persisted token row', async ({ page }) => {
-  if (!createdTokenName) {
-    throw new Error('Missing created token name')
-  }
-
-  await expect(page.getByText(/^New token created$/i)).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText(/engram_mcp_/i)).toBeVisible({ timeout: 30000 })
-
-  const tokenRow = page.locator('tbody tr').filter({ hasText: createdTokenName }).first()
-  await expect(tokenRow).toBeVisible({ timeout: 30000 })
+  await expect(page.getByLabel('Personal token')).toHaveValue(/engram_mcp_/)
+  await expect(page.getByRole('heading', { name: createdTokenName!, exact: true })).toBeVisible()
 })
 
 Then('I can create and revoke my own personal MCP token', async ({ page }) => {
@@ -211,16 +156,18 @@ Then('I can create and revoke my own personal MCP token', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Access tokens', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'System health' })).toHaveCount(0)
   const name = `Personal reader ${Date.now()}`
-  await page.getByLabel('Token Name', { exact: true }).fill(name)
-  await page.getByLabel('Expiry Days', { exact: true }).fill('365')
-  await expect(page.getByLabel('Expiry Days', { exact: true })).toHaveAttribute('max', '365')
-  await page.getByRole('button', { name: 'Create Token', exact: true }).click()
-  await expect(page.getByText('New token created', { exact: true })).toBeVisible()
-  const row = page.locator('tbody tr').filter({ hasText: name })
+  await page.getByRole('button', { name: 'Connect an agent', exact: true }).click()
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByLabel('Expires after').selectOption('365')
+  await page.getByLabel('All projects I can access').check()
+  await page.getByRole('button', { name: 'Create token', exact: true }).last().click()
+  await expect(page.getByLabel('Personal token')).toBeVisible()
+  await page.getByRole('button', { name: 'Check credential', exact: true }).click()
+  await expect(page.getByText(/Credential verified: MCP initialization succeeded/)).toBeVisible()
   page.once('dialog', dialog => dialog.accept())
-  await row.getByRole('button', { name: 'Revoke', exact: true }).click()
-  await expect(row.getByRole('button', { name: 'Revoked', exact: true })).toBeDisabled()
-  await expect(page.getByText('New token created', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: `Revoke ${name}`, exact: true }).click()
+  await expect(page.getByText('Revoked', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Personal token')).toHaveCount(0)
 })
 
 When('I create a viewer user for admin token UI checks', async ({ page }) => {

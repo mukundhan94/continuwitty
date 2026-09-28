@@ -211,3 +211,10 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - Restored useful concepts from the earlier public pages: memory-loop and connection-flow diagrams, an engram definition, a concrete decision example, a before/after explanation, and a cross-agent teammate handoff. Updated the content to match current project permissions and explicit memory capture rather than hidden session workflows or automatic live-chat synchronization.
 - Added responsive semantic diagrams with theme colors, text descriptions, and decorative arrows. Horizontal desktop flows become vertical on narrow screens without shrinking text or using motion. The landing page includes the loop; How it works includes both diagrams and practical examples.
 - Added icon keyboard/name/persistence and diagram-description tests; extended browser theme tests to the icons and diagram captions, with screenshots of both themes and screen sizes. Validation: make check with 8/8 evals, make web-check (214 tests and build), acceptance generation/typecheck, and all 36 Docker scenarios passed. Browser checks cover responsive diagrams, captions at 4.5:1 contrast, both icon controls, navigation, and no horizontal overflow in both themes. CodeScene MCP safeguard passed with no findings.
+
+## Hosted onboarding (2026-09-28)
+
+- Implemented Home dashboard, focused personal token creation/list/revocation, remote-agent setup guide, and bearer-only browser credential verification.
+- Validation passed: backend and 8/8 evals, 231 frontend tests/build, acceptance generation/typecheck, 37 Docker scenarios, desktop/mobile theme review, and CodeScene safeguard.
+- Remaining: client-only macOS distribution, browser CLI login/profiles, native-client compatibility matrix, and native OAuth compatibility.
+- Specification and phase checklist: docs/remote-onboarding-plan.md.

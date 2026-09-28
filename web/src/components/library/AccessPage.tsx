@@ -1,35 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
-import { createMcpToken, listAvailableMcpProjects, listAvailableMcpTools, listMcpTokens, revokeMcpToken } from '../../api/mcpTokens'
-import type { McpTokenCreateRequest, McpTokenCreateResponse, McpTokenSummary } from '../../api/types'
-import { describeError } from '../../utils/errors'
-import { AdminMcpTokenPanel } from '../AdminMcpTokenPanel'
-import { Heading, Message } from './styles'
+import type { ProjectRecord } from '../../api/types'
+import { usePersonalTokens } from './usePersonalTokens'
+import { TokenForm } from './TokenForm'
+import { TokenList } from './TokenList'
+import { AgentSetup } from './AgentSetup'
+import { ErrorMessage, Heading, Message, Row, Secondary } from './styles'
 
-export function AccessPage() {
-  const [tokens, setTokens] = useState<McpTokenSummary[]>([])
-  const [tools, setTools] = useState<string[]>([])
-  const [projects, setProjects] = useState<string[]>([])
-  const [latest, setLatest] = useState<McpTokenCreateResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [creating, setCreating] = useState(false)
-  const refresh = useCallback(async () => {
-    setLoading(true); setError(null)
-    try { const [list, availableTools, availableProjects] = await Promise.all([listMcpTokens(), listAvailableMcpTools(), listAvailableMcpProjects()]); setTokens(list); setTools(availableTools); setProjects(availableProjects) }
-    catch (failure) { setError(describeError(failure)) }
-    finally { setLoading(false) }
-  }, [])
-  useEffect(() => { void refresh() }, [refresh])
-  async function create(payload: McpTokenCreateRequest) {
-    setCreating(true); setError(null)
-    try { setLatest(await createMcpToken(payload)); setTokens(await listMcpTokens()) }
-    catch (failure) { setError(describeError(failure)) }
-    finally { setCreating(false) }
-  }
-  async function revoke(id: string) {
-    if (!window.confirm('Revoke this token? Agents using it will lose access.')) return
-    try { await revokeMcpToken(id); if (latest?.token_id === id) setLatest(null); await refresh() }
-    catch (failure) { setError(describeError(failure)) }
-  }
-  return <><Heading><div><h2>Access tokens</h2><p>Your personal tokens let agents act with your permissions.</p></div></Heading><Message>Only your tokens appear here. Project and tool restrictions can narrow your access; they cannot grant extra permissions. For guided local setup and connection tests, use Connect agents in the macOS menu bar. A token does not indicate a live agent connection.</Message><AdminMcpTokenPanel variant="inline" isOpen loading={loading} optionsLoading={loading} creating={creating} tokens={tokens} latestToken={latest} error={error} availableTools={tools} availableProjects={projects} onClose={() => setLatest(null)} onRefresh={refresh} onCreate={create} onRevoke={revoke} /></>
+export function AccessPage({ projects, project, projectsLoading }: { projects: ProjectRecord[]; project: string; projectsLoading: boolean }) {
+  const { tokens, tools, form, setForm, latest, setLatest, error, loading, busy, refresh, create, revoke } = usePersonalTokens()
+  function openForm() { setLatest(null); setForm(true) }
+  return <>
+    <Heading><div><h2>Access tokens</h2><p>Connect agents to your context, with your permissions.</p></div><Row><button disabled={loading || busy || form} onClick={openForm}>Connect an agent</button></Row></Heading>
+    {error && <ErrorMessage>{error} <Secondary disabled={loading || busy} onClick={() => void refresh()}>Refresh tokens</Secondary></ErrorMessage>}
+    {form && !projectsLoading && <TokenForm projects={projects} project={project} tools={tools} busy={busy || loading} onCreate={create} onCancel={() => setForm(false)} />}
+    {latest && <AgentSetup issued={latest} onVerified={refresh} onDone={() => setLatest(null)} />}
+    <Message>Only your tokens appear here. Last use includes credential checks; it does not prove an agent is currently connected.</Message>
+    {loading ? <Message role="status">Loading tokens…</Message> : <TokenList tokens={tokens} projects={projects} busy={busy} onRevoke={revoke} />}
+  </>
 }

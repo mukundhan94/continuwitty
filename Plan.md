@@ -2698,3 +2698,14 @@ with 7/30/90/180/365-day expiry options and private token files.
 - Restored useful concepts from the earlier public pages: memory-loop and connection-flow diagrams, an engram definition, a concrete decision example, a before/after explanation, and a cross-agent teammate handoff. Updated the content to match current project permissions and explicit memory capture rather than hidden session workflows or automatic live-chat synchronization.
 - Added responsive semantic diagrams with theme colors, text descriptions, and decorative arrows. Horizontal desktop flows become vertical on narrow screens without shrinking text or using motion. The landing page includes the loop; How it works includes both diagrams and practical examples.
 - Added icon keyboard/name/persistence and diagram-description tests; extended browser theme tests to the icons and diagram captions, with screenshots of both themes and screen sizes. Validation: make check with 8/8 evals, make web-check (214 tests and build), acceptance generation/typecheck, and all 36 Docker scenarios passed. Browser checks cover responsive diagrams, captions at 4.5:1 contrast, both icon controls, navigation, and no horizontal overflow in both themes. CodeScene MCP safeguard passed with no findings.
+
+## Hosted user onboarding
+
+- [x] Home dashboard and preserved internal login destinations.
+- [x] Focused personal token form, explicit project policy, one-year expiry, revocation.
+- [x] Remote setup instructions and credential-only MCP check.
+- [x] Docker/visual checks: all 37 scenarios, 231 frontend tests, backend/evals, and CodeScene passed.
+- [ ] Lightweight macOS client distribution and browser-authorized login.
+- [ ] Native OAuth connector compatibility review and tests.
+
+Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
