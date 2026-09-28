@@ -41,6 +41,7 @@ export const APP_ROUTES = {
   adminCollections: '/app/admin/collections',
   adminCuration: '/app/admin/curation',
   adminContradictions: '/app/admin/contradictions',
+  tokens: '/app/tokens',
   adminTokens: '/app/admin/tokens',
   adminObservability: '/app/admin/observability',
 } as const

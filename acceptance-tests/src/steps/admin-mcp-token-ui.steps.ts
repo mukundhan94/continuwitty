@@ -206,10 +206,21 @@ Then('I should see the one-time MCP token value and a persisted token row', asyn
   await expect(tokenRow).toBeVisible({ timeout: 30000 })
 })
 
-Then('I should not see the MCP Tokens admin action', async ({ page }) => {
-  await page.goto(adminTokensRoute(), { waitUntil: 'domcontentloaded' })
-  await expect(page.getByTestId('admin-mcp-token-page')).toHaveCount(0)
-  await expect(page).toHaveURL(/\/app\/workspace(?:\?|$)/)
+Then('I can create and revoke my own personal MCP token', async ({ page }) => {
+  await page.goto('/app/tokens', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Access tokens', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'System health' })).toHaveCount(0)
+  const name = `Personal reader ${Date.now()}`
+  await page.getByLabel('Token Name', { exact: true }).fill(name)
+  await page.getByLabel('Expiry Days', { exact: true }).fill('365')
+  await expect(page.getByLabel('Expiry Days', { exact: true })).toHaveAttribute('max', '365')
+  await page.getByRole('button', { name: 'Create Token', exact: true }).click()
+  await expect(page.getByText('New token created', { exact: true })).toBeVisible()
+  const row = page.locator('tbody tr').filter({ hasText: name })
+  page.once('dialog', dialog => dialog.accept())
+  await row.getByRole('button', { name: 'Revoke', exact: true }).click()
+  await expect(row.getByRole('button', { name: 'Revoked', exact: true })).toBeDisabled()
+  await expect(page.getByText('New token created', { exact: true })).toHaveCount(0)
 })
 
 When('I create a viewer user for admin token UI checks', async ({ page }) => {

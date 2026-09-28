@@ -7,6 +7,7 @@ import App from '../../App'
 import { getSessionProfile, logoutCurrentUser } from '../../api/auth'
 import { getDefaultProject, listProjects } from '../../api/projects'
 import { listMemories, readMemory, saveMemory, searchMemories } from '../../api/memories'
+import { listMcpTokens } from '../../api/mcpTokens'
 import { ApiError } from '../../api/http'
 import { lightTheme } from '../../styles/theme'
 import { ThemeModeProvider } from '../../styles/themeMode'
@@ -14,12 +15,14 @@ import { ThemeModeProvider } from '../../styles/themeMode'
 vi.mock('../../api/auth', () => ({ getSessionProfile: vi.fn(), logoutCurrentUser: vi.fn(), loginWithPassword: vi.fn() }))
 vi.mock('../../api/projects', async importOriginal => ({ ...await importOriginal<typeof import('../../api/projects')>(), listProjects: vi.fn(), getDefaultProject: vi.fn() }))
 vi.mock('../../api/memories', () => ({ listMemories: vi.fn(), readMemory: vi.fn(), saveMemory: vi.fn(), searchMemories: vi.fn() }))
+vi.mock('../../api/mcpTokens', () => ({ listMcpTokens: vi.fn(), listAvailableMcpTools: vi.fn().mockResolvedValue([]), listAvailableMcpProjects: vi.fn().mockResolvedValue([]) }))
 const record = { engram_id: 'memory-1', project_id: 'project-1', title: 'Release checklist', abstract: 'Use the staging environment.', tags: [], keywords: [], visibility_scope: 'private' as const, owner_user_id: 'user-1', created_at: '2026-09-26T10:00:00Z', thread_id: null }
 function open(path = '/app/workspace') {
   return render(<ThemeModeProvider><ThemeProvider theme={lightTheme}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></ThemeProvider></ThemeModeProvider>)
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(listMcpTokens).mockResolvedValue([])
   vi.mocked(getSessionProfile).mockResolvedValue({ user_id: 'user-1', username: 'Alex', role: 'analyst' })
   vi.mocked(listProjects).mockResolvedValue([{ project_id: 'project-1', name: 'Product', description: '', owner_user_id: 'user-1', is_archived: false, created_at: '', updated_at: '' }])
   vi.mocked(getDefaultProject).mockResolvedValue({ default_project_id: 'project-1' })
@@ -29,13 +32,22 @@ beforeEach(() => {
   vi.mocked(readMemory).mockResolvedValue({ engram_id: 'memory-1', title: 'Release checklist', compact_summary: '', detailed_summary_markdown: 'Full context to preserve.', context_markdown: '# Complete agent context', visibility_scope: 'private' })
 })
 describe('memory-first workspace', () => {
+  it.each(['/app/tokens', '/app/admin/tokens'])('opens personal access at %s without a project or admin role', async path => {
+    vi.mocked(listProjects).mockResolvedValue([])
+    open(path)
+    expect(await screen.findByRole('heading', { name: 'Access tokens' })).toBeVisible()
+    await waitFor(() => expect(listMcpTokens).toHaveBeenCalled())
+    expect(screen.getByLabelText('Expiry Days')).toHaveAttribute('max', '365')
+    expect(screen.queryByRole('link', { name: 'System health' })).not.toBeInTheDocument()
+  })
   it('shows real memories without session UI or chat requests', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch')
     open()
     expect(await screen.findByRole('heading', { name: 'Release checklist' })).toBeVisible()
     expect(screen.queryByRole('link', { name: /sessions/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /create session/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Access tokens' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Access tokens' })).toHaveAttribute('href', '/app/tokens')
+    expect(screen.queryByRole('link', { name: 'System health' })).not.toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
     fetch.mockRestore()
   })

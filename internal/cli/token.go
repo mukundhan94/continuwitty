@@ -95,13 +95,13 @@ func parseToken(args []string, diagnostics io.Writer, getenv func(string) string
 	}
 	f.StringVar(&o.base, "url", defaultURL(getenv), "API base URL")
 	f.StringVar(&o.dataDir, "data-dir", "", "managed local state directory")
-	f.StringVar(&o.user, "username", "", "external API admin username")
-	f.StringVar(&o.passwordEnv, "password-env", "CONTINUWITTY_PASSWORD", "environment variable containing external admin password")
+	f.StringVar(&o.user, "username", "", "API account username")
+	f.StringVar(&o.passwordEnv, "password-env", "CONTINUWITTY_PASSWORD", "environment variable containing account password")
 	switch o.action {
 	case "create":
 		f.StringVar(&o.name, "name", "", "token name, 3–120 characters (required)")
 		f.StringVar(&o.scope, "scope", "read", "read or write (write includes read)")
-		f.IntVar(&o.days, "expires-in", 90, "expiry in days, 1–3650")
+		f.IntVar(&o.days, "expires-in", 90, "expiry in days, 1–365 (admin API permits up to 3650)")
 		f.Var(&o.projects, "project", "restrict to a project ID; repeat for multiple projects")
 		f.Var(&o.tools, "tool", "restrict to a tool name; repeat for multiple tools")
 		f.StringVar(&o.output, "output", "", "save secret to a new owner-only file; otherwise print JSON with secret once")
@@ -138,7 +138,7 @@ func (o tokenOptions) credentials(getenv func(string) string) (string, string, e
 	if o.user != "" {
 		password := getenv(o.passwordEnv)
 		if password == "" {
-			return "", "", fmt.Errorf("set %s to the admin password", o.passwordEnv)
+			return "", "", fmt.Errorf("set %s to the account password", o.passwordEnv)
 		}
 		return o.user, password, nil
 	}

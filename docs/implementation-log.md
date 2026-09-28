@@ -6608,3 +6608,13 @@
 - Local HTTPS testing initially collided with IntelliJ's listener; selecting a free host port resolved it without disabling TLS verification.
 - Graphify extracted 2,779 files; HTML visualization hit its existing 12,518-node size limit.
 - Next: invitation acceptance, user administration, and user-bound MCP credentials. Hosting target/domain is pending user selection.
+
+
+## Personal MCP tokens (2026-09-28)
+
+- Active users can create, list, and revoke their own MCP tokens. Authenticated identity fixes token ownership; cross-owner revocation returns 404. Existing hashed-secret storage and request-time owner lookup are retained.
+- Non-admin API tokens expire within 365 days (default 90). Admin API clients retain the existing 3650-day maximum for compatibility; the web UI offers at most 365 days.
+- Added personal Access tokens navigation at /app/tokens, including accounts without projects, and a default-library redirect from /app/admin/tokens. Clarified that unrestricted projects still mean only resources the owner can access. Revoking the just-created credential removes its plaintext from the page.
+- No schema migration. Existing token IDs, secrets, and expiry dates remain valid. Project membership, resource ownership, token scope and allowlists continue to apply at request time.
+- Validation: make check (all backend tests and 8/8 evals), make web-check (181 tests), acceptance generation/typecheck, and all 33 Docker acceptance scenarios passed. Real-database checks cover cross-owner isolation, read/tool/project restrictions, editor-to-viewer changes, membership removal, admin-only tools, revocation, and deactivation. CodeScene flagged one complex test helper; extracted the fixture setup, reran the focused tests, and the MCP safeguard passed with no findings.
+- Next: single-use expiring invitations, then Users management. Hosted server/domain selection remains pending.

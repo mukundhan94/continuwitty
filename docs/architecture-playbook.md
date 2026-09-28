@@ -842,3 +842,18 @@ Library Transfer delegates selected-context composition to `HandoffPage`/`useHan
 ### Hosted team packaging
 
 `deploy/team/compose.yml` is independent of the development stack. Caddy terminates TLS and streams requests to the bundled non-root `continuwitty serve` image; Postgres and the app are reachable only inside the Compose network. The app uses production cookie/secret validation and an external Postgres volume. `manage.py` generates host-local configuration and quiesces the app during Postgres/app-volume backups. See `docs/team-deployment.md` for recovery, token ownership boundaries and the intentionally disabled OAuth flow. This package introduces no schema/authentication contract changes.
+
+
+### Personal MCP credentials (2026-09-28)
+
+Session authentication supplies the token owner for create/list/revoke. Any active
+account may use this lifecycle; callers cannot select another owner. Existing
+repository owner predicates and hashed-secret storage are retained. Non-admin
+issuance is limited to 365 days; the admin API retains its compatible 3650-day limit.
+The UI uses a personal `/app/tokens` route and a 365-day maximum.
+
+Bearer resolution reloads both token and user for every request. MCP dispatch
+intersects token scope/allowlists with the owner's current domain permissions.
+Membership removal removes shared-resource access, while ordinary owner rights
+remain governed by the resource service. No schema migration is required. Users,
+invitation acceptance, and service-account administration remain separate phases.

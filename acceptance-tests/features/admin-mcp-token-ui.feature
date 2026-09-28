@@ -11,8 +11,8 @@ Feature: Admin MCP token manager UI
     When I add tool and project chips and create a new MCP token
     Then I should see the one-time MCP token value and a persisted token row
 
-  Scenario: Non-admin users do not see admin token controls
+  Scenario: Non-admin users can manage personal tokens
     Given I am signed in
     And I create a viewer user for admin token UI checks
     When I sign out and sign in as the created viewer
-    Then I should not see the MCP Tokens admin action
+    Then I can create and revoke my own personal MCP token

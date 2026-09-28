@@ -956,6 +956,7 @@ export default function App() {
       </Route>
 
       <Route path={MARKETING_ROUTES.login} element={<Screen />} />
+      <Route path={APP_ROUTES.tokens} element={<LibraryApp />} />
       <Route path="/app" element={<Navigate to={APP_ROUTES.workspace} replace />} />
       {APP_ROUTE_PATTERNS.map((path) => (
         <Route key={path} path={path} element={<Screen />} />

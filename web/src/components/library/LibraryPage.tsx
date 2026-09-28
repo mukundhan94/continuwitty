@@ -14,7 +14,7 @@ interface LibraryPageProps {
   onRefresh: () => Promise<void>; onSelect: (id: string) => void; onProjectChange: (id: string) => void
 }
 function section(path: string) {
-  if (path === '/app/admin/tokens') return 'access'
+  if (path === '/app/tokens') return 'access'
   if (path === '/app/admin/observability') return 'health'
   if (path.startsWith('/app/admin')) return 'hidden'
   if (path.startsWith('/app/projects/transfer')) return 'transfer'
@@ -25,8 +25,10 @@ function section(path: string) {
 export function LibraryPage(props: LibraryPageProps) {
   const { user, path, project, projects, isAdmin, loading, onRefresh, onSelect, onProjectChange } = props
   const area = section(path)
+  if (path === '/app/admin/tokens') return <Navigate to="/app/tokens" replace />
   if (area === 'hidden') return <Navigate to="/app/workspace" replace />
-  if (area === 'access' || area === 'health') return <AdminPage area={area} isAdmin={isAdmin} />
+  if (area === 'access') return <AccessPage />
+  if (area === 'health') return <AdminPage isAdmin={isAdmin} />
   if (loading) return <Message role="status">Loading projects…</Message>
   const projectPage = <ProjectsPage user={user} projects={projects} onRefresh={onRefresh} onSelect={onSelect} />
   if (!project) return projectPage
@@ -38,8 +40,7 @@ export function LibraryPage(props: LibraryPageProps) {
   }
   return pages[area]
 }
-function AdminPage({ area, isAdmin }: { area: 'access' | 'health'; isAdmin: boolean }) {
+function AdminPage({ isAdmin }: { isAdmin: boolean }) {
   if (!isAdmin) return <Navigate to="/app/workspace" replace />
-  if (area === 'access') return <AccessPage />
   return <><Heading><h2>System health</h2></Heading><AdminObservabilityPage /></>
 }

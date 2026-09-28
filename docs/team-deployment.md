@@ -58,14 +58,30 @@ continuwitty integrate claude-desktop --url https://context.example.com --token-
 continuwitty integrate verify --url https://context.example.com --token-file /absolute/path/team.token
 ```
 
+Tokens can also be created with `continuwitty token create --url https://context.example.com
+--username YOUR_USERNAME --password-env CONTINUWITTY_PASSWORD --name "My agent"
+--scope write --expires-in 365 --output /absolute/path/team.token` (one command).
+Set the password environment variable privately; do not include it in shell history.
+Use `token list` and `token revoke --id TOKEN_ID` with the same account flags.
+
 Other integration targets: `claude`, `codex`, `copilot`, and `vscode`. The CLI only
 bridges to the hosted server; users need not start a local server or Postgres.
 Use a separate scoped credential per connection. Avoid distributing a global
 administrator credential to a team.
 
-**Current boundary:** manual tokens still belong to their issuing administrator.
-Invitation acceptance, per-user token self-service, service accounts, and the
-remote profile picker are subsequent phases. OAuth is deliberately disabled in
+Each user signs into `/app/tokens` to create and revoke their own credentials.
+Personal tokens can last up to 365 days. Read/write scope and optional project/tool
+allowlists narrow the owner's permissions; a token cannot grant project membership
+or administrator access. Leaving projects unrestricted also covers future projects
+the owner can access. Removing membership blocks access to other members' shared
+resources; existing owner access to their own resources follows the normal resource
+policy. Revocation or account deactivation blocks subsequent MCP requests. Already
+running requests and copies previously retrieved by an agent cannot be recalled.
+
+Administrators can currently create accounts through `POST /api/v1/users` and grant
+project membership. Give each person their own account rather than an admin token.
+**Current boundary:** invitation acceptance, the Users screen, service accounts, and
+the remote profile picker are subsequent phases. OAuth is deliberately disabled in
 this deployment until client registration, audience binding, renewal, and client
 compatibility have been reviewed. Clients requiring OAuth cannot yet use this
 package directly; supported local bridges use bearer tokens.

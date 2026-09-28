@@ -16,7 +16,7 @@ const (
 )
 
 func (dependencies sessionAuthDependencies) handleCreateMCPToken(writer http.ResponseWriter, request *http.Request) {
-	actor, ok := dependencies.requireAdminAPIActor(writer, request)
+	actor, ok := dependencies.requireAuthenticatedAPIActor(writer, request)
 	if !ok {
 		return
 	}
@@ -27,6 +27,10 @@ func (dependencies sessionAuthDependencies) handleCreateMCPToken(writer http.Res
 
 	createRequest, ok := decodeMCPTokenCreateRequest(writer, request)
 	if !ok {
+		return
+	}
+	if actor.Role != models.UserRoleAdmin && createRequest.ExpiresInDays > 365 {
+		writeJSON(writer, http.StatusBadRequest, map[string]string{"detail": "personal tokens must expire within 365 days"})
 		return
 	}
 	created, err := dependencies.createTokenForOwner(
@@ -59,7 +63,7 @@ func (dependencies sessionAuthDependencies) handleCreateMCPToken(writer http.Res
 }
 
 func (dependencies sessionAuthDependencies) handleListMCPTokens(writer http.ResponseWriter, request *http.Request) {
-	actor, ok := dependencies.requireAdminAPIActor(writer, request)
+	actor, ok := dependencies.requireAuthenticatedAPIActor(writer, request)
 	if !ok {
 		return
 	}
@@ -95,7 +99,7 @@ func (dependencies sessionAuthDependencies) handleListMCPTokens(writer http.Resp
 }
 
 func (dependencies sessionAuthDependencies) handleRevokeMCPToken(writer http.ResponseWriter, request *http.Request) {
-	actor, ok := dependencies.requireAdminAPIActor(writer, request)
+	actor, ok := dependencies.requireAuthenticatedAPIActor(writer, request)
 	if !ok {
 		return
 	}

@@ -163,9 +163,17 @@ Sign in via `POST /api/v1/session/login` (JSON) or `/login` (UI form) to obtain 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/api/v1/mcp/tokens` | Create MCP token (admin) |
-| `GET` | `/api/v1/mcp/tokens` | List MCP tokens (admin) |
-| `POST` | `/api/v1/mcp/tokens/{token_id}/revoke` | Revoke MCP token |
+| `POST` | `/api/v1/mcp/tokens` | Create personal MCP token (active signed-in user) |
+| `GET` | `/api/v1/mcp/tokens` | List only the signed-in user's MCP tokens |
+| `POST` | `/api/v1/mcp/tokens/{token_id}/revoke` | Revoke an owned MCP token (404 for another owner) |
+
+Token ownership always comes from the authenticated session, never the request body.
+Non-admin tokens accept 1–365 days (default 90); the existing admin API limit of
+3650 days remains compatible. The UI offers at most 365 days for everyone.
+Secrets are returned once at creation; list/revoke responses contain metadata only.
+Empty tool/project allowlists mean no additional token restriction, not elevated
+permissions. The current owner's account status, role and resource access still
+apply on every MCP request. Revocation and deactivation reject subsequent requests.
 
 ### MCP Stream
 

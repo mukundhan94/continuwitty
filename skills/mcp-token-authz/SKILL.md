@@ -22,6 +22,13 @@ description: Use this skill when implementing or modifying MCP personal access t
 - Return structured JSON-RPC errors for scope/allowlist/project policy violations.
 - Keep `initialize` and `tools/list` usable for token-authenticated clients.
 
+## Personal Token Management
+- Active session users may create/list/revoke only their own tokens; derive ownership from the session.
+- Non-admin API expiry is 1–365 days; preserve the existing admin API maximum of 3650 days. UI maximum is 365 days.
+- Use `/app/tokens` for personal access; default library redirects the legacy admin token URL.
+- Empty allowlists never bypass the owner's current resource permissions. Bearer authentication reloads account status and role for each request.
+- Cover non-admin UI, cross-owner isolation, permission removal, scope, revocation, expiry, and account deactivation.
+
 ## Scope Model
 - `read`: read-only tools (`chat.list_*`, `chat.get_*`, `engram.query`, `engram.rehydrate`, `user.*`).
 - `write`: includes all read tools plus mutating tools (`chat.create_session`, `chat.send_message`, `engram.create`, etc.).
