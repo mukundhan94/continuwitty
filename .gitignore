@@ -23,3 +23,6 @@ backups/
 
 /macos/.build/
 /macos/.swiftpm/
+
+deploy/team/.env
+deploy/team/backups/

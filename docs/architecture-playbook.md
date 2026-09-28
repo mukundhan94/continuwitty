@@ -838,3 +838,7 @@ Library Transfer delegates selected-context composition to `HandoffPage`/`useHan
 ### Document-scoped chunk identity
 
 `Service.buildChunksForDocument` computes the existing owner/project/title/content-based document ID, then passes it into `ChunkDocumentText`. Chunk IDs include that document ID plus the content hash, chunk index, and character offsets. Identical source text in separate documents therefore gets independent globally unique chunk keys; repeated ingestion of the same document and chunk settings remains deterministic. No DDL or bulk backfill is needed: existing rows continue to read normally, and their chunk IDs transition only on re-ingestion. Historical copied chunk IDs can become stale after that replacement; document IDs remain stable.
+
+### Hosted team packaging
+
+`deploy/team/compose.yml` is independent of the development stack. Caddy terminates TLS and streams requests to the bundled non-root `continuwitty serve` image; Postgres and the app are reachable only inside the Compose network. The app uses production cookie/secret validation and an external Postgres volume. `manage.py` generates host-local configuration and quiesces the app during Postgres/app-volume backups. See `docs/team-deployment.md` for recovery, token ownership boundaries and the intentionally disabled OAuth flow. This package introduces no schema/authentication contract changes.

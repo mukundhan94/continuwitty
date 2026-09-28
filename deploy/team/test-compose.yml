@@ -1,0 +1,7 @@
+# Disposable local HTTPS testing only. Requires Compose 2.24.4+ for !override.
+services:
+  gateway:
+    ports: !override
+      - "127.0.0.1:${TEAM_TEST_PORT:-59443}:443"
+    volumes:
+      - ./test-Caddyfile:/etc/caddy/Caddyfile:ro

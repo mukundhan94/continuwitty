@@ -146,3 +146,14 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 - Validation: make check and 8/8 evals passed, focused ingestion tests passed after test cleanup, acceptance generation/typecheck passed. CodeScene MCP safeguard passed with no findings after simplifying the regression test. All 32 Docker acceptance scenarios passed twice: on a fresh database and again on the retained database, including the document/handoff fixtures that failed before this fix.
 - Graphify extracted 2,776 files; HTML visualization hit its existing 12,501-node size limit.
 - Next: document archive/restore, then reusable handoffs and observed-agent activity.
+
+## Team deployment foundation (2026-09-28)
+
+- Added a separate production Compose package with a non-root bundled UI/API/MCP image, private pgvector Postgres, and a Caddy HTTPS gateway. App root filesystem is read-only; persistent app/database/certificate volumes and rotated container logs are configured. Development Docker workflows remain unchanged.
+- Added Python deployment commands with --help: init, validate, up, status, stop, backup. Init generates independent owner-only secrets and refuses overwrite; validation avoids printing resolved secrets. Backup pauses app writes, captures database/app state/configuration, marks complete only on success, and restores the prior running state.
+- Added a recovery guide and verified restoration into a separate test database and disposable app storage. Existing local installations and data are not migrated or exposed automatically. The production hostname/server remains to be chosen; no public deployment was performed.
+- Token-based remote bridges use existing --url integration. OAuth is disabled pending hosted compatibility/security review; current administrator-owned tokens are explicitly documented as a limitation. Invitations, user-owned credentials/service accounts, and remote profile selection remain the next phases.
+- Validation: three deployment helper tests, verified-CA HTTPS smoke (bundled UI, Secure session cookies, project creation, MCP tool discovery, token revocation), Postgres/app-data recovery checks, make check with 8 evals, BDD generation/typecheck, and 32 Docker acceptance scenarios passed. CodeScene initially flagged an oversized helper signature; reduced arguments and reran the HTTPS smoke successfully. CodeScene MCP safeguard passed with no findings.
+- Local HTTPS testing initially collided with IntelliJ's listener; selecting a free host port resolved it without disabling TLS verification.
+- Graphify extracted 2,779 files; HTML visualization hit its existing 12,518-node size limit.
+- Next: invitation acceptance, user administration, and user-bound MCP credentials. Hosting target/domain is pending user selection.

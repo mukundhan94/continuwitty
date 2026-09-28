@@ -21,6 +21,9 @@ For source builds: `brew install postgresql@17 pgvector`, then `make cli-install
 See [CLI setup](docs/local-cli.md) for tokens, agent integration, data storage,
 Homebrew services, and current limitations.
 
+For a shared server, see [team deployment](docs/team-deployment.md) for HTTPS,
+persistent Postgres, remote token connections, and backup/recovery.
+
 ## Quick Start
 
 Preferred local run mode (single terminal, starts DB + API + Web)
