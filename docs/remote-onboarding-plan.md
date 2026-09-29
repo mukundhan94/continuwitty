@@ -7,7 +7,7 @@ Approved sequence (2026-09-28):
 - [x] Remote setup: client-specific instructions, reachable server address, secret-safe configuration, honest credential verification and activity descriptions.
 - [ ] Verify generated configurations with each installed native client; browser verification alone is not a native-client compatibility test.
 - [x] Client edition: remote-only build, private token import, dependency boundary, and Apple Silicon/Intel CI archives.
-- [ ] Public client distribution: publish tested binaries and a checksum-pinned Homebrew formula without private-source access.
+- [x] Public client distribution: client 0.1.0 binaries and checksum-pinned `continuwitty-client` Homebrew formula; anonymous downloads and native install/tests passed.
 - [ ] Browser CLI login: single-use pairing, scoped device credentials in Keychain, named server profiles.
 - [ ] Native OAuth connectors: compatibility/security review before enabling; test Desktop separately from Claude Code.
 

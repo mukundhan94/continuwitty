@@ -26,7 +26,7 @@ not Developer ID signed or notarized. macOS 13 or newer is required.
 For maintainers, `make client-package` creates development archives;
 `python3 scripts/package-client.py --version MAJOR.MINOR.PATCH` requires a clean
 committed checkout for a public release. Publish its files to the public tap,
-then pin the two checksums in `Formula/continuwitty-client.rb`. Test installation,
+then pin the two checksums in the public tap’s `Formula/continuwitty-client.rb`. Test installation,
 MCP registration paths, and coexistence with the host before announcing a release.
 The archive's executable is named `continuwitty`; the formula installs it as
 `continuwitty-client`. CI artifacts in the private source repository are separate

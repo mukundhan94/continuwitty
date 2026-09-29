@@ -1436,8 +1436,8 @@ Skill and web download complete. Catalog/backend checks, 232 frontend tests, 38 
 
 ## Remote client edition — 2026-09-29
 
-Build tags isolate client commands and dependencies while preserving the full host. Added private stdin token import, race tests, dependency gate, macOS archives, and host/client smoke coverage. Public distribution and browser pairing remain pending. No schema or authorization changes.
+Build tags isolate client commands and dependencies while preserving the full host. Added private stdin token import, race tests, dependency gate, macOS archives, and host/client smoke coverage. Public distribution was completed in the following phase; browser pairing remains pending. No schema or authorization changes.
 
 ## Public Homebrew client — 2026-09-29
 
-Client command coexistence and versioned release packaging implemented. Public release/formula publication and install validation in progress.
+Published client 0.1.0 binaries and the separate public Homebrew formula. Both anonymous downloads match checksums; native Homebrew install/test and command coexistence passed. Host health remains 200. Backend/client checks, Homebrew style, and CodeScene safeguards passed. Intel was cross-built, not executed locally.
