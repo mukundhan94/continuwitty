@@ -1,4 +1,4 @@
-package mcptokens
+package mcptokenformat
 
 import "errors"
 

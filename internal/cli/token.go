@@ -1,3 +1,5 @@
+//go:build !client
+
 package cli
 
 import (
@@ -32,12 +34,8 @@ type tokenOptions struct {
 	projects, tools                                                   repeated
 }
 
-func runToken(ctx context.Context, args []string, in io.Reader, out, diagnostics io.Writer, getenv func(string) string) error {
-	if len(args) == 0 || isHelp(args[0]) {
-		_, err := io.WriteString(out, "Usage: continuwitty token <create|list|revoke> [flags]\nUse 'token create --help' for scopes, project restrictions, and secret output.\n")
-		return err
-	}
-	options, err := parseToken(args, diagnostics, getenv)
+func (c commandIO) runHostToken(ctx context.Context, args []string) error {
+	options, err := parseToken(args, c.diagnostics, c.getenv)
 	if errors.Is(err, flag.ErrHelp) {
 		return nil
 	}
@@ -51,14 +49,14 @@ func runToken(ctx context.Context, args []string, in io.Reader, out, diagnostics
 	if err != nil {
 		return err
 	}
-	user, password, err := options.credentials(getenv)
+	user, password, err := options.credentials(c.getenv)
 	if err != nil {
 		return err
 	}
 	if err = client.login(ctx, user, password); err != nil {
 		return err
 	}
-	return options.execute(ctx, client, out)
+	return options.execute(ctx, client, c.out)
 }
 
 func (options tokenOptions) execute(ctx context.Context, client *adminClient, out io.Writer) error {
@@ -185,14 +183,6 @@ func (o tokenOptions) create(ctx context.Context, client *adminClient, out io.Wr
 	result["token_file"] = path
 	return json.NewEncoder(out).Encode(result)
 }
-
-func defaultURL(getenv func(string) string) string {
-	if value := getenv("CONTINUWITTY_URL"); value != "" {
-		return value
-	}
-	return "http://127.0.0.1:8000"
-}
-func isHelp(value string) bool { return value == "--help" || value == "-h" || value == "help" }
 
 func (o tokenOptions) validateCreate() error {
 	if len(strings.TrimSpace(o.name)) < 3 || len(o.name) > 120 {

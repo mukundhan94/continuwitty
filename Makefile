@@ -8,6 +8,17 @@ cli-build: ## Build one CLI binary with the web UI and database schema embedded
 cli-install: cli-build ## Install bundled CLI into Go's bin directory
 	go install -tags embedweb ./cmd/continuwitty
 
+.PHONY: client-build client-test client-package
+client-build: ## Build the remote-only CLI without web, database, or server code
+	CGO_ENABLED=0 go build -tags client -trimpath -o bin/client/continuwitty ./cmd/continuwitty
+
+client-test: ## Test the client edition and enforce its dependency boundary
+	go test -race -tags client ./internal/cli ./internal/agentconfig
+	python3 scripts/check-client-deps.py
+
+client-package: ## Package Apple Silicon and Intel macOS client binaries with checksums
+	python3 scripts/package-client.py
+
 -include .env
 export
 

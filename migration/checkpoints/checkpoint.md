@@ -1433,3 +1433,7 @@ Dashboard, simplified personal credentials, remote-agent instructions, and beare
 ## Claude Code skill — 2026-09-28
 
 Skill and web download complete. Catalog/backend checks, 232 frontend tests, 38 Docker scenarios, eight isolated Claude behavioral cases with targeted refinements, and CodeScene passed; details are tracked in the implementation log. No schema or runtime authorization changes.
+
+## Remote client edition — 2026-09-29
+
+Build tags isolate client commands and dependencies while preserving the full host. Added private stdin token import, race tests, dependency gate, macOS archives, and host/client smoke coverage. Public distribution and browser pairing remain pending. No schema or authorization changes.

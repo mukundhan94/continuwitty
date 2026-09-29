@@ -14,6 +14,24 @@ import uuid
 binary = str(Path(os.environ.get('CONTINUWITTY_SMOKE_BINARY', 'bin/continuwitty')).resolve())
 base = 'http://127.0.0.1:58439'
 
+def verify_remote_client(work, token):
+    client = os.environ.get('CONTINUWITTY_SMOKE_CLIENT')
+    if not client:
+        return
+    client = str(Path(client).resolve())
+    token_path = str(Path(work) / 'remote-client.token')
+    imported = subprocess.check_output([client, 'token', 'import', '--output', token_path], input=token, text=True)
+    assert token not in imported and not json.loads(imported)['server_verified']
+    verified = json.loads(subprocess.check_output([
+        client, 'integrate', 'verify', '--url', base, '--token-file', token_path], text=True))
+    assert verified['protocol_verified'] and not verified['client_observed'], verified
+    request = json.dumps({'jsonrpc':'2.0', 'id':1, 'method':'tools/list'}) + '\n'
+    reply = json.loads(subprocess.check_output([
+        client, 'mcp', '--url', base, '--token-file', token_path], input=request, text=True))
+    assert reply['id'] == 1 and reply['result']['tools'], reply
+    refused = subprocess.run([client, 'serve'], capture_output=True, text=True)
+    assert refused.returncode != 0 and 'client-only' in refused.stderr, refused
+
 def assert_annual_token(token):
     remaining = datetime.fromisoformat(token['expires_at'].replace('Z', '+00:00')) - datetime.now(timezone.utc)
     assert 364.99 < remaining.total_seconds() / 86400 <= 365, token['expires_at']
@@ -85,6 +103,7 @@ with tempfile.TemporaryDirectory(prefix='continuwitty-smoke-') as work:
             assert not issued.get('allowed_project_ids'), issued
             token = Path(token_path).read_text().strip()
             assert token not in json.dumps(issued)
+            verify_remote_client(work, token)
             for target in ['claude', 'claude-desktop', 'codex', 'copilot', 'vscode']:
                 plan = subprocess.check_output([binary, 'integrate', target, '--token-file', token_path, '--url', base, '--dry-run'], text=True, env={**os.environ, 'HOME':work})
                 assert token not in plan and '--token-file' in plan

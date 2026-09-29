@@ -223,3 +223,8 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 
 - Completed the standalone skill and browser download path; backend/evals, 232 frontend tests, 38 Docker scenarios, eight Claude behavioral cases with targeted refinements, and CodeScene passed.
 - Keep automatic hooks/background capture out of v1. Installer/profile/OAuth roadmap remains separate.
+
+## Remote client edition (2026-09-29)
+
+- Completed client build and existing-token import; backend/evals, client race/dependency checks, native smoke, cross-builds, and CodeScene passed.
+- Next: public client binary/Homebrew distribution, then browser login and named profiles.

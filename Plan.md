@@ -2716,3 +2716,11 @@ Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
 - [x] Offer a credential-free skill download and installation guidance in the web UI.
 - [x] Complete catalog, behavioral, frontend, Docker, and CodeScene checks for the bundled release.
 - [ ] Reuse proven workflows for other agent skill formats after Claude validation.
+
+## Remote client edition (2026-09-29)
+
+- [x] Separate client build without server/database/provider/web dependencies.
+- [x] Import existing personal tokens, retaining private file handling and remote integration verification.
+- [x] Package Apple Silicon/Intel archives in CI with checksums.
+- [ ] Publish a public binary release and Homebrew client formula.
+- [ ] Browser pairing, Keychain-backed profiles, and native-client compatibility validation.

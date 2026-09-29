@@ -7,6 +7,22 @@ on:
 permissions:
   contents: read
 jobs:
+  remote-client:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test client edition without host dependencies
+        run: make client-test
+      - name: Package both macOS architectures
+        run: make client-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: continuwitty-client-macos
+          path: bin/client-release/
   native-cli:
     runs-on: macos-latest
     steps:
@@ -27,9 +43,11 @@ jobs:
       - name: Native menu bar tests and bundle
         run: make menubar-test menubar-build
       - name: Build bundled CLI
-        run: make cli-build
+        run: make cli-build client-build
       - name: End-to-end native server and MCP smoke
         run: python3 scripts/cli-smoke.py
+        env:
+          CONTINUWITTY_SMOKE_CLIENT: bin/client/continuwitty
       - uses: actions/upload-artifact@v4
         with:
           name: continuwitty-macos-${{ runner.arch }}

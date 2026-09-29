@@ -13,7 +13,7 @@ import (
 
 	"engram/internal/agentconfig"
 	"engram/internal/localstate"
-	"engram/internal/mcptokens"
+	"engram/internal/mcptokenformat"
 )
 
 type integrationCommand struct {
@@ -63,7 +63,7 @@ func parseIntegration(args []string, diagnostics io.Writer, getenv func(string) 
 	flags.BoolVar(&options.replace, "replace", false, "replace an existing Claude Desktop entry after backing it up")
 	flags.BoolVar(&options.dryRun, "dry-run", false, "preview without changing client configuration")
 	flags.Usage = func() {
-		fmt.Fprintf(diagnostics, "Usage: continuwitty integrate %s --token-file PATH [flags]\nOnly the token file path is saved in client configuration. Keep serve running.\n", options.target)
+		fmt.Fprintf(diagnostics, "Usage: continuwitty integrate %s --token-file PATH [flags]\nOnly the token file path is saved in client configuration. The selected server must be reachable; no local server is needed for remote connections.\n", options.target)
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args[1:]); err != nil {
@@ -110,7 +110,7 @@ func (options integrationOptions) apply(ctx context.Context, out, diagnostics io
 
 func integrationToken(path string) (string, error) {
 	if path == "" {
-		return "", errors.New("--token-file is required; use token create --output first")
+		return "", errors.New("--token-file is required; use token import --output for an existing token, or token create --output on the host")
 	}
 	tokenPath, err := filepath.Abs(path)
 	if err != nil {
@@ -120,7 +120,7 @@ func integrationToken(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, _, err := mcptokens.ParsePlaintextToken(string(raw)); err != nil {
+	if _, _, err := mcptokenformat.ParsePlaintextToken(string(raw)); err != nil {
 		return "", errors.New("token file does not contain a valid MCP token")
 	}
 	return tokenPath, nil
@@ -157,7 +157,7 @@ func executeIntegration(ctx context.Context, command integrationCommand, out, di
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s integration failed: %w; inspect --dry-run", command.Program, err)
 	}
-	_, err = fmt.Fprintln(diagnostics, "Configured Continuwitty. Restart the client or reload MCP connections; keep continuwitty serve running.")
+	_, err = fmt.Fprintln(diagnostics, "Configured Continuwitty. Restart the client or reload MCP connections; ensure the selected server remains reachable.")
 	return err
 }
 

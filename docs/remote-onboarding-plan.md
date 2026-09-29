@@ -6,7 +6,8 @@ Approved sequence (2026-09-28):
 - [x] Personal tokens: focused form, named projects, explicit all-project access, 30/90/365-day expiry, optional tool restrictions, one-time secret and revocation.
 - [x] Remote setup: client-specific instructions, reachable server address, secret-safe configuration, honest credential verification and activity descriptions.
 - [ ] Verify generated configurations with each installed native client; browser verification alone is not a native-client compatibility test.
-- [ ] Client distribution: macOS client-only package without Postgres/build dependencies or private-source access.
+- [x] Client edition: remote-only build, private token import, dependency boundary, and Apple Silicon/Intel CI archives.
+- [ ] Public client distribution: publish tested binaries and a checksum-pinned Homebrew formula without private-source access.
 - [ ] Browser CLI login: single-use pairing, scoped device credentials in Keychain, named server profiles.
 - [ ] Native OAuth connectors: compatibility/security review before enabling; test Desktop separately from Claude Code.
 
