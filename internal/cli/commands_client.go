@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-const usage = `Usage: continuwitty <command>
+const usage = `Usage: continuwitty-client <command>
 
 Client-only edition: connect agents to an existing Continuwitty server.
 No local server, database, web UI, or administrator login is included.
@@ -18,10 +18,10 @@ No local server, database, web UI, or administrator login is included.
   version    Print the CLI version
 
 Get a personal token from your server's /app/tokens page, then:
-  pbpaste | continuwitty token import --output ~/.config/continuwitty/team.token
-  continuwitty integrate claude --url https://memory.example.com --token-file ~/.config/continuwitty/team.token
+  pbpaste | continuwitty-client token import --output ~/.config/continuwitty/team.token
+  continuwitty-client integrate claude --url https://memory.example.com --token-file ~/.config/continuwitty/team.token
 
-Use 'continuwitty help <command>' for flags. Remote servers require HTTPS.
+Use 'continuwitty-client help <command>' for flags. Remote servers require HTTPS.
 `
 
 func (c commandIO) localCommand(_ context.Context, args []string) error {

@@ -72,7 +72,7 @@ func printIntegrationStatuses(out io.Writer, status []integrationStatus) error {
 
 func inspectBridge(entry agentconfig.Entry) agentconfig.Inspection {
 	unknown := agentconfig.Inspection{State: "uninspected", Detail: "Entry uses a wrapper, unsupported arguments, or a different command. Review setup."}
-	if !filepath.IsAbs(entry.Command) || filepath.Base(entry.Command) != "continuwitty" {
+	if !filepath.IsAbs(entry.Command) || !bridgeBinaryName(filepath.Base(entry.Command)) {
 		return unknown
 	}
 	if len(entry.Args) == 0 || entry.Args[0] != "mcp" {
@@ -112,4 +112,8 @@ func inspectBridgeFlags(args []string) (integrationOptions, bool) {
 		return options, false
 	}
 	return options, flags.NArg() == 0 && *timeout > 0
+}
+
+func bridgeBinaryName(name string) bool {
+	return name == "continuwitty" || name == "continuwitty-client"
 }

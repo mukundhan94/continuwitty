@@ -6,20 +6,31 @@ and import of an existing personal token. It cannot start a server, read the
 host's administrator credentials, run the menu bar app, or manage a database.
 Direct HTTP-capable agents can also connect without this CLI.
 
-## Distribution status
+## Install with Homebrew
 
-`make client-package` produces Apple Silicon (`arm64`) and Intel (`amd64`)
-archives under `bin/client-release`, with a `SHA256SUMS` file. The macOS CLI
-workflow uploads them as a private-repository CI artifact. Building uses Go only;
-running the binaries requires neither Go, Node, nor Postgres. These are currently
-test artifacts, not notarized public releases. A public binary release and a
-separate checksum-pinned Homebrew formula remain pending. The existing
-`brew install mukundhan94/continuwitty/continuwitty` still installs the full host.
+```sh
+brew install mukundhan94/continuwitty/continuwitty-client
+continuwitty-client --help
+```
 
-Each archive contains a binary named `continuwitty`. Keep a test client in a
-separate directory rather than replacing an existing host installation. Use its
-absolute path until public installation is available. The examples below assume
-that the client binary has been placed on PATH.
+The public tap downloads checksum-pinned Apple Silicon or Intel binaries. No
+private-source access, Go, Node, or Postgres is required. The command is named
+`continuwitty-client`, so it can coexist with the full `continuwitty` host.
+Upgrade with `brew upgrade continuwitty-client`.
+
+Public releases are hosted in
+[mukundhan94/homebrew-continuwitty](https://github.com/mukundhan94/homebrew-continuwitty/releases).
+They include archives, SHA256 checksums, and source commit metadata. Builds are
+not Developer ID signed or notarized. macOS 13 or newer is required.
+
+For maintainers, `make client-package` creates development archives;
+`python3 scripts/package-client.py --version MAJOR.MINOR.PATCH` requires a clean
+committed checkout for a public release. Publish its files to the public tap,
+then pin the two checksums in `Formula/continuwitty-client.rb`. Test installation,
+MCP registration paths, and coexistence with the host before announcing a release.
+The archive's executable is named `continuwitty`; the formula installs it as
+`continuwitty-client`. CI artifacts in the private source repository are separate
+from public releases.
 
 ## Connect with an existing token
 
@@ -28,7 +39,7 @@ that the client binary has been placed on PATH.
 2. Copy the token and import it without placing the secret in a command argument:
 
    ```sh
-   pbpaste | continuwitty token import --output "$HOME/.config/continuwitty/team.token"
+   pbpaste | continuwitty-client token import --output "$HOME/.config/continuwitty/team.token"
    ```
 
    Clear the clipboard afterwards. The output file is created with owner-only
@@ -37,16 +48,16 @@ that the client binary has been placed on PATH.
 3. Verify access using the actual server URL:
 
    ```sh
-   continuwitty integrate verify --url https://memory.example.com \
+   continuwitty-client integrate verify --url https://memory.example.com \
      --token-file "$HOME/.config/continuwitty/team.token"
    ```
 
 4. Preview and then apply the client configuration:
 
    ```sh
-   continuwitty integrate claude --url https://memory.example.com \
+   continuwitty-client integrate claude --url https://memory.example.com \
      --token-file "$HOME/.config/continuwitty/team.token" --dry-run
-   continuwitty integrate claude --url https://memory.example.com \
+   continuwitty-client integrate claude --url https://memory.example.com \
      --token-file "$HOME/.config/continuwitty/team.token"
    ```
 
@@ -62,7 +73,7 @@ Remote endpoints require HTTPS. HTTP is accepted only for loopback addresses;
 an HTTP LAN/Tailscale address supported by the web UI is not accepted by this CLI.
 The same restriction applies to the full host's MCP bridge.
 
-Every supported command has `--help`; try `continuwitty help token import`.
+Every supported command has `--help`; try `continuwitty-client help token import`.
 Token import also works in the full host edition. Browser pairing, Keychain
 storage, and named profiles are planned; there is no `login` command yet. Revoke
 personal tokens on the server's Access tokens page when no longer needed.

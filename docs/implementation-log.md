@@ -6684,3 +6684,9 @@
 - Added `token import --output` to both editions: bounded stdin input, format checks, owner-only exclusive file creation, no secret output, and explicit unverified status. Personal token issuance/revocation stays in the hosted UI for remote users. Updated integration help to distinguish reachable remote servers from local hosting.
 - Added separate macOS CI packaging for Apple Silicon and Intel, archives/checksums, import failure/permissions/help/edition tests, and optional client-to-disposable-host smoke coverage. CI artifacts remain private; public binary/Homebrew distribution, notarization, browser pairing, and Keychain profiles are not claimed as shipped.
 - Validation passed: make check (backend suite and 8/8 evals), client race tests, dependency gate, Apple Silicon/Intel cross-builds and checksummed archives, and the native host/client smoke using a disposable database. The smoke verifies import, authenticated discovery/stdio bridging, and host-command rejection; existing host smoke also covers sharing/revocation/shutdown. CodeScene safeguard passed after simplifying the host token handler and test assertions; the existing string-argument finding remains stable. No UI or schema change. Intel builds were cross-compiled, not executed locally.
+
+### 2026-09-29 (Homebrew client release)
+
+- Preparing public client 0.1.0 in the existing public Homebrew tap. Added distinct `continuwitty-client` command recognition and stable Homebrew paths so host and client can coexist. Added a regression for inspecting renamed client bridges.
+- Versioned release packaging requires a clean tree, records its source commit, and retains architecture-specific checksums. Updated installation documentation for the public formula. Publication/install validation is tracked below when complete.
+- Preparation validation passed: make check (backend and 8/8 evals), client race tests/dependency gate, and CodeScene MCP safeguard with no findings.

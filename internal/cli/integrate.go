@@ -189,7 +189,7 @@ func integrationBinary(override string) (string, error) {
 		return "", err
 	}
 	resolved, _ := filepath.EvalSymlinks(current)
-	for _, stable := range []string{"/opt/homebrew/bin/continuwitty", "/usr/local/bin/continuwitty"} {
+	for _, stable := range []string{"/opt/homebrew/bin/continuwitty-client", "/usr/local/bin/continuwitty-client", "/opt/homebrew/bin/continuwitty", "/usr/local/bin/continuwitty"} {
 		candidate, err := filepath.EvalSymlinks(stable)
 		if err == nil && candidate == resolved {
 			return stable, nil

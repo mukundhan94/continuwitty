@@ -58,6 +58,22 @@ func TestInspectBridgeUnsupported(t *testing.T) {
 	}
 }
 
+func TestInspectClientEditionBridge(t *testing.T) {
+	entry := statusEntryFixture(t)
+	client := filepath.Join(filepath.Dir(entry.Command), "continuwitty-client")
+	if err := os.Rename(entry.Command, client); err != nil {
+		t.Fatal(err)
+	}
+	entry.Command = client
+	if result := inspectBridge(entry); result.State != "configured" {
+		t.Fatal(result)
+	}
+	entry.Command += "-untrusted-wrapper"
+	if result := inspectBridge(entry); result.State != "uninspected" {
+		t.Fatal(result)
+	}
+}
+
 func TestIntegrationStatusRedactionAndHelp(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

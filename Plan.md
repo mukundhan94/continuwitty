@@ -2724,3 +2724,9 @@ Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
 - [x] Package Apple Silicon/Intel archives in CI with checksums.
 - [ ] Publish a public binary release and Homebrew client formula.
 - [ ] Browser pairing, Keychain-backed profiles, and native-client compatibility validation.
+
+## Homebrew remote client release (2026-09-29)
+
+- [x] Separate `continuwitty-client` command with stable Homebrew agent registration paths.
+- [x] Versioned packaging and source metadata from a clean committed tree.
+- [ ] Publish public client 0.1.0 archives, pin architecture checksums, and verify brew install/test.

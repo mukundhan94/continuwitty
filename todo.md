@@ -228,3 +228,7 @@ Execution checklist: [macOS menu bar plan](docs/macos-menubar-plan.md).
 
 - Completed client build and existing-token import; backend/evals, client race/dependency checks, native smoke, cross-builds, and CodeScene passed.
 - Next: public client binary/Homebrew distribution, then browser login and named profiles.
+
+## Public Homebrew client
+
+- Publish client 0.1.0 and test the public formula alongside the host; then resume browser login/profiles.
