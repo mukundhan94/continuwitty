@@ -2,7 +2,7 @@
 name: codescene
 description: Analyze and improve code health using CodeScene MCP tools. Use when the user mentions code health, code smells, technical debt, refactoring, or CodeScene.
 user-invocable: true
-argument-hint: [file-or-action]
+argument-hint: "[file-or-action]"
 ---
 
 # CodeScene Code Health

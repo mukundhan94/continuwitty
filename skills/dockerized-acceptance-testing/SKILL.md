@@ -1,3 +1,8 @@
+---
+name: dockerized-acceptance-testing
+description: Use this skill when changing login, session lifecycle, chat layout, API proxy wiring, or Docker runtime setup and validating containerized acceptance tests.
+---
+
 # Skill: Dockerized Acceptance Testing
 
 Use this skill when changing login, session lifecycle, chat layout, API proxy wiring, or docker runtime setup.

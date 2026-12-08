@@ -2734,3 +2734,7 @@ Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
 ## Agent workflow maintenance (2026-12-08)
 
 Instruction corrections and Sentinel scope/reporting fixes are complete locally; see `docs/implementation-log.md` for checks and limitations. Client discovery verification, a persistent instruction validator, and CI alignment remain separate follow-up work. No product behavior or public API changed.
+
+### Contributor discovery verified (2026-12-08)
+
+Completed installed-client discovery checks and minimal fixes. All 18 contributor skills are listed from repository root in Codex, Claude Code, and Copilot. See `docs/agent-discovery.md` for versions, isolated settings, instruction loading, and the nested Claude limitation. Persistent integrity validation and CI alignment remain follow-up work; model compliance was not evaluated.

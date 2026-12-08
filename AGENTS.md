@@ -9,9 +9,15 @@ All non-negotiable rules, architecture boundaries, and workflow standards are de
 
 ### sentinel
 - **File:** `agents/sentinel.md`
-- **Use:** Ask your client to use the definition for a named scope. Agent and slash-command discovery must be verified in the client; this file does not register `/sentinel`.
+- **Use:** Claude Code 2.1.314 discovered Sentinel as an agent in the local metadata check, not as a `/sentinel` skill command. Other clients can read the definition when explicitly requested. See `docs/agent-discovery.md` for checks and limits.
 - **Description:** Audits code health in a bounded scope. Refactoring and local commits require explicit authorization; findings include coverage and unresolved work.
 - **Depends on skill:** `skills/codescene/SKILL.md`
+
+## Client discovery
+
+See [Verify contributor discovery](docs/agent-discovery.md) for client entry points,
+root-directory startup checks, and tested versions. Keep shared skill content in
+`skills/`; client discovery directories link to it.
 
 ## Skills
 

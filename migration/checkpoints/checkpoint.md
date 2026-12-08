@@ -1445,3 +1445,7 @@ Published client 0.1.0 binaries and the separate public Homebrew formula. Both a
 ## Agent instruction corrections and Sentinel scope (2026-12-08)
 
 Corrected stale references, consolidated the skill catalog, and bounded Sentinel approval and completion reporting. Documentation only. Backend checks and 8/8 deterministic evals passed; concrete path/target/symbol checks passed. CodeScene MCP authentication remains blocked; the shell-configured CLI exited 0 without report output, not a measured Markdown health score. Live agent compliance/discovery remains unverified. Details are in `docs/implementation-log.md`.
+
+## Contributor client discovery (2026-12-08)
+
+Verified root instruction/skill discovery in installed Codex, Claude Code, and Copilot CLIs; fixed the missing Codex skill link, Claude instruction imports, and two Copilot skill metadata failures. All 18 skills are now discovered at root. Nested Claude import expansion remains limited in the tested configuration; launch at root. Backend and eight deterministic evals passed. CodeScene MCP authentication remains unavailable; CLI delta exited 0 without report output. See `docs/agent-discovery.md` and the implementation log for exact scope.

@@ -9,7 +9,7 @@
 
 - [x] Correct stale contract/test references and duplicate backend check instructions.
 - [x] Make Sentinel audit-first with explicit repair approval and evidence-scoped reporting.
-- [ ] Verify contributor instruction and skill discovery in supported clients.
+- [x] Verify installed Codex, Claude Code, and Copilot CLI discovery; document tested scope and root-startup requirement in `docs/agent-discovery.md`.
 - [ ] Add deterministic instruction integrity checks and review CI gate coverage.
 
 ## Local CLI follow-up
