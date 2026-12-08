@@ -1441,3 +1441,7 @@ Build tags isolate client commands and dependencies while preserving the full ho
 ## Public Homebrew client — 2026-09-29
 
 Published client 0.1.0 binaries and the separate public Homebrew formula. Both anonymous downloads match checksums; native Homebrew install/test and command coexistence passed. Host health remains 200. Backend/client checks, Homebrew style, and CodeScene safeguards passed. Intel was cross-built, not executed locally.
+
+## Agent instruction corrections and Sentinel scope (2026-12-08)
+
+Corrected stale references, consolidated the skill catalog, and bounded Sentinel approval and completion reporting. Documentation only. Backend checks and 8/8 deterministic evals passed; concrete path/target/symbol checks passed. CodeScene MCP authentication remains blocked; the shell-configured CLI exited 0 without report output, not a measured Markdown health score. Live agent compliance/discovery remains unverified. Details are in `docs/implementation-log.md`.

@@ -5,6 +5,13 @@
 
 ---
 
+## Agent workflow maintenance
+
+- [x] Correct stale contract/test references and duplicate backend check instructions.
+- [x] Make Sentinel audit-first with explicit repair approval and evidence-scoped reporting.
+- [ ] Verify contributor instruction and skill discovery in supported clients.
+- [ ] Add deterministic instruction integrity checks and review CI gate coverage.
+
 ## Local CLI follow-up
 
 - [x] One binary starts the API and serves the embedded web UI.

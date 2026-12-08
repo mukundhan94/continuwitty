@@ -10,13 +10,12 @@ description: Use this skill when adding or maintaining OpenAI provider adapter l
 - Mapping OpenAI response payloads into normalized app format.
 
 ## Adapter Contract
-- Implement `generate(...)`.
-- Implement `stream_generate(...)`.
-- Implement `healthcheck()`.
+- Implement `ChatProviderAdapter` in `internal/providers/provider.go`.
+- Provide `Provider()`, `Generate(ctx, request)`, `StreamGenerate(ctx, request)`, and `Healthcheck()` with the interface's Go types.
 
 ## Rules
 - Do not call OpenAI directly from routes/UI.
-- Normalize errors to app-level provider exceptions.
+- Normalize errors to the app's Go error handling conventions.
 - Keep model/provider configuration session-driven.
 
 ## Tests

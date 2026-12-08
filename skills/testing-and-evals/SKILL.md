@@ -20,14 +20,16 @@ description: Use this skill when adding tests, extending eval scenarios, and val
 - Eval harness tests for recall, temporal correctness, abstention.
 - Add chat continuity eval scenarios when chat logic changes.
 - For MCP contract changes, include:
-  - transport + JSON-RPC envelope integration coverage (`test_mcp_api_integration.py`)
-  - typed client parser/transport coverage (Python + TypeScript helper tests).
+  - transport and JSON-RPC envelope coverage in `internal/api/mcp_stream_test.go` and route wiring in `internal/api/mcp_router_test.go`.
+  - compatibility and tool contract coverage in `internal/mcp/compatibility_service_test.go` and the affected tool's tests.
+  - typed client parser/transport coverage in `web/src/api/mcpClient.test.ts`.
 
 ## Required Commands
-- `make lint`
-- `make test`
-- `make eval`
-- `make check`
+- `make check` once per change set includes lint, formatting checks, backend tests, and EvalOps. Repeat affected checks after changes or failures, not as duplicate prerequisites.
+- Use the surface-specific gates in `AGENT.md` (including `make web-check` for web changes).
+- `make client-test` when client build or agent configuration behavior changes.
+- A passing general suite does not establish real-database coverage. Invitation integration tests require `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` pointing to a disposable database; report skips.
+- Obtain explicit approval before paid provider or model evaluations. Report required live checks as pending until run.
 - `make acceptance-test-mock` when admin memory, MCP organization tools, or export/import memory management flows change.
 
 ## Regression Rule

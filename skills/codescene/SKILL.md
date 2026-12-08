@@ -7,7 +7,11 @@ argument-hint: [file-or-action]
 
 # CodeScene Code Health
 
-Analyze code health, fix issues, and validate changes using CodeScene's MCP tools.
+Analyze code health, fix approved issues, and validate changes using CodeScene's MCP tools.
+Read `AGENT.md` first. Its scope and approval rules apply to every workflow below.
+An audit or review does not authorize edits, commits, pushes, or paid evaluations.
+Discover available tools and their schemas; hotspot/goal tool names may differ
+from the conceptual names below. Report unavailable capabilities rather than guessing.
 
 ## Usage
 
@@ -49,30 +53,32 @@ Follow these steps based on the action requested:
 
 ### `fix <file>`: Review, fix, and test
 
-This is the main workflow. Follow these steps strictly:
+Use this workflow only for explicitly approved fixes within a named scope:
 
 1. **Review** - Call `code_health_review` on the target file. Note the starting score.
 2. **Read** - Read the file to understand the code.
 3. **Plan fixes** - From the review results, pick the highest-impact issues to fix. Focus on:
    - Complex conditionals (simplify or extract)
-   - Long functions (break into smaller ones)
+   - Long functions (extract a named responsibility only when it improves understanding)
    - Deep nesting (flatten with early returns)
    - Code duplication (extract shared logic)
    - Naming issues (rename for clarity)
 4. **Apply fixes** - Edit the file. Make small, focused changes. Do NOT change behavior.
-5. **Validate** - Call `pre_commit_code_health_safeguard` to confirm the score improved.
+5. **Validate** - Call `pre_commit_code_health_safeguard` and inspect the findings. Investigate regressions; do not accept a lower score for changed supported code.
 6. **Test** - Run the project's test suite to ensure nothing broke:
-   - For this project: `make test`
+   - Use focused checks during edits and the applicable gates in `AGENT.md` before committing.
    - If tests fail, revert the breaking change and try a different approach.
 7. **Report** - Show before/after scores and what changed.
 
-If the score did not improve after step 5, try a different refactoring approach. Repeat up to 3 times.
+Stop when the approved maintenance problem is resolved. An unchanged score is not a score gain and does not require more edits. After at most three unsuccessful approaches to a problem, report it as blocked. Do not keep refactoring only to reach a numerical target.
 
 ## Rules
 
 - Never change observable behavior. Refactoring only.
 - Make small, incremental edits. Re-validate after every 3-5 changes.
-- Target code health score of 10.0. Anything below 9 needs attention.
-- If `code_health_auto_refactor` is available (ACE), prefer it for automated fixes.
+- Use scores to support prioritization, not as proof of correctness or a mandate to rewrite every file. Report unsupported and unanalyzed files explicitly.
+- If automated refactoring is available, review its proposed diff against the approved scope and behavior checks before accepting it.
 - Always run tests after making changes.
-- If a file's score is already 10.0, say so and move on.
+- Report measured scores alongside concrete findings. A score of 10.0 does not establish absence of defects.
+- A safeguard with no findings does not establish repository-wide health, especially for unsupported file types.
+- Commit locally only when authorized, stage explicit paths, and ask separately before every push.

@@ -2730,3 +2730,7 @@ Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
 - [x] Separate `continuwitty-client` command with stable Homebrew agent registration paths.
 - [x] Versioned packaging and source metadata from a clean committed tree.
 - [x] Publish public client 0.1.0 archives, pin architecture checksums, and verify brew install/test.
+
+## Agent workflow maintenance (2026-12-08)
+
+Instruction corrections and Sentinel scope/reporting fixes are complete locally; see `docs/implementation-log.md` for checks and limitations. Client discovery verification, a persistent instruction validator, and CI alignment remain separate follow-up work. No product behavior or public API changed.

@@ -9,10 +9,8 @@ All non-negotiable rules, architecture boundaries, and workflow standards are de
 
 ### sentinel
 - **File:** `agents/sentinel.md`
-- **Invocable:** yes (`/sentinel [path-or-scope]`)
-- **Description:** Full-codebase code health agent. Discovers hotspots, refactors
-  every file below a score of 9.5 using CodeScene MCP tools, runs tests after
-  every change, and commits each improvement atomically.
+- **Use:** Ask your client to use the definition for a named scope. Agent and slash-command discovery must be verified in the client; this file does not register `/sentinel`.
+- **Description:** Audits code health in a bounded scope. Refactoring and local commits require explicit authorization; findings include coverage and unresolved work.
 - **Depends on skill:** `skills/codescene/SKILL.md`
 
 ## Skills
