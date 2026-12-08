@@ -2738,3 +2738,7 @@ Instruction corrections and Sentinel scope/reporting fixes are complete locally;
 ### Contributor discovery verified (2026-12-08)
 
 Completed installed-client discovery checks and minimal fixes. All 18 contributor skills are listed from repository root in Codex, Claude Code, and Copilot. See `docs/agent-discovery.md` for versions, isolated settings, instruction loading, and the nested Claude limitation. Persistent integrity validation and CI alignment remain follow-up work; model compliance was not evaluated.
+
+### Instruction integrity and CI alignment (2026-12-08)
+
+Completed deterministic contributor metadata/reference/discovery checks and aligned existing backend/frontend CI jobs with local Make gates. Negative fixtures and local gates pass. Release gates remain explicitly disabled, real invitation-database coverage is not provisioned in CI, and hosted execution remains to be verified after an approved push. See `docs/testing-guide.md` for the coverage matrix.

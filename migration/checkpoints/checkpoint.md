@@ -1449,3 +1449,7 @@ Corrected stale references, consolidated the skill catalog, and bounded Sentinel
 ## Contributor client discovery (2026-12-08)
 
 Verified root instruction/skill discovery in installed Codex, Claude Code, and Copilot CLIs; fixed the missing Codex skill link, Claude instruction imports, and two Copilot skill metadata failures. All 18 skills are now discovered at root. Nested Claude import expansion remains limited in the tested configuration; launch at root. Backend and eight deterministic evals passed. CodeScene MCP authentication remains unavailable; CLI delta exited 0 without report output. See `docs/agent-discovery.md` and the implementation log for exact scope.
+
+## Instruction integrity and shared CI gates (2026-12-08)
+
+Added the deterministic instruction checker and negative fixtures; `make check` and backend CI now include it and EvalOps. Frontend CI uses the existing lint/test/build gate. Backend, client, and frontend checks passed locally. Disabled release jobs, optional database coverage, CodeScene authentication, and hosted CI execution limits are recorded in the testing guide and implementation log. No workflow was triggered or pushed.

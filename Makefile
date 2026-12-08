@@ -339,7 +339,11 @@ eval-report: ## Generate EvalOps run + trend report without enforcing delta gate
 		-enforce-delta-gate=false
 	@printf '$(SUCCESS)✓ EvalOps trend report updated$(NC)\n'
 
-check: lint format-check test eval ## Run backend Go quality gate (vet + format-check + tests + eval gate)
+.PHONY: instruction-check
+instruction-check: ## Validate contributor metadata, references, catalog, and discovery links
+	go run ./cmd/checkinstructions
+
+check: instruction-check lint format-check test eval ## Run instruction integrity and backend Go quality gates
 
 web-sync: ## Install web dependencies
 	@printf '$(PROGRESS)Installing web dependencies...$(NC)\n'

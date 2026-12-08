@@ -20,6 +20,13 @@ Do not duplicate skill bodies in client-specific directories. Keep YAML metadata
 typed correctly: `argument-hint: "[file-or-action]"` is a string; the same value
 without quotes is a YAML sequence.
 
+## Deterministic repository gate
+
+Run `make instruction-check` to catch metadata, catalog, reference, import, and
+discovery-link drift without installed clients. The same check runs through
+`make check` in CI. It does not replace the client checks below. See
+[testing guide](testing-guide.md) for scope and failure cases.
+
 ## Checks from the repository root
 
 These inspect discovery without requesting model output:

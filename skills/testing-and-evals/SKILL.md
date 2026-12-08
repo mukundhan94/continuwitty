@@ -25,7 +25,7 @@ description: Use this skill when adding tests, extending eval scenarios, and val
   - typed client parser/transport coverage in `web/src/api/mcpClient.test.ts`.
 
 ## Required Commands
-- `make check` once per change set includes lint, formatting checks, backend tests, and EvalOps. Repeat affected checks after changes or failures, not as duplicate prerequisites.
+- `make check` once per change set includes instruction integrity, lint, formatting checks, backend tests, and EvalOps. Repeat affected checks after changes or failures, not as duplicate prerequisites.
 - Use the surface-specific gates in `AGENT.md` (including `make web-check` for web changes).
 - `make client-test` when client build or agent configuration behavior changes.
 - A passing general suite does not establish real-database coverage. Invitation integration tests require `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` pointing to a disposable database; report skips.

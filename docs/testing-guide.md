@@ -9,13 +9,14 @@
 
 ```bash
 make test              # Run all Go backend tests
-make test-unit         # Run Go unit tests
-make test-integration  # Run Go integration tests
+make test-unit         # Alias for the full Go suite
+make test-integration  # Alias for the full Go suite, not a DB coverage guarantee
 make eval              # Run EvalOps suite + delta regression gate
 make eval-report       # Refresh eval artifacts without enforcing delta gate
 make lint              # go vet
 make format-check      # Go formatting verification
-make check             # lint + format-check + tests + eval gate
+make instruction-check # Contributor metadata, references, catalog, and discovery links
+make check             # instruction-check + lint + format-check + tests + eval gate
 make web-check         # frontend lint + test + build
 make stack-smoke       # containerized db+api smoke check
 make release-gate      # deterministic release candidate gate
@@ -23,6 +24,61 @@ make release-live-provider-gate # optional live-provider release gate
 ```
 
 ---
+
+## Instruction Integrity
+
+`make instruction-check` runs `cmd/checkinstructions`. The checker reads local
+files without starting agents, calling models, or accessing the network. Go may
+need an initial module download to build it. Its regression tests run in the
+normal Go suite. It validates:
+
+- Contributor skill YAML: required string metadata, directory/name agreement,
+  optional argument-hint string and invocation booleans. Unknown fields are
+  allowed so client-specific metadata is preserved.
+- Canonical skill catalog entries and the three discovery links resolving to
+  shared `skills/` and `agents/` directories.
+- The two explicit Claude imports.
+- Literal repository path references in inline code and local Markdown links
+  in the root instruction files, `agents/*.md`, and `skills/*/SKILL.md`.
+- Literal `make` targets against the root Makefile.
+
+This is a bounded repository convention checker, not a full Markdown or Make
+parser. It skips path patterns/placeholders and external links. Make arguments
+starting with flags, variables, or placeholders end target checking. It does
+not validate symbol names, model compliance, or installed-client discovery.
+See [client discovery checks](agent-discovery.md) for the latter.
+
+## Checked-in CI Gates
+
+| Existing job | Local gate used by CI | Coverage |
+| --- | --- | --- |
+| Go Unit Tests | `make check` | Instruction integrity, vet, formatting, Go tests, deterministic EvalOps and delta gate. |
+| Web Unit Tests | `make web-check` | Lint, frontend tests, TypeScript compilation and production build. |
+| Acceptance Tests | `make acceptance-test-mock-docker` | Containerized mock acceptance suite. |
+| macOS remote-client | `make client-test` and `make client-package` | Client race/dependency checks and both architecture packages. |
+| macOS native-cli | Existing native lifecycle, menu bar, build, and smoke steps | Native CLI and embedded server checks. |
+
+Job names are retained for existing status-check consumers. Hosted execution
+and branch protection must be checked after an approved push; local checks do
+not establish that a workflow ran on GitHub.
+
+The release-smoke and release-live-provider jobs remain explicitly disabled.
+The dispatch input does not enable the disabled live-provider job. CodeScene
+remains a local pre-commit check, not an enforced CI job. Required credentials
+and approval must be arranged before enabling a paid provider gate.
+
+The generic Go suite can skip real-database tests. In particular, invitation
+tests require `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` pointing to a disposable
+Postgres database with the schema's extensions available. To run that coverage:
+
+```sh
+go test ./internal/repository -run '^TestInvitationDatabase' -count=1 -v
+```
+
+Set the database URL privately before running the command, and inspect its output
+for skips. CI does not currently provision this invitation-test database. Native
+Postgres lifecycle tests in the macOS workflow do not establish invitation
+transaction coverage.
 
 ## Backend Test Suite
 

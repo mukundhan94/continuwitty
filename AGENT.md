@@ -65,7 +65,7 @@ agent and contributor skill catalog; client entry points should refer to it.
 4. Use split terminals only when needed: run `make api` and `make web` separately.
 5. Use `make stack-up` sparingly (containerized stack debugging only, not default day-to-day development).
 6. Implement one phase at a time.
-7. Run `make check` once for the current change set; it includes lint, formatting checks, backend tests, and EvalOps. Re-run affected checks after further changes or failures.
+7. Run `make check` once for the current change set; it includes instruction integrity, lint, formatting checks, backend tests, and EvalOps. Re-run affected checks after further changes or failures.
 8. If `web/` changed: run `make web-check`.
 9. If `acceptance-tests/`, `web/Dockerfile`, `Dockerfile`, `docker-compose.yml`, or auth/session workflow changed: run `make acceptance-bddgen`, `make acceptance-typecheck`, and `make acceptance-test-docker`.
 10. If Bedrock provider behavior changed, obtain explicit approval for paid calls before running the live non-deterministic acceptance gate: `make acceptance-test-bedrock-live` (or docker equivalent).

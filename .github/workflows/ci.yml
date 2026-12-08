@@ -41,22 +41,8 @@ jobs:
       - name: Download modules
         run: go mod download
 
-      - name: Verify formatting
-        run: |
-          set -euo pipefail
-          files="$(find cmd internal -name '*.go' -type f)"
-          unformatted="$(gofmt -l $files)"
-          if [ -n "$unformatted" ]; then
-            echo "Go files require formatting:"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: Run vet
-        run: go vet ./...
-
-      - name: Run unit tests
-        run: go test ./... -count=1
+      - name: Run instruction integrity and backend quality gates
+        run: make check
 
   web-frontend:
     name: Web Unit Tests
@@ -76,13 +62,8 @@ jobs:
         working-directory: web
         run: npm ci
 
-      - name: Run lint
-        working-directory: web
-        run: npm run lint
-
-      - name: Run unit tests
-        working-directory: web
-        run: npm run test
+      - name: Run frontend quality gates
+        run: make web-check
 
   acceptance-mock:
     name: Acceptance Tests
