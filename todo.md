@@ -12,6 +12,12 @@
 - [x] Verify installed Codex, Claude Code, and Copilot CLI discovery; document tested scope and root-startup requirement in `docs/agent-discovery.md`.
 - [x] Add deterministic instruction integrity checks and align backend/frontend CI gates; document disabled and optional coverage.
 
+## Repository organization follow-up
+
+- [x] Simplify README onboarding, add contributor setup and a task-based docs index, and correct Node prerequisites.
+- [ ] Consolidate duplicated progress records after updating the contributor contract.
+- [ ] Add deployment configuration checks to CI and validate backup/restore on an isolated server.
+
 ## Local CLI follow-up
 
 - [x] One binary starts the API and serves the embedded web UI.

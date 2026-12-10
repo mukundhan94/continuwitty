@@ -1,188 +1,77 @@
-# Engram Vault (Local-First MVP)
+# Continuwitty
 
-Long LLM research runs produce valuable context that disappears between sessions. Engram Vault turns that context into durable, queryable "memory engrams" with full provenance so nothing is lost.
+Continuwitty stores reusable context as **engrams** so agents can retrieve and
+build on work saved by other agents. Use the web app to organize that memory,
+control project access, and create tokens. Agents connect through the Model
+Context Protocol (MCP).
 
-## macOS CLI
+Run a local macOS host or connect your agents to a shared server. Choose the
+setup that matches your role:
 
-Install the development build from the public [Homebrew tap](https://github.com/mukundhan94/homebrew-continuwitty):
+| I want to… | Start here |
+|---|---|
+| Run the app on my Mac | [Local host setup](docs/local-cli.md) |
+| Connect my agents to an existing server | [Remote client setup](docs/client-cli.md) |
+| Host the app for a team | [Server deployment](docs/team-deployment.md) |
+| Develop a feature or fix a bug | [Contributing](CONTRIBUTING.md) |
 
-```bash
+## Run locally on macOS
+
+The host formula builds from this **private source repository**. Your GitHub
+account must have access and working HTTPS Git authentication; see the
+[installation prerequisites](docs/local-cli.md#install-with-homebrew).
+
+```sh
 brew tap mukundhan94/continuwitty
 brew install --HEAD mukundhan94/continuwitty/continuwitty
 continuwitty serve
 ```
 
-One command starts a private native Postgres database, API/MCP, and bundled web UI.
-No Docker is required. Open http://127.0.0.1:8000/app/workspace and run
-`continuwitty credentials` for the generated login. `token` and `integrate` commands
-connect Claude Code, Codex, Copilot CLI, and VS Code. Every command has `--help`.
+This starts the API, MCP endpoint, web UI, and a private native Postgres cluster.
+Open <http://127.0.0.1:8000/app/workspace>. In another terminal, run
+`continuwitty credentials` to view your generated login.
 
-For source builds: `brew install postgresql@17 pgvector`, then `make cli-install`.
-See [CLI setup](docs/local-cli.md) for tokens, agent integration, data storage,
-Homebrew services, and current limitations.
+The host includes the macOS menu bar companion and agent setup commands. See
+[the CLI guide](docs/local-cli.md) for background services, shutdown, backups,
+and connection checks. The host currently uses `--HEAD`; versioned host binaries
+and Homebrew bottles are not published.
 
-For a shared server, see [team deployment](docs/team-deployment.md) for HTTPS,
-persistent Postgres, remote token connections, and backup/recovery.
+## Connect to a shared server
 
-## Quick Start
+Remote users do not need the host or a local database. Install the public client:
 
-Preferred local run mode (single terminal, starts DB + API + Web)
-
-```bash
-cp .env.example .env
-make dev                 # starts DB + API + web in one terminal
+```sh
+brew install mukundhan94/continuwitty/continuwitty-client
+continuwitty-client --help
 ```
 
-Optional split-terminal mode
+Sign in to your team's web app, create a personal access token, then follow
+[the client guide](docs/client-cli.md#connect-with-an-existing-token) to import
+it and configure your agent. Remote connections require HTTPS. The macOS 13+
+client binaries support Apple Silicon and Intel; they are not Developer ID
+signed or notarized.
 
-```bash
-make api
-make web
-```
+For direct MCP connections and client-specific setup, see
+[agent integrations](docs/mcp-client-integrations.md). The
+[Claude Code product skill](docs/claude-code-skill.md) teaches agents how to use
+Continuwitty memory.
 
-Use `make stack-up` as an occasional debugging mode when you specifically need the full containerized stack.
+## Host for a team
 
-Open [localhost:5173](http://localhost:5173) (React chat) or [localhost:8000/healthz](http://localhost:8000/healthz) (API health).
+The [team deployment guide](docs/team-deployment.md) covers a single Linux host
+with Docker Compose, HTTPS, persistent Postgres storage, and backup/restore
+procedures. Start there before inviting users. Follow
+[team access](docs/team-access.md) for invitations and permissions.
 
-Default credentials: `admin` / `admin123`
+## Develop and explore
 
-Prerequisites: Docker, Go 1.25+, Node 18+. See [docs/env-reference.md](docs/env-reference.md) for all env vars.
+[Contributing](CONTRIBUTING.md) covers source setup and checks.
+[AGENTS.md](AGENTS.md) is the contributor skill catalog;
+[agent discovery](docs/agent-discovery.md) records how Codex, Claude Code, and
+Copilot load it. Contributor skills are separate from the product skill above.
 
-## Documentation
-
-| Guide | Covers |
-|-------|--------|
-| [Plan.md](Plan.md) | Canonical roadmap and phase status |
-| [AGENT.md](AGENT.md) | Contribution and maintenance contract |
-| [migration/checkpoints/checkpoint.md](migration/checkpoints/checkpoint.md) | Milestone tracking and phase progress |
-| [migration/migrate.md](migration/migrate.md) | Go migration plan and completion checklist |
-| [todo.md](todo.md) | Forward-looking work items |
-| [docs/api-reference.md](docs/api-reference.md) | REST endpoints, request/response schemas |
-| [docs/mcp-guide.md](docs/mcp-guide.md) | MCP transport, auth, tools, hosted-user onboarding, and typed clients |
-| [docs/claude-code-skill.md](docs/claude-code-skill.md) | Install and evaluate the Claude Code memory skill |
-| [Remote macOS client](docs/client-cli.md) | Client edition, token import, and distribution status. |
-| [docs/remote-onboarding-plan.md](docs/remote-onboarding-plan.md) | Home dashboard, personal tokens, remote setup, and client roadmap |
-| [docs/testing-guide.md](docs/testing-guide.md) | Test suites, acceptance tests, eval harness |
-| [docs/evalops-governance-v1.md](docs/evalops-governance-v1.md) | Phase 23 EvalOps governance contract and delta-gate operations |
-| [docs/user-workflows.md](docs/user-workflows.md) | Docker stack, local validation, admin runbook, CLI |
-| [docs/env-reference.md](docs/env-reference.md) | Environment variables and configuration |
-| [docs/implementation-log.md](docs/implementation-log.md) | Detailed per-phase implementation history |
-| [docs/architecture-playbook.md](docs/architecture-playbook.md) | Architecture diagrams and multi-model runbooks |
-| [docs/mcp-client-integrations.md](docs/mcp-client-integrations.md) | LibreChat, Copilot, and Codex MCP config |
-| [docs/go-migration-test-matrix.md](docs/go-migration-test-matrix.md) | Go migration parity gate mapping |
-| [docs/go-rollout-playbook.md](docs/go-rollout-playbook.md) | Staged Go traffic rollout + rollback criteria |
-| [docs/release-checklist-v1.md](docs/release-checklist-v1.md) | Versioned release checklist and required gates |
-| [docs/release-rollback-runbook-v1.md](docs/release-rollback-runbook-v1.md) | Versioned rollback procedure for incidents |
-
-## Architecture
-
-```text
-+---------------------------+         +-------------------------------+
-| Research Agent / User     |         | React Chat Workbench          |
-| (chat + ingest workflows) |         | (session + engram management) |
-+-------------+-------------+         +---------------+---------------+
-              |                                         |
-              | REST API + MCP (JSON-RPC/SSE)           |
-              v                                         v
-       +-------------------------------------------------------+
-       | Go Engram Vault API                                   |
-       | - Provider adapters (OpenAI, Anthropic, Bedrock)      |
-       | - Context assembly (engrams + document chunks)        |
-       | - Embedding, retrieval, reranking                     |
-       | - Memory lifecycle + admin management                 |
-       +---------------------------+---------------------------+
-                                   |
-                                   | SQL + pgvector
-                                   v
-                    +-------------------------------------+
-                    | Postgres + pgvector (local Docker)  |
-                    +-------------------------------------+
-```
-
-## Data Flow
-
-1. Capture run output (summary, decisions, claims, assumptions, questions).
-2. Attach provenance (source URLs, timestamps, snippets).
-3. Persist as `MemoryEngram` with retrieval embedding.
-4. Query by semantic intent + metadata filters.
-5. Build a compact rehydration bundle for future LLM sessions.
-
-## Current Status
-
-Phases 0-19, 21-23, and 29-34 implemented; Phase 20 is in progress. Go migration checkpoints are complete through CP188. See [migration/checkpoints/checkpoint.md](migration/checkpoints/checkpoint.md) for details.
-
-**Completed:** foundation, schema, retrieval, durability, chat continuity, providers (OpenAI/Anthropic/Bedrock), MCP stream, React UI, acceptance testing, theme/UX, MCP developer experience, document ingestion (RAG), memory lifecycle, auto-metadata enrichment, MCP tokens, enterprise memory management.
-
-**Current focus:** Phase 20 security closeout, then Phase 24 engram-link graph foundations.
-
-## Repository Layout
-
-```text
-engram/
-  README.md          # this file
-  AGENT.md           # contribution contract
-  Plan.md            # roadmap
-  migration/         # migration plan + checkpoints
-  todo.md            # work items
-  Makefile           # dev commands (make help)
-  docker-compose.yml # local stack
-  .env.example       # env template
-  docs/              # guides (see table above)
-  agents/            # agent definitions (sentinel)
-  skills/            # workflow skills for AI agents
-  cmd/api/           # Go API entrypoint
-  internal/          # Go backend packages
-  db/init/           # schema SQL
-  web/               # React frontend (Vite/TS)
-    src/components/library/ # Default memory workspace and task-specific pages
-    src/             # components, API clients, styles
-  acceptance-tests/  # Playwright-BDD features
-```
-
-## Agents & Skills
-
-Agent definitions: `agents/sentinel.md` (full-codebase code health sweep).
-
-Skills (under `skills/`): engram-lifecycle, chat-rag-operator, mcp-http-stream-tools, mcp-token-authz, provider-openai, provider-anthropic, provider-bedrock, schema-migrations-and-backfill, testing-and-evals, release-and-maintenance, domain-module-layout, react-chat-ui-operator, frontend-style-system, dockerized-acceptance-testing, document-ingestion-rag, memory-lifecycle-policies, engram-auto-metadata-enrichment, codescene.
-
-Skills are accessible to Claude Code (`.claude/` symlinks), OpenAI Codex (`AGENTS.md`), and GitHub Copilot (`.github/copilot-instructions.md`).
-
-## Key Commands
-
-```bash
-make help          # list all targets
-make dev           # DB + API + web (single terminal)
-make test          # backend tests
-make eval          # eval suite + delta regression gate
-make lint          # go vet
-make web-check     # frontend tests
-make acceptance-test-mock   # acceptance tests (dockerized)
-make stack-up      # full containerized stack
-make stack-down    # tear down
-make stack-smoke   # db + api container smoke check
-make release-gate  # deterministic release candidate gate
-```
-
-## Success Checklist
-
-- [x] Save a full research result as an engram in one API call
-- [x] Each claim has URL + snippet + timestamp provenance
-- [x] Retrieve engrams by semantic query + metadata filters
-- [x] Generate LLM-ready rehydration bundles
-- [x] Resume checkpointed agent runs by `thread_id`
-- [x] Local UI login workflow for testing endpoints
-- [x] Inspect stored provenance sources via API/UI
-- [x] Multi-user auth with role-based access controls
-- [x] EvalOps suite with continuity/citation-trust/memory-drift delta gates
-- [x] CLI upload/search/rehydrate from terminal
-- [x] Reranking and citation-packing for retrieval quality
-- [x] Background consolidation maintenance jobs
-- [x] Login rate limits and audit event logging
-- [x] MCP JSON-RPC/SSE with chat/engram/user tools
-- [x] Multi-provider chat (OpenAI, Anthropic, Bedrock)
-- [x] Document ingestion with session-level pinning
-- [x] Memory lifecycle policies (autosave, retention, timeline)
-- [x] Auto-metadata enrichment across all engram create paths
-- [x] MCP personal access tokens with scoped authorization
-- [x] Enterprise memory management (projects, collections, admin)
-- [ ] Cross-provider engram reuse validation
+Browse the [documentation index](docs/README.md) for architecture, API/MCP
+reference, operations, and historical records. See [the backlog](todo.md) for
+planned work. For a reproducible problem, include the command, version, and
+redacted error when reporting it to the repository maintainer through
+[GitHub issues](https://github.com/mukundhan94/continuwitty/issues).

@@ -1453,3 +1453,7 @@ Verified root instruction/skill discovery in installed Codex, Claude Code, and C
 ## Instruction integrity and shared CI gates (2026-12-08)
 
 Added the deterministic instruction checker and negative fixtures; `make check` and backend CI now include it and EvalOps. Frontend CI uses the existing lint/test/build gate. Backend, client, and frontend checks passed locally. Disabled release jobs, optional database coverage, CodeScene authentication, and hosted CI execution limits are recorded in the testing guide and implementation log. No workflow was triggered or pushed.
+
+## Documentation navigation (2026-12-10)
+
+Replaced stale README onboarding with host/client/operator/contributor routes, added contributor setup and a documentation index, and corrected the Node prerequisite. No runtime changes. Relative links, documented Make targets, installed CLI help, and backend checks including eight deterministic evals passed. CodeScene MCP authentication remains unavailable. Fresh installation and server deployment were not exercised in this documentation phase.

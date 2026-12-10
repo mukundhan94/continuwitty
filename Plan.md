@@ -2742,3 +2742,7 @@ Completed installed-client discovery checks and minimal fixes. All 18 contributo
 ### Instruction integrity and CI alignment (2026-12-08)
 
 Completed deterministic contributor metadata/reference/discovery checks and aligned existing backend/frontend CI jobs with local Make gates. Negative fixtures and local gates pass. Release gates remain explicitly disabled, real invitation-database coverage is not provisioned in CI, and hosted execution remains to be verified after an approved push. See `docs/testing-guide.md` for the coverage matrix.
+
+## Documentation navigation (2026-12-10)
+
+Completed the first repository-organization step: concise README setup routes, a contributor entry guide, and a task-based documentation index. Existing code and guide paths are preserved. Link/command checks and `make check` passed. Backlog consolidation and deployment/recovery validation remain separate follow-ups. See `docs/implementation-log.md` for scope and limitations.
