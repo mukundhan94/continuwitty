@@ -1,3 +1,5 @@
+> Historical (pre-Go) document, kept for reference only; it does not describe the current codebase.
+
 # Documentation Reorganization Plan
 
 ## Context

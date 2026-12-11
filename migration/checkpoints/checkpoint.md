@@ -1,7 +1,7 @@
 # Engram Vault - Project Checkpoints
 
 > Milestone tracking and phase progress.
-> See [Plan.md](../../Plan.md) for full roadmap. See [todo.md](../../todo.md) for pending work. See [refactor.md](../../refactor.md) for refactoring checkpoints.
+> See [Plan.md](../../Plan.md) for full roadmap. See [todo.md](../../todo.md) for pending work. See [refactor.md](../../docs/archive/refactor.md) for refactoring checkpoints.
 
 ---
 

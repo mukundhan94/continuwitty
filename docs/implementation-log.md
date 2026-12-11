@@ -6738,3 +6738,9 @@
 - Identified the source: `db0575f` matches upstream `langfuse/langfuse` commit `afa2143` (2026-02-14, after v3.153.0) except for local edits to `langfuse/docker-compose.yml`. Recorded this and the "use Langfuse Cloud or upstream images" guidance in `docs/env-reference.md`, and the decision in the AGENT.md repository map. Updated Sentinel's stale "tracked subtree" wording.
 - No Compose file, Makefile target, or Go package referenced the tree; Go only reads `LANGFUSE_*` settings. No runtime change.
 - `make check` passed, including 8/8 deterministic EvalOps cases. The CodeScene MCP safeguard was not available in this session; the change is index removal plus Markdown, so no code-health score is claimed.
+
+## Root documentation archive (2026-12-11)
+
+- Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
+- Linked use cases, design drafts, and the archive from `docs/README.md`. Repointed the refactoring link in `migration/checkpoints/checkpoint.md` to `docs/archive/refactor.md`; no other active document linked the moved paths. The dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
+- `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
