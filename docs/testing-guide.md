@@ -8,9 +8,9 @@
 ## Quick Commands
 
 ```bash
-make test              # Run all Go backend tests
-make test-unit         # Alias for the full Go suite
-make test-integration  # Alias for the full Go suite, not a DB coverage guarantee
+make test              # Run DB-free Go backend tests (excludes the integration tag)
+make test-unit         # Same DB-free Go suite
+make test-integration  # Integration-tagged Postgres tests only, against disposable pgvector
 make eval              # Run EvalOps suite + delta regression gate
 make eval-report       # Refresh eval artifacts without enforcing delta gate
 make lint              # go vet
@@ -67,18 +67,21 @@ The dispatch input does not enable the disabled live-provider job. CodeScene
 remains a local pre-commit check, not an enforced CI job. Required credentials
 and approval must be arranged before enabling a paid provider gate.
 
-The generic Go suite can skip real-database tests. In particular, invitation
-tests require `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` pointing to a disposable
-Postgres database with the schema's extensions available. To run that coverage:
+Postgres-backed tests carry the `integration` build tag, so `make test`,
+`make test-unit`, and `make check` never run them. `make test-integration` runs
+only the tagged tests: it uses `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` when set,
+otherwise starts a disposable `pgvector/pgvector:pg16` container and removes it
+afterwards. The tests fail rather than skip without a database. Point the variable
+only at a disposable database: the tests modify users and leave fixtures behind.
+CI runs the target in the Go Integration Tests job against a pgvector service
+container. To run one test directly:
 
 ```sh
-go test ./internal/repository -run '^TestInvitationDatabase' -count=1 -v
+go test -tags integration ./internal/repository -run '^TestInvitationDatabase' -count=1 -v
 ```
 
-Set the database URL privately before running the command, and inspect its output
-for skips. CI does not currently provision this invitation-test database. Native
-Postgres lifecycle tests in the macOS workflow do not establish invitation
-transaction coverage.
+Native Postgres lifecycle tests in the macOS workflow do not establish
+invitation transaction coverage.
 
 ## Backend Test Suite
 

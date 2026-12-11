@@ -293,7 +293,7 @@ format-check: ## Verify backend Go formatting without changing files
 	fi
 	@printf '$(SUCCESS)✓ Go format check passed$(NC)\n'
 
-test: ## Run full backend Go test suite
+test: ## Run DB-free backend Go test suite (integration-tagged tests run via test-integration)
 	@printf '$(PROGRESS)Running full backend Go test suite...$(NC)\n'
 	@go test ./... -count=1
 	@printf '$(SUCCESS)✓ Backend Go tests passed$(NC)\n'
