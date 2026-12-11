@@ -44,7 +44,7 @@ agent and contributor skill catalog; client entry points should refer to it.
 
 ## 2. Non-Negotiable Rules
 - Keep all features local-first by default.
-- Update `docs/implementation-log.md` and `migration/checkpoints/checkpoint.md` in every implementation phase.
+- Keep exactly two status records: `todo.md` is the single current backlog and `docs/implementation-log.md` is the history. Update only these two; `docs/archive/Plan.md` and `docs/archive/migration/` are frozen.
 - Preserve backward compatibility for existing endpoints unless intentionally versioned.
 - Add tests for every non-trivial behavior change.
 - Keep all frontend colors/typography/shadows in `web/src/styles/theme.ts` and consume via shared primitives/utilities.
@@ -71,7 +71,7 @@ agent and contributor skill catalog; client entry points should refer to it.
 9. If `acceptance-tests/`, `web/Dockerfile`, `Dockerfile`, `docker-compose.yml`, or auth/session workflow changed: run `make acceptance-bddgen`, `make acceptance-typecheck`, and `make acceptance-test-docker`.
 10. If Bedrock provider behavior changed, obtain explicit approval for paid calls before running the live non-deterministic acceptance gate: `make acceptance-test-bedrock-live` (or docker equivalent).
 11. For docker runtime changes: validate `docker compose config`.
-12. Update docs (`docs/implementation-log.md`, `migration/checkpoints/checkpoint.md`, `Plan.md` progress, `docs/architecture-playbook.md` when call flows or schema semantics change, skill docs if needed).
+12. Update docs: add an entry to `docs/implementation-log.md`, update open items in `todo.md`, and update `docs/architecture-playbook.md` when call flows or schema semantics change, plus skill docs if needed.
 13. When authorized, commit locally with a phase-scoped message. Ask separately before pushing.
 
 ## 4. Architecture Boundaries
@@ -173,7 +173,7 @@ Before merging refactors:
 ## 12. Long-Run Maintenance Cadence
 - Weekly: run full quality gates and evals (`make check`, `make web-check`, `make eval-report`).
 - Monthly: review dependency updates and provider API changes.
-- Each feature cycle: refresh `docs/implementation-log.md`, `migration/checkpoints/checkpoint.md`, `Plan.md`, and affected skill docs; update `docs/architecture-playbook.md` for call-flow or data-semantics changes.
+- Each feature cycle: refresh `docs/implementation-log.md`, `todo.md`, and affected skill docs; update `docs/architecture-playbook.md` for call-flow or data-semantics changes.
 - Keep skill instructions short, precise, and executable.
 
 ## 13. Accumulated Project Learnings
@@ -227,6 +227,6 @@ Before merging refactors:
 - API endpoint changes go to `docs/api-reference.md`.
 - MCP tool/transport changes go to `docs/mcp-guide.md`.
 - Environment variable additions go to `docs/env-reference.md`.
-- Implementation log entries go to `docs/implementation-log.md`.
-- Milestone completions go to `migration/checkpoints/checkpoint.md`.
-- When a phase completes, update `migration/checkpoints/checkpoint.md`, `todo.md`, and `Plan.md`.
+- Implementation log entries and milestone completions go to `docs/implementation-log.md`.
+- Planned and open work goes to `todo.md`, the single current backlog; mark items done there when they complete.
+- Do not edit the frozen historical records `docs/archive/Plan.md` and `docs/archive/migration/`.

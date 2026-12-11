@@ -1,7 +1,7 @@
 # Engram Vault - Implementation Log
 
 > Chronological log of implementation changes by date and pass.
-> See [README](../README.md) for project overview. See [migration/checkpoints/checkpoint.md](../migration/checkpoints/checkpoint.md) for milestone summary.
+> See [README](../README.md) for project overview. See [todo.md](../todo.md) for the current backlog. Earlier milestone summaries are frozen in [docs/archive/migration/checkpoints/checkpoint.md](archive/migration/checkpoints/checkpoint.md).
 
 ---
 
@@ -6744,6 +6744,13 @@
 - Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
 - Linked use cases, design drafts, and the archive from `docs/README.md`. Repointed the refactoring link in `migration/checkpoints/checkpoint.md` to `docs/archive/refactor.md`; no other active document linked the moved paths. The dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
 - `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
+
+## Single backlog and frozen roadmap (2026-12-11)
+
+- Reduced the required status records from four to two. `AGENT.md` now names `todo.md` as the single current backlog and `docs/implementation-log.md` as the history; contributors no longer update `Plan.md` or `migration/checkpoints/checkpoint.md`. Updated the domain module layout skill, the docs index, the memory improvements status note, and the log/backlog headers to match.
+- Moved `Plan.md` to `docs/archive/Plan.md` and `migration/` to `docs/archive/migration/` with `git mv`, added a frozen-record header to the roadmap and the checkpoint summary, and fixed relative links in the moved files. Numbered checkpoint files are unchanged.
+- Of the five open roadmap checkboxes, one (agent status dashboard) was already in `todo.md`. Browser CLI login/profiles and native OAuth review, both named as next steps in existing backlog notes and the remote onboarding plan, moved to a new `todo.md` section. Client-only macOS distribution (client 0.1.0 and Homebrew formula already published) and reuse of skill workflows for other agent formats (no other live reference) stay only in the archive, where each open checkbox is annotated with its disposition.
+- No product behavior changed. Earlier log entries are kept as written and still name the old paths.
 
 ## macOS CLI CI: pin pgvector source to a commit (2026-12-11)
 

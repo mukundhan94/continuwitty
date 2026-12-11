@@ -424,7 +424,7 @@ These are roadmap-aligned extensions that increase adaptive memory quality:
 - Temporal and cost-aware context assembly
 - Autonomous memory curation suggestions
 
-Use this document for implementation planning, but treat roadmap items as planned unless explicitly marked complete in `Plan.md` and checkpoint logs.
+Use this document for implementation planning, but treat roadmap items as planned unless explicitly marked complete in `todo.md` or recorded in `docs/implementation-log.md`.
 
 ---
 

@@ -1,7 +1,7 @@
 # Engram Vault - Todo Tracker
 
-> Forward-looking work items.
-> See [Plan.md](Plan.md) for full roadmap. See [migration/checkpoints/checkpoint.md](migration/checkpoints/checkpoint.md) for completed milestones.
+> The single current backlog. Completed work is recorded in [docs/implementation-log.md](docs/implementation-log.md).
+> The former roadmap and milestone checkpoints are frozen in [docs/archive/Plan.md](docs/archive/Plan.md) and [docs/archive/migration/](docs/archive/migration/checkpoints/checkpoint.md).
 
 ---
 
@@ -15,7 +15,7 @@
 ## Repository organization follow-up
 
 - [x] Simplify README onboarding, add contributor setup and a task-based docs index, and correct Node prerequisites.
-- [ ] Consolidate duplicated progress records after updating the contributor contract.
+- [x] Consolidate duplicated progress records after updating the contributor contract: `todo.md` is the backlog, `docs/implementation-log.md` is history, and `Plan.md`/`migration/` are frozen in `docs/archive/`.
 - [ ] Add deployment configuration checks to CI and validate backup/restore on an isolated server.
 
 ## Local CLI follow-up
@@ -27,6 +27,13 @@
 - [ ] Versioned binary releases and prebuilt bottles.
 - [x] Client configuration commands with secret-file references and previews.
 - [ ] Agent task claims, leases, and handoffs.
+
+## Remote client follow-up
+
+Carried over from the archived roadmap; details in the [remote onboarding plan](docs/remote-onboarding-plan.md).
+
+- [ ] Browser CLI login: single-use pairing, Keychain-backed device credentials, named server profiles, and native-client compatibility validation.
+- [ ] Native OAuth connector compatibility/security review and tests before enabling.
 
 ## Immediate (Current Sprint)
 
@@ -56,7 +63,7 @@
 
 ## Documentation Debt
 
-- [x] Keep `migration/checkpoints/checkpoint.md` updated after each phase completion
+- [x] Keep `migration/checkpoints/checkpoint.md` updated after each phase completion (superseded 2026-12-11: checkpoints are frozen in `docs/archive/migration/`)
 - [x] Keep `AGENT.md` aligned with architecture changes
 - [x] Update skills docs when domain behavior changes
 - [x] Keep `docs/api-reference.md` current when API surface changes
