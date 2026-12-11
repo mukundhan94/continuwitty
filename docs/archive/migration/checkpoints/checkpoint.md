@@ -3,7 +3,7 @@
 > **Frozen historical record (archived 2026-12-11).** Not maintained. The current backlog is [todo.md](../../../../todo.md); completed work is recorded in [docs/implementation-log.md](../../../implementation-log.md).
 
 > Milestone tracking and phase progress.
-> See [Plan.md](../../Plan.md) for full roadmap. See [todo.md](../../../../todo.md) for pending work. See [refactor.md](../../../../refactor.md) for refactoring checkpoints.
+> See [Plan.md](../../Plan.md) for full roadmap. See [todo.md](../../../../todo.md) for pending work. See [refactor.md](../../refactor.md) for refactoring checkpoints.
 
 ---
 
@@ -1459,3 +1459,7 @@ Added the deterministic instruction checker and negative fixtures; `make check` 
 ## Documentation navigation (2026-12-10)
 
 Replaced stale README onboarding with host/client/operator/contributor routes, added contributor setup and a documentation index, and corrected the Node prerequisite. No runtime changes. Relative links, documented Make targets, installed CLI help, and backend checks including eight deterministic evals passed. CodeScene MCP authentication remains unavailable. Fresh installation and server deployment were not exercised in this documentation phase.
+
+## Untrack vendored Langfuse (2026-12-11)
+
+Removed `langfuse/` (upstream commit `afa2143`, vendored in `db0575f`) from the index; it stays ignored and in history. Source and decision recorded in `docs/env-reference.md` and AGENT.md. Documentation/index only; no runtime change. Details are in `docs/implementation-log.md`.

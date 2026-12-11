@@ -6725,6 +6725,26 @@
 - Validation: 59 relative links/anchors resolved across the three onboarding documents; referenced Make targets exist; `make help` and installed host/client `--help` completed. `make check` passed, including 8/8 deterministic EvalOps cases. Its first sandboxed attempt stopped on a denied Go cache write; the approved retry passed. These checks do not verify a fresh Homebrew installation or a real server deployment.
 - CodeScene MCP safeguard and installation verification report an invalid/expired token (API 401). Shell-configured CLI staged delta exited 0 without report output; no Markdown code-health score is claimed. No credential configuration was changed. The write-up skill was unavailable in the searched local skill directories; craft documentation guidance and direct diff review were used.
 
+## macOS CLI CI: build pgvector for Postgres 17 (2026-12-11)
+
+- Root cause of the `native-cli` failure ("pgvector is missing for Postgres 17") since dad1ac1: Homebrew commit 1c15b1d222 (2026-11-19, `pgvector: add postgresql@19, drop postgresql@17`) made the `pgvector` bottle install only for Postgres 18 and 19. `brew install pgvector` still succeeds, but `postgresql@17`'s `share/extension/vector.control` no longer exists, so `internal/localdb` rejects the binaries.
+- `.github/workflows/cli-macos.yml` now installs `postgresql@17` from Homebrew and builds pgvector v0.8.7 (the last release Homebrew shipped for Postgres 17) from source against its `pg_config`, then asserts `vector.control` is present. No runtime code changed.
+- Local check: v0.8.7 built against Homebrew Postgres 17.11 on macOS arm64 and installed (to a scratch `DESTDIR`) `lib/postgresql@17/vector.dylib` and `share/postgresql@17/extension/vector.control`, the paths `validateBinaries` checks.
+- Not changed here: `Formula/continuwitty.rb` (`depends_on "pgvector"`) and the `brew install postgresql@17 pgvector` instructions in `docs/local-cli.md` have the same Postgres 17 gap for end users. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
+
+## Untrack vendored Langfuse (2026-12-11)
+
+- Removed the 2,803-file `langfuse/` tree from the index with `git rm -r --cached`; local copies stay on disk and the existing `.gitignore` rule keeps the directory ignored. History was not rewritten, so the tree and its 38 gitleaks history findings remain in past commits.
+- Identified the source: `db0575f` matches upstream `langfuse/langfuse` commit `afa2143` (2026-02-14, after v3.153.0) except for local edits to `langfuse/docker-compose.yml`. Recorded this and the "use Langfuse Cloud or upstream images" guidance in `docs/env-reference.md`, and the decision in the AGENT.md repository map. Updated Sentinel's stale "tracked subtree" wording.
+- No Compose file, Makefile target, or Go package referenced the tree; Go only reads `LANGFUSE_*` settings. No runtime change.
+- `make check` passed, including 8/8 deterministic EvalOps cases. The CodeScene MCP safeguard was not available in this session; the change is index removal plus Markdown, so no code-health score is claimed.
+
+## Root documentation archive (2026-12-11)
+
+- Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
+- Linked use cases, design drafts, and the archive from `docs/README.md`. Repointed the refactoring link in `migration/checkpoints/checkpoint.md` to `docs/archive/refactor.md`; no other active document linked the moved paths. The dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
+- `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
+
 ## Single backlog and frozen roadmap (2026-12-11)
 
 - Reduced the required status records from four to two. `AGENT.md` now names `todo.md` as the single current backlog and `docs/implementation-log.md` as the history; contributors no longer update `Plan.md` or `migration/checkpoints/checkpoint.md`. Updated the domain module layout skill, the docs index, the memory improvements status note, and the log/backlog headers to match.

@@ -40,6 +40,7 @@ agent and contributor skill catalog; client entry points should refer to it.
 - `Dockerfile`, `web/Dockerfile`, `acceptance-tests/Dockerfile`: container runtimes.
 - `docker-compose.yml`: local stack orchestration for DB/API/web and acceptance profile.
 - `skills/`: reusable agent workflows for this project.
+- `langfuse/`: not tracked (ignored, removed from the index 2026-12-11). Langfuse is an external, optional trace sink configured only through `LANGFUSE_*`; see `docs/env-reference.md` for its upstream source.
 
 ## 2. Non-Negotiable Rules
 - Keep all features local-first by default.
