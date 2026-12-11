@@ -37,7 +37,15 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Native database dependencies
-        run: brew install postgresql@17 pgvector
+        env:
+          PGVECTOR_REF: v0.8.7
+        run: |
+          brew install postgresql@17
+          PG_CONFIG="$(brew --prefix postgresql@17)/bin/pg_config"
+          git clone --quiet --depth 1 --branch "$PGVECTOR_REF" https://github.com/pgvector/pgvector.git "$RUNNER_TEMP/pgvector"
+          make -C "$RUNNER_TEMP/pgvector" PG_CONFIG="$PG_CONFIG"
+          make -C "$RUNNER_TEMP/pgvector" install PG_CONFIG="$PG_CONFIG"
+          test -f "$("$PG_CONFIG" --sharedir)/extension/vector.control"
       - name: Native lifecycle and CLI tests
         run: CONTINUWITTY_TEST_POSTGRES_BIN="$(brew --prefix postgresql@17)/bin" go test -race ./internal/localdb ./internal/localstate ./internal/cli ./internal/server
       - name: Native menu bar tests and bundle
