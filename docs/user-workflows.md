@@ -23,7 +23,8 @@ docker compose ps
 
 3. Open:
 - [http://localhost:8000/healthz](http://localhost:8000/healthz)
-- [http://localhost:5173](http://localhost:5173) (React chat workbench)
+- [http://localhost:8000](http://localhost:8000) (embedded React UI served by `continuwitty serve`, as shipped)
+- [http://localhost:5173](http://localhost:5173) (Vite dev server for the same UI, proxied to the API)
 
 4. Stop stack:
 ```bash
@@ -41,8 +42,10 @@ make stack-reset
 The compose file now exposes explicit profiles:
 
 - `dev`: local runtime stack (`db`, `api`, `web`)
-- `acceptance`: acceptance runner (`acceptance-tests`) with stack dependencies
-- `release-smoke`: release smoke probe (`release-smoke`) with stack dependencies
+- `acceptance`: acceptance runner (`acceptance-tests`) against `db` + `api`; the UI under test is the one embedded in the `api` image
+- `release-smoke`: release smoke probe (`release-smoke`) against `db` + `api`
+
+The `api` service builds `deploy/team/Dockerfile`, the same image teams deploy, and runs as a non-root user with a read-only root filesystem; runtime files live in the `appdata` volume.
 
 Profile smoke commands:
 

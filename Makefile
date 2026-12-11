@@ -128,7 +128,7 @@ db-logs: ## Tail database logs
 	@printf '$(PROGRESS)Tailing database logs (Ctrl+C to exit)...$(NC)\n'
 	@$(DOCKER_COMPOSE) logs -f db
 
-stack-up: ## Start db + api + web containers (build + force recreate)
+stack-up: ## Start db + api (shipped image, UI on API_PORT) + Vite web containers (build + force recreate)
 	@printf '$(PROGRESS)Starting db + api + web services...$(NC)\n'
 	@$(DOCKER_COMPOSE) up -d --build --force-recreate db api web
 	@printf '$(SUCCESS)✓ Stack started (db, api, web)$(NC)\n'
@@ -263,15 +263,17 @@ dev: ## Start DB (docker) + Go API + Web together in one terminal (Ctrl+C stops 
 	@printf '  $(INFO)API:$(NC) http://localhost:%s\n' "$${API_PORT:-8000}"
 	@printf '  $(INFO)WEB:$(NC) http://localhost:%s\n' "$${WEB_PORT:-5173}"
 	@trap 'printf "\n$(PROGRESS)Stopping local dev servers...$(NC)\n"; kill $$api_pid $$web_pid >/dev/null 2>&1 || true' INT TERM EXIT; \
-		(go run ./cmd/api 2>&1 | sed -e "s/^/[api] /") & api_pid=$$!; \
+		($(MAKE) --no-print-directory api 2>&1 | sed -e "s/^/[api] /") & api_pid=$$!; \
 		(cd web && npm run dev -- --host --port $${WEB_PORT:-5173} 2>&1 | sed -e "s/^/[web] /") & web_pid=$$!; \
 		wait $$api_pid $$web_pid
 
-api: ## Run Go API server in local dev mode
-	@printf '$(PROGRESS)Starting Go API server...$(NC)\n'
+api: ## Run `continuwitty serve` against the compose database (builds web/dist if missing)
+	@printf '$(PROGRESS)Starting continuwitty serve...$(NC)\n'
 	@printf '  $(INFO)Host:$(NC) %s\n' "$${API_HOST:-0.0.0.0}"
 	@printf '  $(INFO)Port:$(NC) %s\n' "$${API_PORT:-8000}"
-	@go run ./cmd/api
+	@test -f web/dist/index.html || (cd web && npm run build)
+	@DATABASE_URL="$${DATABASE_URL:-postgresql://$${POSTGRES_USER:-engram}:$${POSTGRES_PASSWORD:-engram}@localhost:$${POSTGRES_PORT:-5432}/$${POSTGRES_DB:-engram_vault}}" \
+		go run ./cmd/continuwitty serve --host "$${API_HOST:-0.0.0.0}" --port "$${API_PORT:-8000}" --data-dir data --web-dir web/dist
 
 lint: ## Run Go vet checks
 	@printf '$(PROGRESS)Running go vet checks...$(NC)\n'
