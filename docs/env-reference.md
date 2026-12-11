@@ -69,6 +69,8 @@
 | `LANGFUSE_PUBLIC_KEY` | - | Langfuse public key |
 | `LANGFUSE_SECRET_KEY` | - | Langfuse secret key |
 
+Langfuse is an external service. Continuwitty only publishes traces to it over HTTP and does not build, run, or vendor it. Use Langfuse Cloud or self-host it from the upstream project, [langfuse/langfuse](https://github.com/langfuse/langfuse), following its self-hosting guide and official images with a pinned tag. Commit `db0575f` (2026-02-16) committed a copy of upstream commit [`afa2143`](https://github.com/langfuse/langfuse/commit/afa2143e8a10560088a2080a0d2f308f339c94fa) (2026-02-14, after release v3.153.0) under `langfuse/`; its tree matches upstream except for local edits to `langfuse/docker-compose.yml`. The copy was removed from the index on 2026-12-11, remains in git history, and `langfuse/` stays ignored by `.gitignore`.
+
 ## Providers
 
 | Variable | Default | Description |

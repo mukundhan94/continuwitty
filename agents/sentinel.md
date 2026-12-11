@@ -29,7 +29,7 @@ showing its exact payload and target. Paid evaluations also require approval.
 
 Before analysis, record the requested scope and working-tree state. Preserve
 unrelated changes. Exclude generated, vendored, and third-party files from automated
-refactoring; do not assume the tracked `langfuse/` subtree is maintained here.
+refactoring; a local, ignored `langfuse/` checkout is upstream code, not maintained here.
 Report exclusions and confirm ownership before proposing changes there.
 
 ## 1. Audit and prioritize
