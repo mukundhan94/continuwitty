@@ -1,3 +1,5 @@
+> Historical (pre-Go) document, kept for reference only; it does not describe the current codebase.
+
 # Persisting LLM Research Context as Memory Engrams
 
 ## What gets lost after long research runs and why

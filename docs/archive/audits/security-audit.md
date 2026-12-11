@@ -1,3 +1,5 @@
+> Historical (pre-Go) document, kept for reference only; it does not describe the current codebase.
+
 # Engram Vault - Comprehensive Technical Audit & Strategic Roadmap
 
 ## Executive Summary

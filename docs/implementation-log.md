@@ -6724,3 +6724,9 @@
 - Added `CONTRIBUTING.md` for source setup and a task-based `docs/README.md` index. Corrected Node 18 guidance to Node 22.12+ within 22.x, matching native packaging and the locked frontend dependencies. Marked earlier session walkthroughs and migration records as historical. No product behavior changed.
 - Validation: 59 relative links/anchors resolved across the three onboarding documents; referenced Make targets exist; `make help` and installed host/client `--help` completed. `make check` passed, including 8/8 deterministic EvalOps cases. Its first sandboxed attempt stopped on a denied Go cache write; the approved retry passed. These checks do not verify a fresh Homebrew installation or a real server deployment.
 - CodeScene MCP safeguard and installation verification report an invalid/expired token (API 401). Shell-configured CLI staged delta exited 0 without report output; no Markdown code-health score is claimed. No credential configuration was changed. The write-up skill was unavailable in the searched local skill directories; craft documentation guidance and direct diff review were used.
+
+## Root documentation archive (2026-12-11)
+
+- Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
+- Linked use cases, design drafts, and the archive from `docs/README.md`. No active document linked the moved paths; the dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
+- `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
