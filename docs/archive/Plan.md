@@ -2562,7 +2562,7 @@ The public Homebrew tap is published. Source is private; source installation and
 Native token setup offers selected-project or explicit global read/write access,
 with 7/30/90/180/365-day expiry options and private token files.
 
-- [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](../agent-status-menubar-plan.md), starting with detailed MCP test results.
+- [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](../agent-status-menubar-plan.md), starting with detailed MCP test results. *(Archived 2026-12-11: tracked in todo.md.)*
 
 - [x] Agent status increment 1: detailed MCP test reports and native retry/copy window. Inventory and live presence remain next.
 
@@ -2707,8 +2707,8 @@ with 7/30/90/180/365-day expiry options and private token files.
 - [x] Focused personal token form, explicit project policy, one-year expiry, revocation.
 - [x] Remote setup instructions and credential-only MCP check.
 - [x] Docker/visual checks: all 37 scenarios, 231 frontend tests, backend/evals, and CodeScene passed.
-- [ ] Lightweight macOS client distribution and browser-authorized login.
-- [ ] Native OAuth connector compatibility review and tests.
+- [ ] Lightweight macOS client distribution and browser-authorized login. *(Archived 2026-12-11: client distribution shipped as client 0.1.0; browser login tracked in todo.md.)*
+- [ ] Native OAuth connector compatibility review and tests. *(Archived 2026-12-11: tracked in todo.md.)*
 
 Details: [remote onboarding plan](../remote-onboarding-plan.md).
 
@@ -2717,7 +2717,7 @@ Details: [remote onboarding plan](../remote-onboarding-plan.md).
 - [x] Author recall/save/handoff/resume guidance against current MCP tools.
 - [x] Offer a credential-free skill download and installation guidance in the web UI.
 - [x] Complete catalog, behavioral, frontend, Docker, and CodeScene checks for the bundled release.
-- [ ] Reuse proven workflows for other agent skill formats after Claude validation.
+- [ ] Reuse proven workflows for other agent skill formats after Claude validation. *(Archived 2026-12-11: not carried to todo.md; no current plan references it. Add it to todo.md to revive it.)*
 
 ## Remote client edition (2026-09-29)
 
@@ -2725,7 +2725,7 @@ Details: [remote onboarding plan](../remote-onboarding-plan.md).
 - [x] Import existing personal tokens, retaining private file handling and remote integration verification.
 - [x] Package Apple Silicon/Intel archives in CI with checksums.
 - [x] Publish client 0.1.0 and the public Homebrew client formula.
-- [ ] Browser pairing, Keychain-backed profiles, and native-client compatibility validation.
+- [ ] Browser pairing, Keychain-backed profiles, and native-client compatibility validation. *(Archived 2026-12-11: tracked in todo.md.)*
 
 ## Homebrew remote client release (2026-09-29)
 
