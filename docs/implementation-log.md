@@ -1,7 +1,7 @@
 # Engram Vault - Implementation Log
 
 > Chronological log of implementation changes by date and pass.
-> See [README](../README.md) for project overview. See [migration/checkpoints/checkpoint.md](../migration/checkpoints/checkpoint.md) for milestone summary.
+> See [README](../README.md) for project overview. See [todo.md](../todo.md) for the current backlog. Earlier milestone summaries are frozen in [docs/archive/migration/checkpoints/checkpoint.md](archive/migration/checkpoints/checkpoint.md).
 
 ---
 
@@ -6724,3 +6724,10 @@
 - Added `CONTRIBUTING.md` for source setup and a task-based `docs/README.md` index. Corrected Node 18 guidance to Node 22.12+ within 22.x, matching native packaging and the locked frontend dependencies. Marked earlier session walkthroughs and migration records as historical. No product behavior changed.
 - Validation: 59 relative links/anchors resolved across the three onboarding documents; referenced Make targets exist; `make help` and installed host/client `--help` completed. `make check` passed, including 8/8 deterministic EvalOps cases. Its first sandboxed attempt stopped on a denied Go cache write; the approved retry passed. These checks do not verify a fresh Homebrew installation or a real server deployment.
 - CodeScene MCP safeguard and installation verification report an invalid/expired token (API 401). Shell-configured CLI staged delta exited 0 without report output; no Markdown code-health score is claimed. No credential configuration was changed. The write-up skill was unavailable in the searched local skill directories; craft documentation guidance and direct diff review were used.
+
+## Single backlog and frozen roadmap (2026-12-11)
+
+- Reduced the required status records from four to two. `AGENT.md` now names `todo.md` as the single current backlog and `docs/implementation-log.md` as the history; contributors no longer update `Plan.md` or `migration/checkpoints/checkpoint.md`. Updated the domain module layout skill, the docs index, the memory improvements status note, and the log/backlog headers to match.
+- Moved `Plan.md` to `docs/archive/Plan.md` and `migration/` to `docs/archive/migration/` with `git mv`, added a frozen-record header to the roadmap and the checkpoint summary, and fixed relative links in the moved files. Numbered checkpoint files are unchanged.
+- Of the five open roadmap checkboxes, one (agent status dashboard) was already in `todo.md`. Browser CLI login/profiles and native OAuth review, both named as next steps in existing backlog notes and the remote onboarding plan, moved to a new `todo.md` section. Client-only macOS distribution (client 0.1.0 and Homebrew formula already published) and reuse of skill workflows for other agent formats (no other live reference) stay only in the archive.
+- No product behavior changed. Earlier log entries are kept as written and still name the old paths.

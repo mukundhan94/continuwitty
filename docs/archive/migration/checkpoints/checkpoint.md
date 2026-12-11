@@ -1,7 +1,9 @@
 # Engram Vault - Project Checkpoints
 
+> **Frozen historical record (archived 2026-12-11).** Not maintained. The current backlog is [todo.md](../../../../todo.md); completed work is recorded in [docs/implementation-log.md](../../../implementation-log.md).
+
 > Milestone tracking and phase progress.
-> See [Plan.md](../../Plan.md) for full roadmap. See [todo.md](../../todo.md) for pending work. See [refactor.md](../../refactor.md) for refactoring checkpoints.
+> See [Plan.md](../../Plan.md) for full roadmap. See [todo.md](../../../../todo.md) for pending work. See [refactor.md](../../../../refactor.md) for refactoring checkpoints.
 
 ---
 

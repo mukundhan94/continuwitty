@@ -33,9 +33,9 @@ Choose a guide by the task you want to complete. Start at the
 Plans describe intended work, not a guarantee of shipped behavior. Use the
 installation and operation guides above for current setup instructions.
 
-- [Backlog](../todo.md): forward-looking tasks.
-- [Roadmap](../Plan.md): phased implementation plan and progress.
-- [Implementation log](implementation-log.md) and [checkpoints](../migration/checkpoints/checkpoint.md): completed work, checks, and recorded limitations.
+- [Backlog](../todo.md): the single current list of forward-looking tasks.
+- [Implementation log](implementation-log.md): completed work, checks, and recorded limitations.
+- [Archived roadmap](archive/Plan.md) and [migration checkpoints](archive/migration/checkpoints/checkpoint.md): frozen historical records, not maintained.
 - [Target state](continuwitty-target-state.md) and [memory improvements](memory-improvements.md): product direction.
 - [Remote onboarding plan](remote-onboarding-plan.md): hosted-user setup follow-ups.
 - [Web UI plan](web-ui-simplification-plan.md), [menu bar plan](macos-menubar-plan.md), and [agent status plan](agent-status-menubar-plan.md): UX design history.
