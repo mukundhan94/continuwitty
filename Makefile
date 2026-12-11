@@ -275,7 +275,7 @@ api: ## Run Go API server in local dev mode
 
 lint: ## Run Go vet checks
 	@printf '$(PROGRESS)Running go vet checks...$(NC)\n'
-	@go vet ./...
+	@go vet -tags integration ./...
 	@printf '$(SUCCESS)✓ go vet checks passed$(NC)\n'
 
 format: ## Apply gofmt to backend Go files
@@ -298,14 +298,14 @@ test: ## Run full backend Go test suite
 	@go test ./... -count=1
 	@printf '$(SUCCESS)✓ Backend Go tests passed$(NC)\n'
 
-test-unit: ## Run backend Go unit test suite
+test-unit: ## Run backend Go unit test suite (DB-free; excludes integration-tagged tests)
 	@printf '$(PROGRESS)Running backend Go unit tests...$(NC)\n'
 	@go test ./... -count=1
 	@printf '$(SUCCESS)✓ Backend Go unit tests passed$(NC)\n'
 
-test-integration: ## Run backend Go integration test suite
+test-integration: ## Run Postgres-backed Go tests (tag integration) against a disposable pgvector container or CONTINUWITTY_INVITATION_TEST_DATABASE_URL
 	@printf '$(PROGRESS)Running backend Go integration tests...$(NC)\n'
-	@go test ./... -count=1
+	@./scripts/test-integration.sh
 	@printf '$(SUCCESS)✓ Backend Go integration tests passed$(NC)\n'
 
 coverage: ## Run backend Go coverage and write coverage.out
