@@ -6731,3 +6731,10 @@
 - `.github/workflows/cli-macos.yml` now installs `postgresql@17` from Homebrew and builds pgvector v0.8.7 (the last release Homebrew shipped for Postgres 17) from source against its `pg_config`, then asserts `vector.control` is present. No runtime code changed.
 - Local check: v0.8.7 built against Homebrew Postgres 17.11 on macOS arm64 and installed (to a scratch `DESTDIR`) `lib/postgresql@17/vector.dylib` and `share/postgresql@17/extension/vector.control`, the paths `validateBinaries` checks.
 - Not changed here: `Formula/continuwitty.rb` (`depends_on "pgvector"`) and the `brew install postgresql@17 pgvector` instructions in `docs/local-cli.md` have the same Postgres 17 gap for end users. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
+
+## Untrack vendored Langfuse (2026-12-11)
+
+- Removed the 2,803-file `langfuse/` tree from the index with `git rm -r --cached`; local copies stay on disk and the existing `.gitignore` rule keeps the directory ignored. History was not rewritten, so the tree and its 38 gitleaks history findings remain in past commits.
+- Identified the source: `db0575f` matches upstream `langfuse/langfuse` commit `afa2143` (2026-02-14, after v3.153.0) except for local edits to `langfuse/docker-compose.yml`. Recorded this and the "use Langfuse Cloud or upstream images" guidance in `docs/env-reference.md`, and the decision in the AGENT.md repository map. Updated Sentinel's stale "tracked subtree" wording.
+- No Compose file, Makefile target, or Go package referenced the tree; Go only reads `LANGFUSE_*` settings. No runtime change.
+- `make check` passed, including 8/8 deterministic EvalOps cases. The CodeScene MCP safeguard was not available in this session; the change is index removal plus Markdown, so no code-health score is claimed.
