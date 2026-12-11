@@ -45,7 +45,7 @@ The compose file now exposes explicit profiles:
 - `acceptance`: acceptance runner (`acceptance-tests`) against `db` + `api`; the UI under test is the one embedded in the `api` image
 - `release-smoke`: release smoke probe (`release-smoke`) against `db` + `api`
 
-The `api` service builds `deploy/team/Dockerfile`, the same image teams deploy, and runs as a non-root user with a read-only root filesystem; runtime files live in the `appdata` volume.
+The `api` service builds `deploy/team/Dockerfile`, the same image teams deploy, and runs as a non-root user with a read-only root filesystem; runtime files live in the `appdata` volume (not `./data`, which a non-root container cannot write on Linux hosts; `make stack-reset` clears it). Unset `VITE_*` variables give the `api` image the same UI defaults as the shipped image; set them (for example `VITE_ENABLE_SESSIONS=true` for `make acceptance-test-sessions-docker`) to build a variant.
 
 Profile smoke commands:
 

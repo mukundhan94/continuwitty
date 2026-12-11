@@ -120,7 +120,7 @@ db-down: ## Stop the current compose stack
 db-reset: ## Recreate database from scratch (drops volumes + local checkpoint artifacts)
 	@printf '$(PROGRESS)Resetting database volumes and local artifacts...$(NC)\n'
 	@$(DOCKER_COMPOSE) down -v
-	@rm -f data/langgraph_checkpoints.sqlite data/audit_events.jsonl
+	@rm -f data/langgraph_checkpoints.sqlite data/checkpoints.sqlite data/audit_events.jsonl
 	@$(DOCKER_COMPOSE) up -d --build --force-recreate db
 	@printf '$(SUCCESS)✓ Database reset complete$(NC)\n'
 
@@ -142,7 +142,7 @@ stack-down: ## Stop db + api + web containers
 stack-reset: ## Recreate full stack and wipe local checkpoints/artifacts
 	@printf '$(PROGRESS)Resetting full stack and local artifacts...$(NC)\n'
 	@$(DOCKER_COMPOSE) down -v
-	@rm -f data/langgraph_checkpoints.sqlite data/audit_events.jsonl
+	@rm -f data/langgraph_checkpoints.sqlite data/checkpoints.sqlite data/audit_events.jsonl
 	@$(DOCKER_COMPOSE) up -d --build --force-recreate db api web
 	@printf '$(SUCCESS)✓ Full stack reset complete$(NC)\n'
 

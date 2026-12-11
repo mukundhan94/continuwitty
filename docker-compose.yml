@@ -30,6 +30,14 @@ services:
     build:
       context: .
       dockerfile: deploy/team/Dockerfile
+      args:
+        VITE_ENABLE_SESSIONS: ${VITE_ENABLE_SESSIONS:-}
+        VITE_DEFAULT_PROJECT_ID: ${VITE_DEFAULT_PROJECT_ID:-}
+        VITE_DEFAULT_PROVIDER: ${VITE_DEFAULT_PROVIDER:-}
+        VITE_DEFAULT_VISIBILITY: ${VITE_DEFAULT_VISIBILITY:-}
+        VITE_DEFAULT_OPENAI_MODEL: ${VITE_DEFAULT_OPENAI_MODEL:-}
+        VITE_DEFAULT_ANTHROPIC_MODEL: ${VITE_DEFAULT_ANTHROPIC_MODEL:-}
+        VITE_DEFAULT_BEDROCK_MODEL: ${VITE_DEFAULT_BEDROCK_MODEL:-}
     container_name: engram-api
     restart: unless-stopped
     read_only: true
