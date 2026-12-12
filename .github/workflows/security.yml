@@ -24,12 +24,13 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+
       - name: Run govulncheck (report only)
-        env:
-          GOVULNCHECK_VERSION: v1.7.0
         run: |
           set +e
-          go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./... > govulncheck.txt 2>&1
+          "$(go env GOPATH)/bin/govulncheck" ./... > govulncheck.txt 2>&1
           status=$?
           set -e
           {
@@ -62,7 +63,8 @@ jobs:
         working-directory: web
         run: |
           set +e
-          npm audit --omit=dev > npm-audit.txt 2>&1
+          npm audit --omit=dev --audit-level=critical > npm-audit.txt 2>&1
+          status=$?
           set -e
           {
             echo "## npm audit --omit=dev (web)"
@@ -71,7 +73,8 @@ jobs:
             cat npm-audit.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          npm audit --omit=dev --audit-level=critical
+          cat npm-audit.txt
+          exit "$status"
 
   gitleaks:
     name: Secret Scan (Changed Commits)
@@ -105,11 +108,29 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
+            trusted_ref="$PR_BASE_SHA"
             log_opts="${PR_BASE_SHA}..${PR_HEAD_SHA}"
           elif [ -z "${PUSH_BEFORE//0/}" ]; then
-            log_opts="-1 ${PUSH_AFTER}"
+            trusted_ref="$PUSH_AFTER"
+            log_opts="$PUSH_AFTER"
           else
+            trusted_ref="$PUSH_BEFORE"
             log_opts="${PUSH_BEFORE}..${PUSH_AFTER}"
           fi
-          echo "Scanning git log range: $log_opts"
-          gitleaks git . --config .gitleaks.toml --log-opts="$log_opts" --redact --no-banner --verbose
+          # Scan policy comes from the target branch, never from the change being scanned.
+          for file in .gitleaks.toml .gitleaksignore; do
+            if git cat-file -e "${trusted_ref}:${file}" 2>/dev/null; then
+              git show "${trusted_ref}:${file}" > "$file"
+            else
+              rm -f "$file"
+            fi
+          done
+          config="$RUNNER_TEMP/gitleaks-default.toml"
+          if [ -f .gitleaks.toml ]; then
+            config=.gitleaks.toml
+          else
+            printf '[extend]\nuseDefault = true\n' > "$config"
+          fi
+          echo "Scanning git log range: $log_opts (policy from $trusted_ref)"
+          gitleaks git . --config "$config" --gitleaks-ignore-path . --ignore-gitleaks-allow \
+            --log-opts="$log_opts" --redact --no-banner --verbose

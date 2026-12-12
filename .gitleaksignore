@@ -1,0 +1,5 @@
+# Verified fake test fixtures only (checked 2026-12-12 without printing values):
+# the same test password in admin create-user request bodies sent to stubbed
+# httptest handlers. Entries are commit-bound, so any new occurrence is reported.
+9233c552013a8040efd06af9cd3ecb04cb004fe2:internal/api/session_users_test.go:generic-api-key:182
+9233c552013a8040efd06af9cd3ecb04cb004fe2:internal/api/session_users_test.go:generic-api-key:319
