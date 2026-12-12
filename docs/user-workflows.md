@@ -66,9 +66,10 @@ make db-up
 docker compose ps
 ```
 
-2. Sync environment:
+2. Sync environment (`make api` builds `web/dist` when it is missing, which needs the web dependencies):
 ```bash
 make sync
+make web-sync
 ```
 
 3. Run static quality checks:
