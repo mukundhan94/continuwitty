@@ -164,7 +164,7 @@ continuwitty integrate codex --help
 continuwitty help token revoke
 ```
 
-For source builds: Go 1.25+, Node 20.19+ (or supported newer Node), and
+For source builds: Go 1.25+, Node 22.12+ within the 22.x line (see `.nvmrc`), and
 `brew install postgresql@17 pgvector`, then `make cli-build` or `make cli-install`.
 Building without `-tags embedweb` requires `serve --web-dir /path/to/web/dist`.
 
