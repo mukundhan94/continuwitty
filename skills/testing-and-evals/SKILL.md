@@ -28,7 +28,7 @@ description: Use this skill when adding tests, extending eval scenarios, and val
 - `make check` once per change set includes instruction integrity, lint, formatting checks, backend tests, and EvalOps. Repeat affected checks after changes or failures, not as duplicate prerequisites.
 - Use the surface-specific gates in `AGENT.md` (including `make web-check` for web changes).
 - `make client-test` when client build or agent configuration behavior changes.
-- A passing general suite does not establish real-database coverage. Invitation integration tests require `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` pointing to a disposable database; report skips.
+- `make check` and `make test-unit` are DB-free. Postgres-backed tests carry the `integration` build tag (`*_integration_test.go`) and run only via `make test-integration`, which uses `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` when set or starts a disposable `pgvector/pgvector:pg16` container. They fail, not skip, without a database. CI runs them in the Go Integration Tests job.
 - Obtain explicit approval before paid provider or model evaluations. Report required live checks as pending until run.
 - `make acceptance-test-mock` when admin memory, MCP organization tools, or export/import memory management flows change.
 

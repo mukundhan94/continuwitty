@@ -33,11 +33,12 @@ that account. Revoke superseded links to keep the list clear.
 `make check`, `make web-check`, and `make acceptance-test-docker` cover the normal
 workflow. Repository tests additionally exercise real Postgres expiry, concurrency,
 rollback, and idempotent schema initialization. Point the explicit test variable at
-a disposable pgvector database (never an existing user's database):
+a disposable pgvector database (never an existing user's database). `make
+test-integration` starts one in Docker; to use your own:
 
 ```sh
 CONTINUWITTY_INVITATION_TEST_DATABASE_URL='postgres://USER:PASSWORD@localhost:PORT/TEST_DB?sslmode=disable' \
-  go test ./internal/repository -run TestInvitationDatabase -count=1 -v
+  make test-integration
 ```
 
 ## Manage accounts

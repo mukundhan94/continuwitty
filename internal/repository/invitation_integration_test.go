@@ -1,3 +1,5 @@
+//go:build integration
+
 package repository
 
 import (
@@ -23,7 +25,7 @@ func invitationDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("CONTINUWITTY_INVITATION_TEST_DATABASE_URL")
 	if url == "" {
-		t.Skip("set CONTINUWITTY_INVITATION_TEST_DATABASE_URL to a disposable Postgres database")
+		t.Fatal("CONTINUWITTY_INVITATION_TEST_DATABASE_URL must point to a disposable Postgres database; run make test-integration")
 	}
 	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
