@@ -18,6 +18,13 @@
 - [x] Consolidate duplicated progress records after updating the contributor contract: `todo.md` is the backlog, `docs/implementation-log.md` is history, and `Plan.md`/`migration/` are frozen in `docs/archive/`.
 - [ ] Add deployment configuration checks to CI and validate backup/restore on an isolated server.
 
+## Security scanning follow-up
+
+- [ ] Move the Go toolchain off Go 1.25 (`go.mod`, `deploy/team/Dockerfile`): govulncheck reports reachable standard-library vulnerabilities whose fixes exist only in Go 1.26 patch releases.
+- [ ] Upgrade `github.com/go-chi/chi/v5` (v5.3.0), `github.com/jackc/pgx/v5` (v5.9.2), and `golang.org/x/text` (v0.41.0) for reachable govulncheck findings, then make the Go Vulnerability Report job blocking.
+- [ ] Clear `npm audit --omit=dev` findings in `web/` (high: react-router/react-router-dom, nanoid, postcss, source-map-js; moderate: styled-components), then raise the audit level from critical to high.
+- [ ] Add SECURITY.md once a real vulnerability reporting route exists.
+
 ## Local CLI follow-up
 
 - [x] One binary starts the API and serves the embedded web UI.
