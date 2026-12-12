@@ -2,7 +2,6 @@ package oauth
 
 import (
 	"context"
-	"errors"
 	"sort"
 	"strings"
 
@@ -290,12 +289,4 @@ func payloadToMetadata(payload RegistrationRequest) map[string]any {
 		"response_types":             payload.ResponseTypes,
 		"token_endpoint_auth_method": payload.TokenEndpointAuthMethod,
 	}
-}
-
-func asRegistrationError(err error) (RegistrationError, bool) {
-	registrationErr := RegistrationError{}
-	if errors.As(err, &registrationErr) {
-		return registrationErr, true
-	}
-	return RegistrationError{}, false
 }

@@ -7,6 +7,25 @@
 
 ## Implementation Log
 
+### 2026-12-12 (golangci-lint: unused code removed, unused/staticcheck gated)
+
+- Removed the symbols `golangci-lint run --default=none -E unused` reported (identical
+  under default, `client`, and `integration` tags): `invalidParamErrorFrame`,
+  `asRegistrationError`, `mergeContextEngramIDsWithLinked`, `appendUniqueUUIDsUntilLimit`,
+  `scoreLinkRecency`, `truncateUUIDs`, `fieldParserSpec`, and the test helpers
+  `assertLookupRan` and `requireEqualAnyService`.
+- The four reported `parseField`/`assignField` adapter methods were a false positive
+  (required by a generic constraint); replaced the two engagement spec structs with one
+  generic `engagementFieldSpec[T, V]` so the helper calls `parse`/`assign` directly.
+- Added `.golangci.yml` (unused, staticcheck, errcheck, gosec). `make lint` now runs go vet,
+  then unused + staticcheck under `integration` and `client` tags (blocking), and prints
+  errcheck/gosec counts without failing; `make lint-report` lists them. A golangci-lint on PATH is used only
+  when it is the pinned version; otherwise v2.11.0 is installed into `bin/`. CI installs
+  golangci-lint v2.11.0 and runs `make lint-report` after `make check`.
+- staticcheck: fixed S1011 (4) and QF1002 (1); disabled ST1005 (user-facing/proper-noun
+  error strings) and S1016 (intentional explicit field mapping between layer types).
+- Existing findings left for follow-up: errcheck 58, gosec 94.
+
 ### 2026-09-26 (Local CLI: bundled server/UI and shared MCP bridge)
 
 - Added `continuwitty serve`, `mcp`, and `version`; source build/install targets

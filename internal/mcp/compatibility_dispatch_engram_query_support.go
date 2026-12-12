@@ -473,10 +473,12 @@ func parseEngramQueryIntegerEngagementParts(
 	return parseFieldParserSpecs(params, integerEngagementFieldSpecs())
 }
 
-type integerEngagementFieldSpec struct {
-	parse  func(map[string]any) (*int, *toolDispatchError)
-	assign func(*engramQueryIntegerEngagementParts, *int)
+type engagementFieldSpec[T any, V any] struct {
+	parse  func(map[string]any) (V, *toolDispatchError)
+	assign func(*T, V)
 }
+
+type integerEngagementFieldSpec = engagementFieldSpec[engramQueryIntegerEngagementParts, *int]
 
 func integerEngagementFieldSpecs() []integerEngagementFieldSpec {
 	return []integerEngagementFieldSpec{
@@ -570,10 +572,7 @@ func parseEngramQueryScoreEngagementParts(
 	return parseFieldParserSpecs(params, scoreEngagementFieldSpecs())
 }
 
-type scoreEngagementFieldSpec struct {
-	parse  func(map[string]any) (*float64, *toolDispatchError)
-	assign func(*engramQueryScoreEngagementParts, *float64)
-}
+type scoreEngagementFieldSpec = engagementFieldSpec[engramQueryScoreEngagementParts, *float64]
 
 var scoreEngagementFieldSpecsFixture = []scoreEngagementFieldSpec{
 	{
@@ -726,47 +725,20 @@ func scoreEngagementFieldSpecs() []scoreEngagementFieldSpec {
 	return append([]scoreEngagementFieldSpec(nil), scoreEngagementFieldSpecsFixture...)
 }
 
-type fieldParserSpec[T any, V any] interface {
-	parseField(map[string]any) (V, *toolDispatchError)
-	assignField(*T, V)
-}
-
-func parseFieldParserSpecs[T any, V any, S interface {
-	parseField(map[string]any) (V, *toolDispatchError)
-	assignField(*T, V)
-}](params map[string]any, specs []S) (T, *toolDispatchError) {
+func parseFieldParserSpecs[T any, V any](
+	params map[string]any,
+	specs []engagementFieldSpec[T, V],
+) (T, *toolDispatchError) {
 	var parts T
 	for _, spec := range specs {
-		value, dispatchErr := spec.parseField(params)
+		value, dispatchErr := spec.parse(params)
 		if dispatchErr != nil {
 			var zero T
 			return zero, dispatchErr
 		}
-		spec.assignField(&parts, value)
+		spec.assign(&parts, value)
 	}
 	return parts, nil
-}
-
-func (spec integerEngagementFieldSpec) parseField(params map[string]any) (*int, *toolDispatchError) {
-	return spec.parse(params)
-}
-
-func (spec integerEngagementFieldSpec) assignField(
-	parts *engramQueryIntegerEngagementParts,
-	value *int,
-) {
-	spec.assign(parts, value)
-}
-
-func (spec scoreEngagementFieldSpec) parseField(params map[string]any) (*float64, *toolDispatchError) {
-	return spec.parse(params)
-}
-
-func (spec scoreEngagementFieldSpec) assignField(
-	parts *engramQueryScoreEngagementParts,
-	value *float64,
-) {
-	spec.assign(parts, value)
 }
 
 type engramQueryTraceParts struct {

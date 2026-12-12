@@ -16,33 +16,25 @@ func collectionIDsOf(collections []models.EngramCollectionRecord) []uuid.UUID {
 
 func cloneCollections(collections []models.EngramCollectionRecord) []models.EngramCollectionRecord {
 	cloned := make([]models.EngramCollectionRecord, 0, len(collections))
-	for _, collection := range collections {
-		cloned = append(cloned, collection)
-	}
+	cloned = append(cloned, collections...)
 	return cloned
 }
 
 func cloneSourceRecords(values []models.AdminEngramSourceRecord) []models.AdminEngramSourceRecord {
 	cloned := make([]models.AdminEngramSourceRecord, 0, len(values))
-	for _, value := range values {
-		cloned = append(cloned, value)
-	}
+	cloned = append(cloned, values...)
 	return cloned
 }
 
 func copyStringSlice(values []string) []string {
 	copied := make([]string, 0, len(values))
-	for _, value := range values {
-		copied = append(copied, value)
-	}
+	copied = append(copied, values...)
 	return copied
 }
 
 func copyUUIDSlice(values []uuid.UUID) []uuid.UUID {
 	copied := make([]uuid.UUID, 0, len(values))
-	for _, value := range values {
-		copied = append(copied, value)
-	}
+	copied = append(copied, values...)
 	return copied
 }
 
