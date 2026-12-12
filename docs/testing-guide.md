@@ -59,6 +59,24 @@ See [client discovery checks](agent-discovery.md) for the latter.
 | macOS remote-client | `make client-test` and `make client-package` | Client race/dependency checks and both architecture packages. |
 | macOS native-cli | Existing native lifecycle, menu bar, build, and smoke steps | Native CLI and embedded server checks. |
 
+The `security` workflow (`.github/workflows/security.yml`) adds three jobs:
+
+| Job | What it runs | Blocking |
+| --- | --- | --- |
+| Go Vulnerability Report | `govulncheck ./...` (pinned v1.7.0) with the `go.mod` toolchain | No: reachable findings become a warning and the full report goes to the job summary; tool errors fail the job. |
+| Web Dependency Audit | `npm audit --omit=dev` in `web/` | Only on critical advisories (one audit run); the full report goes to the job summary. |
+| Secret Scan (Changed Commits) | gitleaks 8.30.1 over the pull request's commits (`base..head`), or the pushed range on `main` | Yes. History before the range is not scanned; scan policy comes from the target branch. |
+
+The secret scan uses the default gitleaks rules and ignores `gitleaks:allow`
+comments. Its policy files (`.gitleaks.toml`, `.gitleaksignore`) are read from
+the target branch, so a change to them takes effect only after it merges.
+`.gitleaksignore` lists commit-bound fingerprints for verified fake test
+fixtures only; add one only after confirming the value is not a real secret.
+Run the same scan locally with
+`gitleaks git . --ignore-gitleaks-allow --log-opts="origin/main..HEAD" --redact`.
+Locally, gitleaks reads the policy files from your checkout, so the result
+matches CI only while they are unchanged from `origin/main`.
+
 Job names are retained for existing status-check consumers. Hosted execution
 and branch protection must be checked after an approved push; local checks do
 not establish that a workflow ran on GitHub.
