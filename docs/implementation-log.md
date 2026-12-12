@@ -1,7 +1,7 @@
 # Engram Vault - Implementation Log
 
 > Chronological log of implementation changes by date and pass.
-> See [README](../README.md) for project overview. See [migration/checkpoints/checkpoint.md](../migration/checkpoints/checkpoint.md) for milestone summary.
+> See [README](../README.md) for project overview. See [todo.md](../todo.md) for the current backlog. Earlier milestone summaries are frozen in [docs/archive/migration/checkpoints/checkpoint.md](archive/migration/checkpoints/checkpoint.md).
 
 ---
 
@@ -6731,6 +6731,32 @@
 - `.github/workflows/cli-macos.yml` now installs `postgresql@17` from Homebrew and builds pgvector v0.8.7 (the last release Homebrew shipped for Postgres 17) from source against its `pg_config`, then asserts `vector.control` is present. No runtime code changed.
 - Local check: v0.8.7 built against Homebrew Postgres 17.11 on macOS arm64 and installed (to a scratch `DESTDIR`) `lib/postgresql@17/vector.dylib` and `share/postgresql@17/extension/vector.control`, the paths `validateBinaries` checks.
 - Not changed here: `Formula/continuwitty.rb` (`depends_on "pgvector"`) and the `brew install postgresql@17 pgvector` instructions in `docs/local-cli.md` have the same Postgres 17 gap for end users. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
+
+## Untrack vendored Langfuse (2026-12-11)
+
+- Removed the 2,803-file `langfuse/` tree from the index with `git rm -r --cached`; local copies stay on disk and the existing `.gitignore` rule keeps the directory ignored. History was not rewritten, so the tree and its 38 gitleaks history findings remain in past commits.
+- Identified the source: `db0575f` matches upstream `langfuse/langfuse` commit `afa2143` (2026-02-14, after v3.153.0) except for local edits to `langfuse/docker-compose.yml`. Recorded this and the "use Langfuse Cloud or upstream images" guidance in `docs/env-reference.md`, and the decision in the AGENT.md repository map. Updated Sentinel's stale "tracked subtree" wording.
+- No Compose file, Makefile target, or Go package referenced the tree; Go only reads `LANGFUSE_*` settings. No runtime change.
+- `make check` passed, including 8/8 deterministic EvalOps cases. The CodeScene MCP safeguard was not available in this session; the change is index removal plus Markdown, so no code-health score is claimed.
+
+## Root documentation archive (2026-12-11)
+
+- Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
+- Linked use cases, design drafts, and the archive from `docs/README.md`. Repointed the refactoring link in `migration/checkpoints/checkpoint.md` to `docs/archive/refactor.md`; no other active document linked the moved paths. The dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
+- `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
+
+## Single backlog and frozen roadmap (2026-12-11)
+
+- Reduced the required status records from four to two. `AGENT.md` now names `todo.md` as the single current backlog and `docs/implementation-log.md` as the history; contributors no longer update `Plan.md` or `migration/checkpoints/checkpoint.md`. Updated the domain module layout skill, the docs index, the memory improvements status note, and the log/backlog headers to match.
+- Moved `Plan.md` to `docs/archive/Plan.md` and `migration/` to `docs/archive/migration/` with `git mv`, added a frozen-record header to the roadmap and the checkpoint summary, and fixed relative links in the moved files. Numbered checkpoint files are unchanged.
+- Of the five open roadmap checkboxes, one (agent status dashboard) was already in `todo.md`. Browser CLI login/profiles and native OAuth review, both named as next steps in existing backlog notes and the remote onboarding plan, moved to a new `todo.md` section. Client-only macOS distribution (client 0.1.0 and Homebrew formula already published) and reuse of skill workflows for other agent formats (no other live reference) stay only in the archive, where each open checkbox is annotated with its disposition.
+- No product behavior changed. Earlier log entries are kept as written and still name the old paths.
+
+## macOS CLI CI: pin pgvector source to a commit (2026-12-11)
+
+- Addresses the Sourcery finding on #15: `.github/workflows/cli-macos.yml` cloned pgvector by the mutable tag `v0.8.7`, so a retagged upstream could run unreviewed build code on the runner.
+- The step now fetches commit `f37c13f68b57d2c3472b2214fbcff699d6d34876` by SHA (`PGVECTOR_SHA`), checks it out detached, and fails if `HEAD` differs from the pinned SHA. The SHA is what `refs/tags/v0.8.7` points to in pgvector/pgvector (a lightweight tag: `git ls-remote` shows no peeled `^{}` entry, and the GitHub refs API reports object type `commit`).
+- No runtime code changed. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
 
 ## CI exercises the shipped server image (2026-12-11)
 

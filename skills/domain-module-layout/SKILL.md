@@ -21,7 +21,7 @@ description: Use this skill when introducing new domains to keep Go modules, pac
 - No raw SQL in route handlers or MCP dispatch modules.
 - No provider SDK calls outside `internal/providers` and `internal/embeddings`.
 - Keep shared contract types explicit and documented.
-- Update `AGENT.md` and `Plan.md` when adding major new module boundaries.
+- Update `AGENT.md` and record the change in `docs/implementation-log.md` when adding major new module boundaries.
 
 ## Validation
 - Add or update tests for every new domain module.

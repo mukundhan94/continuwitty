@@ -38,11 +38,18 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Native database dependencies
         env:
-          PGVECTOR_REF: v0.8.7
+          PGVECTOR_SHA: f37c13f68b57d2c3472b2214fbcff699d6d34876
         run: |
           brew install postgresql@17
           PG_CONFIG="$(brew --prefix postgresql@17)/bin/pg_config"
-          git clone --quiet --depth 1 --branch "$PGVECTOR_REF" https://github.com/pgvector/pgvector.git "$RUNNER_TEMP/pgvector"
+          git init --quiet "$RUNNER_TEMP/pgvector"
+          git -C "$RUNNER_TEMP/pgvector" fetch --quiet --depth 1 https://github.com/pgvector/pgvector.git "$PGVECTOR_SHA"
+          git -C "$RUNNER_TEMP/pgvector" checkout --quiet --detach FETCH_HEAD
+          actual="$(git -C "$RUNNER_TEMP/pgvector" rev-parse HEAD)"
+          if [ "$actual" != "$PGVECTOR_SHA" ]; then
+            echo "::error::pgvector HEAD $actual does not match pinned $PGVECTOR_SHA"
+            exit 1
+          fi
           make -C "$RUNNER_TEMP/pgvector" PG_CONFIG="$PG_CONFIG"
           make -C "$RUNNER_TEMP/pgvector" install PG_CONFIG="$PG_CONFIG"
           test -f "$("$PG_CONFIG" --sharedir)/extension/vector.control"
