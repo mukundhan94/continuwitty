@@ -75,6 +75,8 @@ Carried over from the archived roadmap; details in the [remote onboarding plan](
 - [x] Expand auth abuse-path tests (OIDC callback replay after pending-state consumption)
 - [x] Swap local deterministic embeddings for a real embedding model (OpenAI provider path with optional local fallback)
 - [x] Cross-provider engram reuse validation (same stored engram with different LLM providers)
+- [x] Remove unused Go code and gate `unused` + `staticcheck` via golangci-lint in `make lint` and CI.
+- [ ] Triage the existing errcheck (58) and gosec (94) findings listed by `make lint-report`, then make those linters blocking.
 
 ## macOS menu bar and collaboration
 

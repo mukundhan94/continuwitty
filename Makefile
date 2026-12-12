@@ -275,10 +275,31 @@ api: ## Run `continuwitty serve` against the compose database (builds web/dist i
 	@DATABASE_URL="$${DATABASE_URL:-postgresql://$${POSTGRES_USER:-engram}:$${POSTGRES_PASSWORD:-engram}@localhost:$${POSTGRES_PORT:-5432}/$${POSTGRES_DB:-engram_vault}}" \
 		go run ./cmd/continuwitty serve --host "$${API_HOST:-0.0.0.0}" --port "$${API_PORT:-8000}" --data-dir data --web-dir web/dist
 
-lint: ## Run Go vet checks
+GOLANGCI_LINT_VERSION ?= v2.11.0
+GOLANGCI_LINT ?= $(or $(shell command -v golangci-lint 2>/dev/null),$(CURDIR)/bin/golangci-lint)
+GOLANGCI_LINT_TAG_SETS := integration client
+
+.PHONY: golangci-lint-install lint-report
+
+golangci-lint-install: ## Install the pinned golangci-lint into bin/ when it is not on PATH
+	@test -x "$(GOLANGCI_LINT)" || { \
+		printf '$(PROGRESS)Installing golangci-lint $(GOLANGCI_LINT_VERSION) into bin/...$(NC)\n'; \
+		GOBIN="$(CURDIR)/bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION); \
+	}
+
+lint: golangci-lint-install ## Run go vet, golangci-lint (unused + staticcheck block; errcheck + gosec counts only)
 	@printf '$(PROGRESS)Running go vet checks...$(NC)\n'
 	@go vet -tags integration ./...
-	@printf '$(SUCCESS)✓ go vet checks passed$(NC)\n'
+	@printf '$(PROGRESS)Running golangci-lint (unused, staticcheck)...$(NC)\n'
+	@for tags in $(GOLANGCI_LINT_TAG_SETS); do \
+		"$(GOLANGCI_LINT)" run --enable-only unused,staticcheck --build-tags "$$tags" ./... || exit 1; \
+	done
+	@printf '$(PROGRESS)Counting errcheck and gosec findings (non-blocking; see make lint-report)...$(NC)\n'
+	@"$(GOLANGCI_LINT)" run --enable-only errcheck,gosec --build-tags integration --issues-exit-code 0 --output.text.path /dev/null ./...
+	@printf '$(SUCCESS)✓ Go lint checks passed$(NC)\n'
+
+lint-report: golangci-lint-install ## List existing errcheck and gosec findings without failing
+	@"$(GOLANGCI_LINT)" run --enable-only errcheck,gosec --build-tags integration --issues-exit-code 0 --output.text.print-issued-lines=false ./...
 
 format: ## Apply gofmt to backend Go files
 	@printf '$(PROGRESS)Applying gofmt...$(NC)\n'

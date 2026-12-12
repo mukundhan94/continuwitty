@@ -41,8 +41,17 @@ jobs:
       - name: Download modules
         run: go mod download
 
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.11.0
+          install-only: true
+
       - name: Run instruction integrity and backend quality gates
         run: make check
+
+      - name: Report errcheck and gosec findings (non-blocking)
+        run: make lint-report
 
   go-integration:
     name: Go Integration Tests

@@ -141,13 +141,6 @@ func assertNoContentStatus(t *testing.T, statusCode int) {
 	}
 }
 
-func assertLookupRan(t *testing.T, lookupCalled bool) {
-	t.Helper()
-	if !lookupCalled {
-		t.Fatalf("expected user lookup to run")
-	}
-}
-
 type sessionActorMiddlewareCase struct {
 	sessionUserID      uuid.UUID
 	lookupFn           func(context.Context, uuid.UUID) (*models.UserAuthRecord, error)

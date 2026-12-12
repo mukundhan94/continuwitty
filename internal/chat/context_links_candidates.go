@@ -251,48 +251,6 @@ func insertCandidateAt(
 	return updated
 }
 
-func mergeContextEngramIDsWithLinked(
-	seedEngramIDs []uuid.UUID,
-	linkedEngramIDs []uuid.UUID,
-	maxEngrams int,
-) []uuid.UUID {
-	if maxEngrams <= 0 {
-		return []uuid.UUID{}
-	}
-	seedOrdered := dedupeUUIDsPreserveOrder(seedEngramIDs)
-	linkedOrdered := dedupeUUIDsPreserveOrder(linkedEngramIDs)
-	if len(linkedOrdered) == 0 {
-		return truncateUUIDs(seedOrdered, maxEngrams)
-	}
-	if len(seedOrdered) == 0 {
-		return truncateUUIDs(linkedOrdered, maxEngrams)
-	}
-
-	baseBudget := min(len(seedOrdered), maxEngrams-1)
-	merged := make([]uuid.UUID, 0, maxEngrams)
-	merged = append(merged, seedOrdered[:baseBudget]...)
-	merged = appendUniqueUUIDsUntilLimit(merged, linkedOrdered, maxEngrams)
-	merged = appendUniqueUUIDsUntilLimit(merged, seedOrdered[baseBudget:], maxEngrams)
-	return truncateUUIDs(merged, maxEngrams)
-}
-
-func appendUniqueUUIDsUntilLimit(
-	target []uuid.UUID,
-	candidates []uuid.UUID,
-	maxEngrams int,
-) []uuid.UUID {
-	for _, candidateID := range candidates {
-		if len(target) >= maxEngrams {
-			return target
-		}
-		if containsUUID(target, candidateID) {
-			continue
-		}
-		target = append(target, candidateID)
-	}
-	return target
-}
-
 func buildSeedRelevanceScores(
 	pinned []models.EngramSummary,
 	retrieved []models.EngramQueryResult,
