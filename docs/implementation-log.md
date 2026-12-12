@@ -6751,3 +6751,9 @@
 - Moved `Plan.md` to `docs/archive/Plan.md` and `migration/` to `docs/archive/migration/` with `git mv`, added a frozen-record header to the roadmap and the checkpoint summary, and fixed relative links in the moved files. Numbered checkpoint files are unchanged.
 - Of the five open roadmap checkboxes, one (agent status dashboard) was already in `todo.md`. Browser CLI login/profiles and native OAuth review, both named as next steps in existing backlog notes and the remote onboarding plan, moved to a new `todo.md` section. Client-only macOS distribution (client 0.1.0 and Homebrew formula already published) and reuse of skill workflows for other agent formats (no other live reference) stay only in the archive, where each open checkbox is annotated with its disposition.
 - No product behavior changed. Earlier log entries are kept as written and still name the old paths.
+
+## macOS CLI CI: pin pgvector source to a commit (2026-12-11)
+
+- Addresses the Sourcery finding on #15: `.github/workflows/cli-macos.yml` cloned pgvector by the mutable tag `v0.8.7`, so a retagged upstream could run unreviewed build code on the runner.
+- The step now fetches commit `f37c13f68b57d2c3472b2214fbcff699d6d34876` by SHA (`PGVECTOR_SHA`), checks it out detached, and fails if `HEAD` differs from the pinned SHA. The SHA is what `refs/tags/v0.8.7` points to in pgvector/pgvector (a lightweight tag: `git ls-remote` shows no peeled `^{}` entry, and the GitHub refs API reports object type `commit`).
+- No runtime code changed. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
