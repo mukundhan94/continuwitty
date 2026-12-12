@@ -1,5 +1,7 @@
 # Engram Vault Unified Roadmap
 
+> **Frozen historical record (archived 2026-12-11).** Not maintained. The current backlog is [todo.md](../../todo.md); completed work is recorded in [docs/implementation-log.md](../implementation-log.md).
+
 ## Merge Note
 
 This file is the canonical roadmap for the project.
@@ -8,14 +10,14 @@ This file is the canonical roadmap for the project.
 - Chat/MCP/multi-provider roadmap phases are folded into the same timeline.
 - Upcoming work is defined below as the next implementation phases.
 
-> See [migration/checkpoints/checkpoint.md](migration/checkpoints/checkpoint.md) for milestone tracking and [todo.md](todo.md) for pending work.
+> See [migration/checkpoints/checkpoint.md](migration/checkpoints/checkpoint.md) for milestone tracking and [todo.md](../../todo.md) for pending work.
 
 ---
 
 ## Local CLI follow-up (2026-09-26)
 
 - Implemented: `continuwitty serve` bundles web UI + API + schema; `continuwitty mcp`
-  connects stdio clients to the shared backend. See [local CLI](docs/local-cli.md).
+  connects stdio clients to the shared backend. See [local CLI](../local-cli.md).
 - Implemented: private native Postgres lifecycle, scoped token CLI, client integration
   commands, help, macOS CI, and Homebrew formula.
 - Pending: publish the Homebrew formula, versioned bottles, and task coordination primitives.
@@ -2547,7 +2549,7 @@ Build a local-first memory system where agents and humans can:
 
 ## macOS companion (in progress)
 
-See [ordered implementation checklist](docs/macos-menubar-plan.md). The first
+See [ordered implementation checklist](../macos-menubar-plan.md). The first
 source-built native companion adds service controls, private capture/search, global
 shortcuts, ID-only favorites, and agent discovery/setup including Claude Desktop.
 Scoped token creation and initial native/web UX improvements are implemented.
@@ -2560,7 +2562,7 @@ The public Homebrew tap is published. Source is private; source installation and
 Native token setup offers selected-project or explicit global read/write access,
 with 7/30/90/180/365-day expiry options and private token files.
 
-- [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](docs/agent-status-menubar-plan.md), starting with detailed MCP test results.
+- [ ] Agent status dashboard: follow [ordered diagnostics/presence plan](../agent-status-menubar-plan.md), starting with detailed MCP test results. *(Archived 2026-12-11: tracked in todo.md.)*
 
 - [x] Agent status increment 1: detailed MCP test reports and native retry/copy window. Inventory and live presence remain next.
 
@@ -2705,17 +2707,17 @@ with 7/30/90/180/365-day expiry options and private token files.
 - [x] Focused personal token form, explicit project policy, one-year expiry, revocation.
 - [x] Remote setup instructions and credential-only MCP check.
 - [x] Docker/visual checks: all 37 scenarios, 231 frontend tests, backend/evals, and CodeScene passed.
-- [ ] Lightweight macOS client distribution and browser-authorized login.
-- [ ] Native OAuth connector compatibility review and tests.
+- [ ] Lightweight macOS client distribution and browser-authorized login. *(Archived 2026-12-11: client distribution shipped as client 0.1.0; browser login tracked in todo.md.)*
+- [ ] Native OAuth connector compatibility review and tests. *(Archived 2026-12-11: tracked in todo.md.)*
 
-Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
+Details: [remote onboarding plan](../remote-onboarding-plan.md).
 
 ## Claude Code skill
 
 - [x] Author recall/save/handoff/resume guidance against current MCP tools.
 - [x] Offer a credential-free skill download and installation guidance in the web UI.
 - [x] Complete catalog, behavioral, frontend, Docker, and CodeScene checks for the bundled release.
-- [ ] Reuse proven workflows for other agent skill formats after Claude validation.
+- [ ] Reuse proven workflows for other agent skill formats after Claude validation. *(Archived 2026-12-11: not carried to todo.md; no current plan references it. Add it to todo.md to revive it.)*
 
 ## Remote client edition (2026-09-29)
 
@@ -2723,7 +2725,7 @@ Details: [remote onboarding plan](docs/remote-onboarding-plan.md).
 - [x] Import existing personal tokens, retaining private file handling and remote integration verification.
 - [x] Package Apple Silicon/Intel archives in CI with checksums.
 - [x] Publish client 0.1.0 and the public Homebrew client formula.
-- [ ] Browser pairing, Keychain-backed profiles, and native-client compatibility validation.
+- [ ] Browser pairing, Keychain-backed profiles, and native-client compatibility validation. *(Archived 2026-12-11: tracked in todo.md.)*
 
 ## Homebrew remote client release (2026-09-29)
 

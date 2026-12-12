@@ -1,7 +1,7 @@
 # Engram Vault - Implementation Log
 
 > Chronological log of implementation changes by date and pass.
-> See [README](../README.md) for project overview. See [migration/checkpoints/checkpoint.md](../migration/checkpoints/checkpoint.md) for milestone summary.
+> See [README](../README.md) for project overview. See [todo.md](../todo.md) for the current backlog. Earlier milestone summaries are frozen in [docs/archive/migration/checkpoints/checkpoint.md](archive/migration/checkpoints/checkpoint.md).
 
 ---
 
@@ -6744,6 +6744,29 @@
 - Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
 - Linked use cases, design drafts, and the archive from `docs/README.md`. Repointed the refactoring link in `migration/checkpoints/checkpoint.md` to `docs/archive/refactor.md`; no other active document linked the moved paths. The dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
 - `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
+
+## Single backlog and frozen roadmap (2026-12-11)
+
+- Reduced the required status records from four to two. `AGENT.md` now names `todo.md` as the single current backlog and `docs/implementation-log.md` as the history; contributors no longer update `Plan.md` or `migration/checkpoints/checkpoint.md`. Updated the domain module layout skill, the docs index, the memory improvements status note, and the log/backlog headers to match.
+- Moved `Plan.md` to `docs/archive/Plan.md` and `migration/` to `docs/archive/migration/` with `git mv`, added a frozen-record header to the roadmap and the checkpoint summary, and fixed relative links in the moved files. Numbered checkpoint files are unchanged.
+- Of the five open roadmap checkboxes, one (agent status dashboard) was already in `todo.md`. Browser CLI login/profiles and native OAuth review, both named as next steps in existing backlog notes and the remote onboarding plan, moved to a new `todo.md` section. Client-only macOS distribution (client 0.1.0 and Homebrew formula already published) and reuse of skill workflows for other agent formats (no other live reference) stay only in the archive, where each open checkbox is annotated with its disposition.
+- No product behavior changed. Earlier log entries are kept as written and still name the old paths.
+
+## macOS CLI CI: pin pgvector source to a commit (2026-12-11)
+
+- Addresses the Sourcery finding on #15: `.github/workflows/cli-macos.yml` cloned pgvector by the mutable tag `v0.8.7`, so a retagged upstream could run unreviewed build code on the runner.
+- The step now fetches commit `f37c13f68b57d2c3472b2214fbcff699d6d34876` by SHA (`PGVECTOR_SHA`), checks it out detached, and fails if `HEAD` differs from the pinned SHA. The SHA is what `refs/tags/v0.8.7` points to in pgvector/pgvector (a lightweight tag: `git ls-remote` shows no peeled `^{}` entry, and the GitHub refs API reports object type `commit`).
+- No runtime code changed. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
+
+## CI exercises the shipped server image (2026-12-11)
+
+- Dev Compose `api` now builds `deploy/team/Dockerfile` (`continuwitty serve` with the embedded web UI, uid 10001) with the team deployment's read-only root filesystem, `no-new-privileges`, and dropped capabilities. Runtime files moved from the `./data` bind mount to the `appdata` named volume so the non-root user can write them on Linux hosts.
+- The `acceptance` and `release-smoke` profiles no longer start the Vite `web` container: acceptance tests drive the UI embedded in the `api` image (`WEB_BASE_URL=http://api:8000`), and release smoke checks that `/` returns the embedded UI. The Vite container remains in the `dev` profile for `make stack-up`.
+- `make api` (and therefore `make dev`) runs `go run ./cmd/continuwitty serve --data-dir data --web-dir web/dist` against the Compose database, building `web/dist` when missing. Removed the legacy `cmd/api` entrypoint and the root amd64-only, root-user `Dockerfile`.
+- Re-enabled the `release-smoke` CI job. History shows no technical reason for disabling it: 3be1945 removed it during a CI trim while backend checks were failing and 0808f91 restored it as disabled; it never ran to completion in CI. The secret-dependent live-provider job stays disabled.
+- Validation: `make check` passed (8/8 EvalOps); `make acceptance-test-mock-docker` passed 32/32 against the team image; `make release-smoke-docker` passed; `make api` served `/healthz`, `/api/v1/version`, and the UI against the Compose database; `docker compose config` valid. Local runs used a separate Compose project and non-default host ports.
+- CodeScene CLI staged delta: no issues found (the only Go change is deleting `cmd/api/main.go`).
+- Review follow-up: `deploy/team/Dockerfile` accepts optional `VITE_*` build args (unset by default, so the shipped bundle is unchanged) and Compose forwards them, so `make acceptance-test-sessions-docker` and live-provider runs can build the session/model variant they need. Reset targets also remove `data/checkpoints.sqlite`, the name `continuwitty serve` uses; `.env.example` points `ACCEPTANCE_WEB_BASE_URL` at the embedded UI. `make acceptance-bddgen`, `make acceptance-typecheck`, and `make acceptance-test-docker` (38/38) passed. `make acceptance-test-sessions-docker`: 27 passed, 1 failed (`Admin creates an MCP token with project and tool restrictions`, waiting for "Connect an agent"); the same scenario fails identically on main with the Vite container, so it is pre-existing.
 
 ## Postgres integration test gate (2026-12-11)
 

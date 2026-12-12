@@ -54,7 +54,8 @@ See [client discovery checks](agent-discovery.md) for the latter.
 | --- | --- | --- |
 | Go Unit Tests | `make check` | Instruction integrity, vet, formatting, Go tests, deterministic EvalOps and delta gate. |
 | Web Unit Tests | `make web-check` | Lint, frontend tests, TypeScript compilation and production build. |
-| Acceptance Tests | `make acceptance-test-mock-docker` | Containerized mock acceptance suite. |
+| Acceptance Tests | `make acceptance-test-mock-docker` | Containerized mock acceptance suite against the shipped image (`deploy/team/Dockerfile`, embedded web UI). |
+| Release Smoke (Compose Profile) | `make release-smoke-docker` | Health, version, metrics and embedded web UI probes against the shipped image. |
 | macOS remote-client | `make client-test` and `make client-package` | Client race/dependency checks and both architecture packages. |
 | macOS native-cli | Existing native lifecycle, menu bar, build, and smoke steps | Native CLI and embedded server checks. |
 
@@ -62,7 +63,7 @@ Job names are retained for existing status-check consumers. Hosted execution
 and branch protection must be checked after an approved push; local checks do
 not establish that a workflow ran on GitHub.
 
-The release-smoke and release-live-provider jobs remain explicitly disabled.
+The release-live-provider job remains explicitly disabled.
 The dispatch input does not enable the disabled live-provider job. CodeScene
 remains a local pre-commit check, not an enforced CI job. Required credentials
 and approval must be arranged before enabling a paid provider gate.
@@ -87,7 +88,7 @@ invitation transaction coverage.
 
 Go backend tests live under:
 
-- `cmd/api/**/*_test.go`
+- `cmd/**/*_test.go`
 - `internal/**/*_test.go`
 
 Primary gate:

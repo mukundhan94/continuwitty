@@ -21,8 +21,7 @@ agent and contributor skill catalog; client entry points should refer to it.
 - `skills/` contains contributor workflows. `web/public/skills/continuwitty/SKILL.md` is the distributed product skill; its evaluations do not prove contributor instruction compliance.
 
 ## 1. Repository Map
-- `cmd/api/`: legacy API entrypoint.
-- `cmd/continuwitty/`: local CLI entrypoint.
+- `cmd/continuwitty/`: CLI and server entrypoint (`continuwitty serve` runs the API, MCP, and embedded web UI).
 - `internal/server/`: shared API runtime wiring and MCP adapters.
 - `internal/cli/`: stdio bridge, bundled server, token and client setup commands.
 - `internal/agentconfig/`: private, preservation-aware MCP client configuration adapters.
@@ -37,14 +36,15 @@ agent and contributor skill catalog; client entry points should refer to it.
 - `web/src/styles/`: shared style system (theme tokens, global CSS vars, reusable styled shells).
 - `web/tailwind.config.ts` + `web/postcss.config.cjs`: Tailwind utility pipeline for the web app.
 - `acceptance-tests/`: Playwright-BDD acceptance framework (`features`, `steps`, `support`, `playwright.config.ts`).
-- `Dockerfile`, `web/Dockerfile`, `acceptance-tests/Dockerfile`: container runtimes.
-- `docker-compose.yml`: local stack orchestration for DB/API/web and acceptance profile.
+- `deploy/team/Dockerfile`: the shipped server image (`continuwitty serve` with embedded web UI, non-root); `docker-compose.yml` builds its `api` service from it.
+- `web/Dockerfile`, `acceptance-tests/Dockerfile`: Vite dev server and acceptance runner containers.
+- `docker-compose.yml`: local stack orchestration for DB/API/web and the acceptance and release-smoke profiles.
 - `skills/`: reusable agent workflows for this project.
 - `langfuse/`: not tracked (ignored, removed from the index 2026-12-11). Langfuse is an external, optional trace sink configured only through `LANGFUSE_*`; see `docs/env-reference.md` for its upstream source.
 
 ## 2. Non-Negotiable Rules
 - Keep all features local-first by default.
-- Update `docs/implementation-log.md` and `migration/checkpoints/checkpoint.md` in every implementation phase.
+- Keep exactly two status records: `todo.md` is the single current backlog and `docs/implementation-log.md` is the history. Update only these two; `docs/archive/Plan.md` and `docs/archive/migration/` are frozen.
 - Preserve backward compatibility for existing endpoints unless intentionally versioned.
 - Add tests for every non-trivial behavior change.
 - Keep all frontend colors/typography/shadows in `web/src/styles/theme.ts` and consume via shared primitives/utilities.
@@ -57,7 +57,7 @@ agent and contributor skill catalog; client entry points should refer to it.
 - Keep project member management restricted to owner/admin; never allow assigning/demoting/removing `owner` via member CRUD APIs.
 - Keep project audit events DB-backed in `project_audit_events` for member add/update/remove, engram share/unshare, and engram pin/unpin actions.
 - Before every commit, follow `skills/codescene/SKILL.md` and run a CodeScene MCP pre-commit health check (`pre_commit_code_health_safeguard`) on the current change set; record the outcome in the implementation log.
-- Keep skill docs aligned with the Go runtime layout (`internal/`, `cmd/api/`, `web/src/`); do not leave deprecated `api/app`/`api/tests` path references in active skills.
+- Keep skill docs aligned with the Go runtime layout (`internal/`, `cmd/continuwitty/`, `web/src/`); do not leave deprecated `api/app`/`api/tests` path references in active skills.
 
 ## 3. Daily Workflow
 1. Inspect `git status` and relevant instructions. Preserve local changes before updating the checkout.
@@ -68,10 +68,10 @@ agent and contributor skill catalog; client entry points should refer to it.
 6. Implement one phase at a time.
 7. Run `make check` once for the current change set; it includes instruction integrity, lint, formatting checks, backend tests, and EvalOps. Re-run affected checks after further changes or failures.
 8. If `web/` changed: run `make web-check`.
-9. If `acceptance-tests/`, `web/Dockerfile`, `Dockerfile`, `docker-compose.yml`, or auth/session workflow changed: run `make acceptance-bddgen`, `make acceptance-typecheck`, and `make acceptance-test-docker`.
+9. If `acceptance-tests/`, `web/Dockerfile`, `deploy/team/Dockerfile`, `docker-compose.yml`, or auth/session workflow changed: run `make acceptance-bddgen`, `make acceptance-typecheck`, and `make acceptance-test-docker`.
 10. If Bedrock provider behavior changed, obtain explicit approval for paid calls before running the live non-deterministic acceptance gate: `make acceptance-test-bedrock-live` (or docker equivalent).
 11. For docker runtime changes: validate `docker compose config`.
-12. Update docs (`docs/implementation-log.md`, `migration/checkpoints/checkpoint.md`, `Plan.md` progress, `docs/architecture-playbook.md` when call flows or schema semantics change, skill docs if needed).
+12. Update docs: add an entry to `docs/implementation-log.md`, update open items in `todo.md`, and update `docs/architecture-playbook.md` when call flows or schema semantics change, plus skill docs if needed.
 13. When authorized, commit locally with a phase-scoped message. Ask separately before pushing.
 
 ## 4. Architecture Boundaries
@@ -173,7 +173,7 @@ Before merging refactors:
 ## 12. Long-Run Maintenance Cadence
 - Weekly: run full quality gates and evals (`make check`, `make web-check`, `make eval-report`).
 - Monthly: review dependency updates and provider API changes.
-- Each feature cycle: refresh `docs/implementation-log.md`, `migration/checkpoints/checkpoint.md`, `Plan.md`, and affected skill docs; update `docs/architecture-playbook.md` for call-flow or data-semantics changes.
+- Each feature cycle: refresh `docs/implementation-log.md`, `todo.md`, and affected skill docs; update `docs/architecture-playbook.md` for call-flow or data-semantics changes.
 - Keep skill instructions short, precise, and executable.
 
 ## 13. Accumulated Project Learnings
@@ -227,6 +227,6 @@ Before merging refactors:
 - API endpoint changes go to `docs/api-reference.md`.
 - MCP tool/transport changes go to `docs/mcp-guide.md`.
 - Environment variable additions go to `docs/env-reference.md`.
-- Implementation log entries go to `docs/implementation-log.md`.
-- Milestone completions go to `migration/checkpoints/checkpoint.md`.
-- When a phase completes, update `migration/checkpoints/checkpoint.md`, `todo.md`, and `Plan.md`.
+- Implementation log entries and milestone completions go to `docs/implementation-log.md`.
+- Planned and open work goes to `todo.md`, the single current backlog; mark items done there when they complete.
+- Do not edit the frozen historical records `docs/archive/Plan.md` and `docs/archive/migration/`.
