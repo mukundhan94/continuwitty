@@ -59,6 +59,19 @@ See [client discovery checks](agent-discovery.md) for the latter.
 | macOS remote-client | `make client-test` and `make client-package` | Client race/dependency checks and both architecture packages. |
 | macOS native-cli | Existing native lifecycle, menu bar, build, and smoke steps | Native CLI and embedded server checks. |
 
+The `security` workflow (`.github/workflows/security.yml`) adds three jobs:
+
+| Job | What it runs | Blocking |
+| --- | --- | --- |
+| Go Vulnerability Report | `govulncheck ./...` (pinned v1.7.0) with the `go.mod` toolchain | No: reachable findings become a warning and the full report goes to the job summary; tool errors fail the job. |
+| Web Dependency Audit | `npm audit --omit=dev` in `web/` | Only on critical advisories; the full report goes to the job summary. |
+| Secret Scan (Changed Commits) | gitleaks 8.30.1 over the pull request's commits (`base..head`), or the pushed range on `main` | Yes. History before the range is not scanned. |
+
+`.gitleaks.toml` extends the default gitleaks rules. Allowlist a finding only
+after confirming the value is a fake test fixture, and scope the entry to one
+file, rule, and line shape. Run the same scan locally with
+`gitleaks git . --config .gitleaks.toml --log-opts="origin/main..HEAD" --redact`.
+
 Job names are retained for existing status-check consumers. Hosted execution
 and branch protection must be checked after an approved push; local checks do
 not establish that a workflow ran on GitHub.
