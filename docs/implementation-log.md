@@ -6775,3 +6775,10 @@
 - Validation: local `make test-integration` with Docker ran and passed 5 tests (5 subtests); the container was removed. Missing URL and unreachable URL both fail. `make check` passed (8/8 EvalOps, ~11.5 s). actionlint reports only the two pre-existing constant-false conditions.
 - CodeScene: CLI staged delta reported no issues; the three touched test files score 10.0. MCP safeguard was not available in this session.
 - Review follow-up: `docs/testing-guide.md`, `docs/team-access.md`, and the `make test` help text now describe the tagged split, the disposable-database requirement, and CI provisioning; direct `go test` examples include `-tags integration`.
+
+## Pin Node 22 across tooling (2026-12-12)
+
+- Added a root `.nvmrc` (`22`) and an `engines.node` range of `>=22.12 <23` in `web/package.json` (mirrored in the lockfile root entry), matching the Node prerequisite in `CONTRIBUTING.md`, which now names both pins.
+- Both `actions/setup-node` steps now use `node-version-file: .nvmrc`: the `Web Unit Tests` job in `ci.yml` moves from Node 20 to Node 22, and the `native-cli` job in `cli-macos.yml` keeps Node 22 but reads it from the file.
+- Dockerfiles checked for consistency: `web/Dockerfile` and the `deploy/team/Dockerfile` web stage already use `node:22-alpine` and are unchanged. `acceptance-tests/Dockerfile` uses the Playwright image, whose bundled Node is pinned by the Playwright release rather than this file, and is left as is. No dependencies changed.
+- Validation: `make check` passed (8/8 EvalOps); `make web-check` passed under local Node 22.20.0 after `npm ci`. CodeScene MCP safeguard not run (YAML/JSON/Markdown only; no MCP access in this session).

@@ -11,6 +11,8 @@ You need access to this private repository, Go 1.25 or newer, Node.js 22.12 or
 newer within the 22.x release line, npm, and Docker with Compose. Node 22 matches
 the native packaging workflow and satisfies the locked frontend dependencies.
 Node 18 is insufficient for the current frontend toolchain.
+The repository root `.nvmrc` pins Node 22 for `nvm use` and CI, and
+`web/package.json` declares the same range in `engines`.
 
 From the repository root:
 
