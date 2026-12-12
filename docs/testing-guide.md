@@ -73,7 +73,9 @@ the target branch, so a change to them takes effect only after it merges.
 `.gitleaksignore` lists commit-bound fingerprints for verified fake test
 fixtures only; add one only after confirming the value is not a real secret.
 Run the same scan locally with
-`gitleaks git . --log-opts="origin/main..HEAD" --redact`.
+`gitleaks git . --ignore-gitleaks-allow --log-opts="origin/main..HEAD" --redact`.
+Locally, gitleaks reads the policy files from your checkout, so the result
+matches CI only while they are unchanged from `origin/main`.
 
 Job names are retained for existing status-check consumers. Hosted execution
 and branch protection must be checked after an approved push; local checks do
