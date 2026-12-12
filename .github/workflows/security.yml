@@ -1,0 +1,136 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    name: Go Vulnerability Report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+
+      - name: Run govulncheck (report only)
+        run: |
+          set +e
+          "$(go env GOPATH)/bin/govulncheck" ./... > govulncheck.txt 2>&1
+          status=$?
+          set -e
+          {
+            echo "## govulncheck ($(go version | cut -d' ' -f3))"
+            echo
+            echo '```'
+            cat govulncheck.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 3 ]; then
+            echo "::warning title=govulncheck::$(grep -m1 'Your code is affected by' govulncheck.txt || echo 'Reachable vulnerabilities found') See the job summary."
+            exit 0
+          fi
+          cat govulncheck.txt
+          exit "$status"
+
+  npm-audit:
+    name: Web Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Audit production dependencies
+        working-directory: web
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=critical > npm-audit.txt 2>&1
+          status=$?
+          set -e
+          {
+            echo "## npm audit --omit=dev (web)"
+            echo
+            echo '```'
+            cat npm-audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat npm-audit.txt
+          exit "$status"
+
+  gitleaks:
+    name: Secret Scan (Changed Commits)
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Scan commits in this change
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            trusted_ref="$PR_BASE_SHA"
+            log_opts="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+          elif [ -z "${PUSH_BEFORE//0/}" ]; then
+            trusted_ref="$PUSH_AFTER"
+            log_opts="$PUSH_AFTER"
+          else
+            trusted_ref="$PUSH_BEFORE"
+            log_opts="${PUSH_BEFORE}..${PUSH_AFTER}"
+          fi
+          # Scan policy comes from the target branch, never from the change being scanned.
+          for file in .gitleaks.toml .gitleaksignore; do
+            if git cat-file -e "${trusted_ref}:${file}" 2>/dev/null; then
+              git show "${trusted_ref}:${file}" > "$file"
+            else
+              rm -f "$file"
+            fi
+          done
+          config="$RUNNER_TEMP/gitleaks-default.toml"
+          if [ -f .gitleaks.toml ]; then
+            config=.gitleaks.toml
+          else
+            printf '[extend]\nuseDefault = true\n' > "$config"
+          fi
+          echo "Scanning git log range: $log_opts (policy from $trusted_ref)"
+          gitleaks git . --config "$config" --gitleaks-ignore-path . --ignore-gitleaks-allow \
+            --log-opts="$log_opts" --redact --no-banner --verbose
