@@ -276,13 +276,14 @@ api: ## Run `continuwitty serve` against the compose database (builds web/dist i
 		go run ./cmd/continuwitty serve --host "$${API_HOST:-0.0.0.0}" --port "$${API_PORT:-8000}" --data-dir data --web-dir web/dist
 
 GOLANGCI_LINT_VERSION ?= v2.11.0
-GOLANGCI_LINT ?= $(or $(shell command -v golangci-lint 2>/dev/null),$(CURDIR)/bin/golangci-lint)
+GOLANGCI_LINT_VERSION_MARKER := version $(GOLANGCI_LINT_VERSION:v%=%) built
+GOLANGCI_LINT ?= $(if $(findstring $(GOLANGCI_LINT_VERSION_MARKER),$(shell golangci-lint version 2>/dev/null)),golangci-lint,$(CURDIR)/bin/golangci-lint)
 GOLANGCI_LINT_TAG_SETS := integration client
 
 .PHONY: golangci-lint-install lint-report
 
-golangci-lint-install: ## Install the pinned golangci-lint into bin/ when it is not on PATH
-	@test -x "$(GOLANGCI_LINT)" || { \
+golangci-lint-install: ## Install the pinned golangci-lint into bin/ unless that version is already on PATH
+	@"$(GOLANGCI_LINT)" version 2>/dev/null | grep -qF "$(GOLANGCI_LINT_VERSION_MARKER)" || { \
 		printf '$(PROGRESS)Installing golangci-lint $(GOLANGCI_LINT_VERSION) into bin/...$(NC)\n'; \
 		GOBIN="$(CURDIR)/bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION); \
 	}
