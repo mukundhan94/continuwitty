@@ -63,6 +63,7 @@ export function useSessionActions(config: SessionActionsConfig) {
       setSessions((current) => [continued.session, ...current])
       setSelectedSessionId(continued.session.session_id)
       setNotice(`Created continuation with ${continued.carried_engram_ids.length} carried engrams.`)
+      return continued.session.session_id
     } catch (error) {
       setChatError(describeError(error))
     }

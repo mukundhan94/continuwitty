@@ -20,11 +20,11 @@ func (service *CompatibilityService) dispatchEngramCurationRefreshTool(
 	}
 	refreshed, err := service.engramCurationRefresh.RefreshEngramLinkCurationSuggestions(ctx, request)
 	if err != nil {
-		switch {
-		case err == admin.ErrEngramNotFound:
+		switch err {
+		case admin.ErrEngramNotFound:
 			return nil, true, invalidParamsWithStatus(404, err.Error())
-		case err == admin.ErrProjectIDRequired,
-			err == admin.ErrProjectScopeMismatch:
+		case admin.ErrProjectIDRequired,
+			admin.ErrProjectScopeMismatch:
 			return nil, true, invalidParamsWithStatus(400, err.Error())
 		}
 		return nil, true, internalToolDispatchError()

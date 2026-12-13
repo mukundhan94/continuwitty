@@ -1,11 +1,64 @@
 # Engram Vault - Implementation Log
 
 > Chronological log of implementation changes by date and pass.
-> See [README](../README.md) for project overview. See [migration/checkpoints/checkpoint.md](../migration/checkpoints/checkpoint.md) for milestone summary.
+> See [README](../README.md) for project overview. See [todo.md](../todo.md) for the current backlog. Earlier milestone summaries are frozen in [docs/archive/migration/checkpoints/checkpoint.md](archive/migration/checkpoints/checkpoint.md).
 
 ---
 
 ## Implementation Log
+
+### 2026-12-13 (session-enabled workspace routes)
+
+- Split the optional session workspace into routed views. Kept the default Memories workspace and its project transfer flow intact.
+- Validate session URLs against loaded sessions, navigate to newly continued chats, and discard project directory state on exit or account change. Added route and directory regression tests.
+- Aligned session creation and lifecycle acceptance steps with the routed UI. No schema or API changes. CodeScene MCP pre-commit safeguard unavailable.
+
+### 2026-12-12 (golangci-lint: unused code removed, unused/staticcheck gated)
+
+- Removed the symbols `golangci-lint run --default=none -E unused` reported (identical
+  under default, `client`, and `integration` tags): `invalidParamErrorFrame`,
+  `asRegistrationError`, `mergeContextEngramIDsWithLinked`, `appendUniqueUUIDsUntilLimit`,
+  `scoreLinkRecency`, `truncateUUIDs`, `fieldParserSpec`, and the test helpers
+  `assertLookupRan` and `requireEqualAnyService`.
+- The four reported `parseField`/`assignField` adapter methods were a false positive
+  (required by a generic constraint); replaced the two engagement spec structs with one
+  generic `engagementFieldSpec[T, V]` so the helper calls `parse`/`assign` directly.
+- Added `.golangci.yml` (unused, staticcheck, errcheck, gosec). `make lint` now runs go vet,
+  then unused + staticcheck under `integration` and `client` tags (blocking), and prints
+  errcheck/gosec counts without failing; `make lint-report` lists them. A golangci-lint on PATH is used only
+  when it is the pinned version; otherwise v2.11.0 is installed into `bin/`. CI installs
+  golangci-lint v2.11.0 and runs `make lint-report` after `make check`.
+- staticcheck: fixed S1011 (4) and QF1002 (1); disabled ST1005 (user-facing/proper-noun
+  error strings) and S1016 (intentional explicit field mapping between layer types).
+- Existing findings left for follow-up: errcheck 58, gosec 94.
+
+### 2026-09-26 (Local CLI: bundled server/UI and shared MCP bridge)
+
+- Added `continuwitty serve`, `mcp`, and `version`; source build/install targets
+  bundle the React production UI and canonical database schema into one executable.
+- Moved existing API wiring/adapters/tests from `cmd/api` into `internal/server`,
+  leaving a compatible thin API entrypoint. Both entrypoints handle SIGINT/SIGTERM
+  and drain HTTP requests before closing Postgres.
+- Added SPA/static routing without swallowing API/auth paths, localhost defaults,
+  and a user-local checkpoint/audit directory independent of the checkout.
+- Added authenticated stdio-to-HTTP MCP forwarding with request correlation,
+  bounded messages/timeouts, notification handling, and stderr diagnostics.
+- Fixed an existing lifecycle test's date dependence by supplying its reference
+  clock (February fixture had aged past retention when run in September).
+- Validation passed: `make check` (vet, format, all Go tests, 8/8 eval cases),
+  `make web-check` (147 frontend tests and production build), acceptance BDD
+  generation/typecheck, and real Postgres smoke test from a temporary working
+  directory including UI/login/token and two-process memory write/read.
+- Docker acceptance: all 28 scenarios passed in an isolated Compose project;
+  temporary containers/database volume removed afterward. Focused CLI/runtime
+  race-detector tests also passed.
+- `graphify update .` regenerated graph data/report but exited unsuccessfully
+  because the HTML visualization exceeds its node limit; retrying with `--no-viz`
+  did not bypass that limitation in the installed update command.
+- No commit or release published; CodeScene pre-commit safeguard is not applicable
+  until a commit is prepared. Postgres auto-start, embedded storage, Homebrew
+  distribution, and active task coordination remain pending.
+
 
 ### 2026-03-03 (Phase 78: optional CI benchmark workflow)
 
@@ -6223,3 +6276,547 @@
    - `pre_commit_code_health_safeguard(git_repository_path=/Users/mukundhan/Projects/engram)`
    - result: `quality_gates=passed`
    - findings: none
+
+### 2026-09-26 (CLI baseline commit)
+
+- User requested incremental commits. CodeScene pre-commit check was attempted,
+  but its access token is invalid or expired; no health verdict is available.
+- Committing the tested baseline with that external validation limitation recorded.
+
+### 2026-09-26: managed native Postgres (macOS)
+
+- Homebrew Postgres 17 + pgvector binaries support a private cluster, Unix socket
+  with TCP disabled, persistent state, exclusive server lock, and graceful stop.
+- First run generates private local login/session/token secrets; explicit
+  DATABASE_URL keeps the external database path. Major-version mismatches and
+  incomplete clusters fail without modifying existing data.
+- Native tests passed: pgvector, persistence across restart, process/socket cleanup,
+  credential persistence/permissions, and duplicate instance exclusion.
+- Full `make check` and real managed-server smoke passed. CodeScene pre-commit
+  was retried; the configured token remains expired, so no health verdict is available.
+
+### 2026-09-26: tokens and client integrations
+
+- Added token create/list/revoke with scope, project/tool allowlists, expiry,
+  pagination, and optional exclusive owner-only token-file output.
+- Added MCP token-file loading; integration commands for Claude Code, Codex,
+  Copilot CLI, and VS Code delegate to each client's configuration command.
+  Previews contain file paths, never token material.
+- Added command help and tests for scopes, private files, refusal to overwrite,
+  error redaction, redirect rejection, client command formats, and nested help.
+- `make check` and managed-server smoke passed, including token revocation and
+  cross-client sharing. CodeScene was attempted again; expired authentication
+  still prevents a health verdict.
+
+### 2026-09-26: macOS Homebrew packaging
+
+- Added a macOS-only HEAD formula with native Postgres 17/pgvector dependencies,
+  embedded UI build, service definition, and help smoke tests. Added macOS CI
+  for native lifecycle/race tests, bundled build, and end-to-end MCP smoke.
+- Installed the recipe through isolated `continuwitty/local-test` Homebrew tap
+  using a local Git source override; public formula uses the GitHub main branch.
+- Verified native restart persistence, pgvector, CLI race tests, all 28 Docker
+  acceptance scenarios, and real Claude Code/Codex/Copilot CLI registration in
+  temporary configuration homes. Unrelated settings survived and tokens were
+  not copied into client config files. VS Code command shape is unit-tested.
+- Public brew install requires publishing these commits; no remote changes have
+  been made. Stable release bottles remain future work.
+- Graphify regenerated its graph/report but HTML rendering still exceeds its
+  node limit; this auxiliary command exits unsuccessfully.
+- Homebrew formula tests and full smoke using the installed Homebrew binary
+  passed. The Homebrew service definition was recognized without enabling it.
+- Final `make check` passed. CodeScene pre-commit was attempted and remains
+  unavailable because its configured access token is expired.
+
+### 2026-09-26: repository health audit and publication preparation
+
+- Loaded working CodeScene credentials from `~/.zshrc`; audited all 3,794 tracked
+  paths once. 2,465 scored, 290 unscorable, 967 unsupported, 70 binary, 2 symlinks.
+  Per-file results: `docs/audits/2026-09-26-code-health.csv`.
+- Refactored four CLI files to improve scores from 7.38–8.79 to 9.02–9.68;
+  all new CLI/database/state source and test files now score at least 9.
+- Existing debt remains in six application files and 333 checked-in Langfuse
+  files; documented in `docs/audits/2026-09-26-code-health.md`.
+- CodeScene MCP pre-commit safeguard passed with the refreshed environment.
+  `make check`, CLI regression tests, and rebuilt native CLI smoke passed.
+- Graphify graph/report updated; HTML visualization still exceeds its node limit.
+- Verified personal GitHub identity and set repository-local author/committer to
+  `mukundhan94 <66199904+mukundhan94@users.noreply.github.com>`. Correct the four
+  unpushed implementation commits before publishing with a normal push.
+
+### 2026-09-26: menu bar roadmap
+
+- Added an ordered, test-driven checklist for the native companion, agent setup,
+  portable handoffs, team workspaces, and coordination. Implementation starts with
+  the native companion; future milestones remain unchecked.
+- Documentation-only change; CodeScene MCP pre-commit safeguard passed.
+
+### 2026-09-26: native menu bar foundation
+
+- Added a native AppKit accessory app with local health status, Homebrew service
+  actions, launch-at-login control, workspace/log links, private clipboard/manual
+  capture, project selection, semantic search, recent memories, and preview copy.
+- Added `memory` JSON commands over the existing session-authenticated API. Bodies
+  use stdin, local credentials never target remote servers, and captures default
+  to private. Added `menubar` launcher/help and source app bundle packaging.
+- Homebrew formula builds an ad-hoc signed macOS 13+ app; CI builds and runs native
+  regression checks. Production signing/notarization and cask remain planned.
+- Tests: Go CLI regressions, native model/process checks, release bundle build,
+  signature verification, real native Postgres capture/search/MCP smoke, `make
+  check`, and all 28 Docker acceptance scenarios passed. CodeScene MCP safeguard
+  passed with no new findings after focused Go cleanup.
+- Native process launch verified. Manual UI inspection remains blocked by repeated
+  computer-use service timeouts; launch-at-login registration is not yet manually
+  verified. Those checks, shortcuts, and pinned context remain unchecked.
+- Graphify regenerated its report; HTML rendering still exceeds the node limit.
+
+- Homebrew installation exposed nested SwiftPM sandbox-exec incompatibility.
+  The recipe now disables SwiftPM's nested sandbox only for Homebrew builds;
+  Homebrew's enclosing sandbox remains enabled. The upgraded local-test tap
+  installation and formula tests passed; the installed binary also passed native
+  Postgres/MCP/capture/search smoke and its app signature verified.
+
+### 2026-09-26: explicit web UI menu link
+
+- Renamed the existing workspace action to `Open Web UI` so its purpose is clear.
+  It opens `http://127.0.0.1:8000/app/workspace` in the default browser.
+- Native checks/build, `make check`, and CodeScene pre-commit safeguard passed.
+  Graphify report updated; its known HTML node-limit failure remains.
+
+### 2026-09-26: shortcuts and pinned context
+
+- Added registered global search/capture hotkeys, conflict rollback, and a toggle.
+- Added ID-only local favorites with fresh permission-checked rehydration, unpin,
+  and unavailable-reference handling; no memory content cache in preferences.
+- Added `memory get` with UUID validation and native database smoke coverage.
+- Native checks/build and Go checks/smoke passed. Physical shortcut delivery and
+  signed login-item verification remain explicit manual checks.
+
+### 2026-09-26: agent discovery and macOS setup
+
+- Added `integrate list` and menu-bar client discovery with token-file selection,
+  preview, and explicit configuration apply for five supported clients.
+- Added Claude Desktop setup with unrelated-settings preservation, owner-only
+  backups, atomic writes, idempotency, conflict refusal, and explicit replacement.
+  Preview never writes configuration or copies token secrets into settings.
+- Client CLI discovery now also checks standard Homebrew/user application paths,
+  supporting launches from the macOS menu bar without a shell PATH.
+- Validation: `make check` (8/8 evals), Go race tests, six native checks, release
+  app build/signature verification, native Postgres/MCP smoke, BDD generation,
+  and acceptance type-check passed. Real Claude Code/Codex/Copilot registration
+  passed in isolated homes with unrelated settings preserved and no token leaks.
+- CodeScene MCP pre-commit safeguard passed; existing integrate.go health remained
+  stable. Graphify refreshed extraction; HTML rendering still exceeds its node limit.
+- Token creation UI, bulk setup, repair/removal, live client verification, physical
+  shortcut delivery, and manual native UI/login testing remain tracked follow-ups.
+  No schema or API endpoint changes.
+- Final Docker acceptance: all 28 scenarios passed; temporary test stack removed.
+
+### 2026-09-26: publish and verify the Homebrew tap
+
+- Published `mukundhan94/homebrew-continuwitty` with the existing formula so the
+  conventional tap and fully qualified install commands resolve publicly.
+- Replaced the temporary test-tap package with public `HEAD-711b90b`; install and
+  `brew test` passed. User database/settings retained outside the package.
+- Updated install/migration instructions. `make check` passed; CodeScene MCP
+  pre-commit safeguard passed with no findings. Versioned bottles remain planned.
+
+### 2026-09-26: UX audit and guided agent tokens
+
+- Audited installation, first sign-in, empty workspace, capture, memory browsing,
+  and agent setup; recorded findings and ordered follow-ups in the UX audit document.
+- Replaced demo login defaults with required empty fields and local credential
+  guidance; added an actionable empty chat state and optional recall settings.
+- Fixed session-creator clipping: natural-height fields, a single sidebar scroll,
+  and page scrolling at narrow widths. Verified the complete form visually.
+- Native search now has a table and Search/Recent/Pinned tabs, fresh full-context
+  retrieval before copy, stale-response protection, and actionable empty/error states.
+- Added native per-client token creation with selected project, read/write access,
+  and 7/30/90-day expiry; defaults to read/30 days. Named project IDs are supported.
+  Secrets remain in private files; setup previews and apply are separate.
+- Added unsaved-capture confirmation, busy input locking, accessible labels, form
+  layout fixes, and an accurately named data-folder menu item. Configuration details
+  are optional in the three-step agent setup flow.
+- Validation: make check (8 evals), make web-check (148 tests), seven native checks,
+  app build/signature verification, scoped-token native DB/MCP smoke, BDD generation,
+  and acceptance type-check passed. CodeScene outcome and final acceptance below.
+- Native UI verified with synthetic populated memories and an unsaved draft; web
+  sign-in/first-run/responsive flow verified against a disposable database. Real
+  client configs were not modified. Schema/API contracts are unchanged.
+- Graphify extraction refreshed; HTML rendering remains above its node limit.
+- Remaining: bulk setup, connection verification, repair/disconnect/rollback,
+  handoffs, signing/login validation, and the full accessibility/device matrix.
+- Final CodeScene MCP safeguard passed with no findings.
+- Final responsive-layout Docker acceptance: all 28 scenarios passed.
+
+## 2026-09-26 — MCP setup verification and private source access
+
+- Added `integrate verify --token-file PATH [--url URL] [--timeout 10s]` and help.
+  It exercises stdio framing, initialization, notification, and tool discovery;
+  it never calls tools. Invalid/auth/revoked responses fail with redacted errors.
+- Added Verify MCP connection in native agent setup. Its controls lock while busy;
+  token changes reset status. Success explicitly leaves client observation false.
+- Documented that public Homebrew tap installation/upgrade requires access and
+  HTTPS Git authentication to the private source. No public artifacts were published.
+- Validation: make check (Go tests and 8 evals), BDD generation/typecheck, all 28
+  Docker acceptance scenarios, seven native checks/build, disposable native DB/MCP
+  smoke including verification/revocation passed. Synthetic native UI inspection
+  verified button enablement and readable result text; no real client config changed.
+- CodeScene MCP pre-commit safeguard passed with no findings after simplifying
+  verification and test helpers. Graphify extraction ran; HTML remains over its
+  12,000-node limit. No schema or server API changes.
+- Remaining: actual client connection observation, repair/disconnect, bulk setup,
+  broader web-page audit, and handoff workflows. Installed Homebrew version is not
+  upgraded by this phase; use an authorized Git credential helper before upgrading.
+
+## 2026-09-26 — Annual scoped and global tokens
+
+- Native token creation now offers 7/30/90/180/365-day lifetimes and explicit
+  selected-project or global read/write scope. Global mode disables project/access
+  selectors and omits the project allowlist; user permissions still apply.
+- Default remains project-restricted, read-only, 30 days. Global mode works without
+  an existing project. Model rejects ambiguous global/project combinations and
+  native expiry values outside 1–365 days. Existing CLI/API range is unchanged.
+- Native model tests cover annual scopes, defaults, and invalid global requests.
+  Disposable native DB smoke checks actual 365-day expiry, project allowlists,
+  unrestricted write tokens, MCP operations, revocation, and private token storage.
+- Passed make check (8 evals), eight native checks/build, native DB smoke, BDD
+  generation/typecheck. Isolated native UI inspection confirmed global access
+  locks and one-year selection without creating real credentials.
+- No schema/API changes; documentation includes equivalent annual CLI commands.
+- Final validation: all 28 Docker acceptance scenarios passed; CodeScene MCP
+  safeguard passed with no findings. Graphify extraction completed; HTML rendering
+  remains above the graph node limit.
+
+## 2026-09-26 — Agent visibility planning
+
+- Audited native status and verification output plus MCP transport/token usage signals.
+- Added a staged plan for diagnostic details, config inventory, authenticated bridge
+  presence, real activity, menu summary, and repair actions. Token last-used and
+  client installation are explicitly insufficient proof of a live agent.
+- Planning-only change; runtime and schemas unchanged. Validation recorded below.
+- Validation: make check passed (including eight evals); CodeScene MCP safeguard
+  passed with no findings for the documentation change.
+
+## 2026-09-26 — Detailed MCP diagnostics (status increment 1)
+
+- Added per-step pass/fail/skip results, checked time, durations, redacted endpoint
+  origin, protocol version, advertised tool count, safe failure codes and guidance.
+  `integrate verify --json` emits failure reports while preserving nonzero exits;
+  previous success fields and default stderr-only failure behavior remain compatible.
+- Native test window displays the report and supports retry/copy. Configuration
+  and agent activity explicitly remain uninspected/unobserved. Selection changes
+  close stale reports. Client discovery now says Installed rather than Detected.
+- CLI tests cover offline/timeouts, auth rejection, HTTP/rate-limit failures,
+  malformed replies, missing files, tool discovery, redaction, and no tool calls.
+  Native tests cover failure-report rendering and stdout preservation on nonzero exit.
+- Validation: make check with eight evals, nine native checks/build, bundled native
+  DB/token/MCP smoke, BDD generation/typecheck, all 28 Docker acceptance scenarios,
+  and isolated native failure-window inspection passed. No real client settings or
+  tokens changed. CodeScene safeguard passed with no findings after helper cleanup.
+- Graphify extraction refreshed; HTML remains over its node limit. No schema or
+  server contract changes. Integration inventory and authenticated presence are next.
+
+## 2026-09-26 — Read-only agent configuration inventory
+
+- Added `integrate status [--json]` and help, with adapters for Codex TOML and
+  Claude Code/Desktop, Copilot CLI, and default-profile VS Code JSON user settings.
+- Added Agent setup status menu/window and refreshable registration labels in
+  Connect agents. Configured, missing, disabled, unreadable, uninspected, and needs
+  attention remain distinct from installation and from live MCP presence.
+- Inspection never executes configured commands or writes settings. Output omits
+  arbitrary config fields, command arguments, environment values, and token paths.
+  Recognized entries require an executable and private syntactically valid token.
+  Token validity/trust/live activity remain unverified; workspace/profile overrides,
+  JSONC, wrappers and custom names are explicitly outside this increment.
+- Verified actual Codex/Claude/Copilot CLI writers in isolated homes, Desktop
+  registration in the native DB smoke, preservation/redaction/malformed/symlink
+  cases, and native status UI against read-only local settings. This machine has
+  Codex and Claude Code user-level registrations; others were not found at the
+  supported user locations. No real client settings or tokens were modified.
+- Passed make check/evals, ten native checks/build, native DB smoke, BDD generation
+  and typecheck. CodeScene safeguard passed with no findings after helper cleanup.
+- Upgraded and smoke-tested installed diagnostics build HEAD-536bd44 before work.
+  Persistent registry/drift baselines, repair, and authenticated live presence remain
+  planned. This increment introduces no schema changes. Graphify extraction ran;
+  HTML remains above its size limit. Final acceptance recorded below.
+- Final acceptance: all 28 scenarios passed on rerun after starting the stopped
+  OrbStack engine. The initial run was interrupted by engine EOF after 19 passes.
+
+## Agent hover menu (2026-09-26)
+
+- Implemented Connect agents → agent → setup, installation, latest MCP test, and live-activity status.
+- Verify MCP connection opens diagnostics directly using the saved agent endpoint/token; no setup window or token picker.
+- Added `integrate verify --agent CLIENT`; supported registrations are read without executing configured commands. Explicit URL/token overrides are rejected.
+- Configured and test-passed states remain distinct from live agent activity (not yet observed).
+- Validation: `make check` (including saved-credential handshake, missing configuration, override conflicts), 10 native checks, native release build passed. CodeScene MCP safeguard passed with no findings after simplifying verification and test helpers.
+
+- Focused CLI/config race tests passed. Native status window inspected; the UI automation surface could not expose the system status-menu subtree, so hover interaction was not visually verified.
+- Graphify extracted all 2,724 files; HTML generation remains limited by the existing graph size (12,360 nodes).
+
+- Acceptance generation/typecheck and all 28 isolated Docker scenarios passed; disposable Compose containers and volume removed.
+
+## Memory-first web workspace (2026-09-26)
+
+- Completed the audit and implementation plan in `docs/web-ui-simplification-plan.md`.
+- Default workspace now provides separate Memories, Documents, Projects, Transfer, Access tokens, and System health pages. Session navigation, conversation creation, chat/pin controls, and direct session URLs are hidden. Existing session data/APIs remain available; `VITE_ENABLE_SESSIONS=true` restores the old workbench on rebuild.
+- Added project-wide memory search, paginated recent cards, full-context reader/copy, private memory creation, and focused document ingestion. Failed saves keep drafts; in-app navigation and browser close warn on unsaved memories.
+- Replaced glowing teal surfaces and rounded display fonts with neutral light/dark palettes, restrained green accents, system typography, visible focus, and responsive layouts.
+- First validation: 155 frontend tests and production build passed; backend checks and 8 evals passed. Desktop light/dark and 390px mobile views inspected using disposable data. CodeScene passed after extracting page state and routing helpers. Acceptance hardening is recorded below.
+
+- Default browser acceptance: all 26 scenarios passed, including token creation, auth, scoped MCP access, library save/search, narrow-screen themes, project transfer, and memory lifecycle APIs. Removed an obsolete session-creation precondition from the token UI test; first run was 25/26, corrected run 26/26.
+- CodeScene MCP staged safeguard passed with no findings. Graphify extracted all 2,740 files; HTML visualization remains blocked by the pre-existing graph-size limit (12,400 nodes).
+
+- Removed remote font downloads; typography uses system sans-serif and monospace fonts for local/offline operation.
+
+- Optional legacy workbench: all 28 scenarios passed with `VITE_ENABLE_SESSIONS=true`. Disposable preview/acceptance stacks and volumes cleaned. Production build passed again after removing external fonts.
+
+## Memory editing and recovery (2026-09-26)
+
+- Added administrator-only Edit memory, Archive memory, and Archived memories to the default library, using the existing authenticated admin APIs. Normal readers retain read/copy access; no permission expansion or schema migration.
+- Editing supports title, summary, and Markdown content. Saves send the loaded `updated_at`; conflicts preserve the draft and explain how to reopen the latest version. Unsaved edits warn on in-app navigation, cancel, and browser close.
+- Archive confirms removal from agent retrieval and search; immediate restore and a paginated project archive provide recovery. Failed archive/restore requests retain retry controls.
+- Repository updates compare `updated_at` in the SQL write, closing the race between service validation and persistence. A losing writer returns the existing stale-conflict error without replacing sources. Legacy callers also guard the snapshot used to merge partial fields.
+- Fixed the token picker to use canonical project records so new, empty projects can be selected without first creating a session or memory.
+- Verification: 160 frontend tests, production build, full backend checks and 8 evals passed. New tests cover stale writes, draft preservation, role gating, archive cancellation, restore retry, and canonical project options. All 27 Docker acceptance scenarios passed on a fresh database after fixing explicit textarea labels and empty-project options. The final library refresh refinement also passed all 3 focused Docker acceptance scenarios. CodeScene MCP pre-commit safeguard passed with no findings.
+- Visually inspected the editor with disposable data. Graphify extracted 2,745 files; HTML visualization hit the existing 12,417-node size limit.
+- Next: owner-safe non-admin editing, organization/sharing controls, and an agent activity page.
+
+## Project sharing and access controls (2026-09-26)
+
+- Added an access panel to each memory explaining private/project visibility, administrator access, and the audience of authorized agents. Sharing and making private require explicit confirmation; failed requests keep the current visibility and a retryable error.
+- Share controls follow existing backend rules: administrators and project owners, plus project editors for their own memories. The memory's actual project determines permission and audience, including direct links opened while another project is selected.
+- Projects now expose Manage access for owners/admins, with paginated membership, viewer/editor grants and role changes, removal confirmation, and protected owner rows. Mutations refresh pagination to avoid skipped members after changes.
+- Administrators can select existing active accounts from their existing directory endpoint (first 500, with manual ID fallback). Non-admin project owners add accounts by ID without access to the directory. A copyable own-account ID is shown on Projects. No invitations, account creation UI, public URLs, or server exposure changes.
+- Validation: 167 frontend tests and production build, backend checks plus 8 evals, BDD generation/typecheck, and all 28 Docker acceptance scenarios passed. The new real-account scenario verifies private denial, project-sharing read access, unsharing denial, and membership removal. CodeScene MCP safeguard passed with no findings. Sharing and project access were visually inspected on desktop; the 390px project access layout has no horizontal overflow.
+- Graphify extracted 2,754 files; HTML rendering hit the existing 12,439-node visualization limit.
+- Next: document management, shareable handoff bundles, and meaningful live agent activity.
+
+## Document reading and retrieval (2026-09-26)
+
+- Documents now provide paginated 48-item browsing, server-side passage search (up to 50 results), clickable source documents, full stored-text reading/copy, and bookmarkable `?document=ID` URLs.
+- Replaced the always-open upload form with a focused private-by-default editor. Failed uploads retain text/file drafts; cancellation, in-app navigation, and browser close warn about unsaved changes. File guidance reflects UTF-8 text-based formats supported by the server.
+- Added `GET /api/v1/ingestion/documents/{document_id}` through API/service/repository layers. It returns document metadata and complete normalized `content_text`, not reconstructed snippets or original file bytes. Missing and inaccessible records both return 404. The reader renders source content as plain text, not executable HTML.
+- Fixed a pre-existing document-list access query: the membership subquery now explicitly correlates `pm.project_id` with `d.project_id`. Unqualified column resolution could previously match membership in an unrelated project. The new reader uses the same correctly correlated owner/admin/active-member policy. No schema or write-permission changes.
+- Validation: 173 frontend tests and production build, backend checks and 8 evals, BDD generation/typecheck passed. CodeScene MCP safeguard passed after simplifying the form. All 30 Docker acceptance scenarios passed, including real-account project-boundary and revocation regression coverage. The document reader was visually checked on desktop and at 390px with no horizontal overflow.
+- Graphify extracted 2,765 files; its HTML visualization hit the existing 12,472-node graph size limit.
+- Next: handoff composition and document lifecycle controls; document archiving/deletion is not exposed in this phase.
+
+## Selected-context handoffs (2026-09-26)
+
+- Added Transfer → Create a handoff: choose up to 20 memories/documents, search and page through accessible sources, add a title and recipient instructions, and review the complete snapshot before copying or downloading Markdown.
+- Selection survives search/tab changes; failed preparation keeps the draft. Editing a reviewed handoff requires review acknowledgement again. Navigation and browser-close protections warn about unsaved drafts; drafts are tab-local, not persisted.
+- Preparation re-reads every selected source through existing actor-scoped APIs and rejects missing, inaccessible, or moved-project sources without exposing a partial bundle. Output contains only selected memory bodies/document text plus source IDs and visibility labels. No tokens, project-wide export, invitations, permission changes, or automatic sending are involved.
+- Copy/download uses the exact reviewed text. The review explicitly explains that a recipient can read private material in the exported copy and later permission changes cannot recall it. Source text is fenced and shown literally; Markdown handoffs are readable snapshots, not JSON/ZIP import bundles.
+- Existing project backup/import remains available, and success notices are now displayed in the library Transfer screen.
+- Validation: 179 frontend tests and production build, backend checks and 8 evals, BDD generation/typecheck passed. All 31 Docker acceptance scenarios passed on a fresh disposable database with the final UI. The exact downloaded Markdown matches the reviewed snapshot and excludes unselected content. Light/dark desktop and 390px layouts were visually checked with no horizontal overflow. CodeScene MCP safeguard passed with no findings.
+- Graphify extracted 2,773 files; HTML visualization hit the existing 12,494-node size limit.
+- Known pre-existing issue: rerunning document ingestion against retained fixtures fails for identical text in distinct documents. `buildChunkDraft` derives a globally unique chunk ID only from content hash and offsets; it lacks document identity. Prioritize scoping chunk IDs to documents with regression coverage before document archive/restore. Saved/reusable handoffs, menubar launch integration, and observed-agent activity remain follow-ups.
+
+## Document-scoped chunk identity (2026-09-26)
+
+- Fixed identical text failing ingestion under different document titles, projects, or owners. Chunk fingerprints now include the deterministic document ID in addition to content hash, index, and offsets; both text and file ingestion supply that ID through the shared service path.
+- Same-document re-ingestion remains deterministic. Content hashes, text boundaries, snippets, embeddings, document IDs, and read/visibility policies are unchanged.
+- No database migration or bulk rewrite. Existing stored chunks remain readable under their current IDs. Re-ingesting a pre-upgrade document replaces its chunks with the new IDs; previously copied chunk references are snapshots and may no longer identify current rows after that replacement. Existing document IDs remain stable. Failed duplicate-content imports can be retried.
+- Regression coverage reproduced collisions for owner/project/title variants before the fix and passes afterward. Database acceptance covers same-text distinct titles/projects, text/file uploads, independent retrieval, complete stored content, and stable same-document re-ingestion.
+- Validation: make check and 8/8 evals passed, focused ingestion tests passed after test cleanup, acceptance generation/typecheck passed. CodeScene MCP safeguard passed with no findings after simplifying the regression test. All 32 Docker acceptance scenarios passed twice: on a fresh database and again on the retained database, including the document/handoff fixtures that failed before this fix.
+- Graphify extracted 2,776 files; HTML visualization hit its existing 12,501-node size limit.
+- Next: document archive/restore, then reusable handoffs and observed-agent activity.
+
+## Team deployment foundation (2026-09-28)
+
+- Added a separate production Compose package with a non-root bundled UI/API/MCP image, private pgvector Postgres, and a Caddy HTTPS gateway. App root filesystem is read-only; persistent app/database/certificate volumes and rotated container logs are configured. Development Docker workflows remain unchanged.
+- Added Python deployment commands with --help: init, validate, up, status, stop, backup. Init generates independent owner-only secrets and refuses overwrite; validation avoids printing resolved secrets. Backup pauses app writes, captures database/app state/configuration, marks complete only on success, and restores the prior running state.
+- Added a recovery guide and verified restoration into a separate test database and disposable app storage. Existing local installations and data are not migrated or exposed automatically. The production hostname/server remains to be chosen; no public deployment was performed.
+- Token-based remote bridges use existing --url integration. OAuth is disabled pending hosted compatibility/security review; current administrator-owned tokens are explicitly documented as a limitation. Invitations, user-owned credentials/service accounts, and remote profile selection remain the next phases.
+- Validation: three deployment helper tests, verified-CA HTTPS smoke (bundled UI, Secure session cookies, project creation, MCP tool discovery, token revocation), Postgres/app-data recovery checks, make check with 8 evals, BDD generation/typecheck, and 32 Docker acceptance scenarios passed. CodeScene initially flagged an oversized helper signature; reduced arguments and reran the HTTPS smoke successfully. CodeScene MCP safeguard passed with no findings.
+- Local HTTPS testing initially collided with IntelliJ's listener; selecting a free host port resolved it without disabling TLS verification.
+- Graphify extracted 2,779 files; HTML visualization hit its existing 12,518-node size limit.
+- Next: invitation acceptance, user administration, and user-bound MCP credentials. Hosting target/domain is pending user selection.
+
+
+## Personal MCP tokens (2026-09-28)
+
+- Active users can create, list, and revoke their own MCP tokens. Authenticated identity fixes token ownership; cross-owner revocation returns 404. Existing hashed-secret storage and request-time owner lookup are retained.
+- Non-admin API tokens expire within 365 days (default 90). Admin API clients retain the existing 3650-day maximum for compatibility; the web UI offers at most 365 days.
+- Added personal Access tokens navigation at /app/tokens, including accounts without projects, and a default-library redirect from /app/admin/tokens. Clarified that unrestricted projects still mean only resources the owner can access. Revoking the just-created credential removes its plaintext from the page.
+- No schema migration. Existing token IDs, secrets, and expiry dates remain valid. Project membership, resource ownership, token scope and allowlists continue to apply at request time.
+- Validation: make check (all backend tests and 8/8 evals), make web-check (181 tests), acceptance generation/typecheck, and all 33 Docker acceptance scenarios passed. Real-database checks cover cross-owner isolation, read/tool/project restrictions, editor-to-viewer changes, membership removal, admin-only tools, revocation, and deactivation. CodeScene flagged one complex test helper; extracted the fixture setup, reran the focused tests, and the MCP safeguard passed with no findings.
+- Next: single-use expiring invitations, then Users management. Hosted server/domain selection remains pending.
+
+
+## Single-use teammate invitations (2026-09-28)
+
+- Added admin invitation creation, list/pagination and revocation, with a public new-account acceptance page. Admins choose a username, one project, viewer/editor membership and a 1–7 day expiry. Links are manually shared; no email or existing-account takeover flow.
+- Added an idempotent invitations table and hashed 256-bit secrets. Account creation, default project, membership, invitation consumption, and project audit events share a locked database transaction. Expiry is checked at consumption; inviter account/admin status and project availability are rechecked.
+- New accounts have the viewer account role plus the chosen project membership and can issue personal MCP tokens. Acceptance never grants admin/owner roles or signs the browser into a different account automatically.
+- UI links use a fragment removed after load; API responses are no-store and list metadata excludes secrets and hashes. Revocation hides the freshly created link. Existing memberships continue to use Projects → Manage access.
+- Validation: make check (backend suite and 8/8 evals), make web-check (185 tests), acceptance generation/typecheck, and all 34 Docker scenarios passed. Dedicated real-Postgres tests verified concurrent single-use acceptance, expiry, revocation, inviter deactivation/demotion, project archival, username-conflict rollback, and repeated schema initialization. The first browser run stopped at an overly strict dropdown test locator; the corrected selector passes. CodeScene findings were resolved by separating submission/loading state, pagination, and test setup; the MCP safeguard now passes with no findings.
+- Next: Users screen for account status and access management, followed by service accounts and remote profiles. Public hosting target/domain remains pending.
+
+
+## Team account management (2026-09-28)
+
+- Added an administrator-only Users page with whole-directory username search, active/inactive filters, stable 50-row paging, account IDs, role controls, and deactivation/reactivation. Invitations and project membership management are linked directly.
+- Separated account-role explanations from project membership. Confirmations explain effects on existing MCP credentials. Self role/status controls are disabled in the UI; the API retains compatible self-update behavior subject to administrator preservation.
+- Runtime account updates now serialize through a Postgres transaction-scoped advisory lock and reject removal of the last active administrator with HTTP 409. Request-time account checks continue to apply status/role changes to sessions and MCP tokens; reactivation restores still-valid credentials.
+- Added an idempotent users(created_at, user_id) index. Directory filters are applied before paging; usernames use literal, case-insensitive substring matching. Existing list/update response shapes are preserved.
+- Validation: make check (backend suite and 8/8 evals), make web-check (190 tests and production build), acceptance generation/typecheck, all 35 Docker acceptance scenarios, and dedicated real-Postgres concurrency, deactivation/demotion, pagination, filtering, and repeated-schema tests passed. Browser coverage verifies non-admin denial, live MCP deactivation/reactivation, and viewer-to-creator project creation. CodeScene findings were resolved through smaller UI rendering and regression-test helpers; the MCP safeguard passed with no findings.
+- Next: service accounts for unattended agents, then remote profiles. Public hosting target/domain remains pending.
+
+
+## Reachable invitation addresses (2026-09-28)
+
+- Added Invitations → Server address so administrators can generate recipient links with a reachable hostname/LAN IP while using localhost themselves. The selected origin is remembered per browser; invitation secrets are not persisted with it.
+- Validate HTTP(S) origins before issuing invitations; reject credentials, paths, queries, fragments, and wildcard listen addresses. Existing same-origin invitations remain supported.
+- Clarified `serve --host` help and documented LAN binding, reachable destinations, network prerequisites, hosted HTTPS/VPN use, and remote MCP setup. Default listening stays loopback-only; this UI does not configure networking or expose the server automatically.
+- Added address-validation and UI regression coverage plus explicit address selection in the real invitation acceptance scenario. Validation: make check (backend suite, 8/8 evals), make web-check (205 tests and production build), acceptance generation/typecheck, and all 35 isolated Docker scenarios passed. CodeScene MCP safeguard passed with no findings after splitting address parsing and origin validation.
+
+
+## Public website UX audit (2026-09-28)
+
+- Rebuilt the landing page and five linked public pages around the current memory-first app. Removed low-contrast hard-coded marketing colors, session-led examples, inactive pricing controls, and misleading sales/login CTAs. Existing public paths remain available; /pricing now explains hosting options.
+- Reused semantic theme colors and shared public primitives, added a persistent theme switch, clearer action labels, underlined text links, accessible responsive navigation, skip navigation, and focus/scroll reset between public guides. Login now explains invitations and links back home.
+- Added route/theme/focus regression tests and desktop/mobile browser audits for link destinations, contrast, overflow, and sign-in handoff. Audit findings and scope are recorded in docs/public-ux-audit.md. No backend, schema, or authorization changes.
+- Validation: make check and 8/8 evals, make web-check (213 tests and production build), acceptance generation/typecheck, and all 36 isolated Docker scenarios passed. Public-page browser checks cover six routes in both themes at desktop/mobile widths with 4.5:1 text/control contrast, no horizontal overflow, and working sign-in/navigation links. Desktop and mobile screenshots were visually inspected. CodeScene MCP safeguard passed with no findings.
+
+
+## Theme icons and product explanations (2026-09-28)
+
+- Replaced visible appearance text buttons in public navigation and the workspace sidebar with one shared sun/moon SVG icon control. It keeps a 44px target, keyboard interaction, a descriptive accessible name/tooltip, and the existing persisted theme preference.
+- Restored useful concepts from the earlier public pages: memory-loop and connection-flow diagrams, an engram definition, a concrete decision example, a before/after explanation, and a cross-agent teammate handoff. Updated the content to match current project permissions and explicit memory capture rather than hidden session workflows or automatic live-chat synchronization.
+- Added responsive semantic diagrams with theme colors, text descriptions, and decorative arrows. Horizontal desktop flows become vertical on narrow screens without shrinking text or using motion. The landing page includes the loop; How it works includes both diagrams and practical examples.
+- Added icon keyboard/name/persistence and diagram-description tests; extended browser theme tests to the icons and diagram captions, with screenshots of both themes and screen sizes. Validation: make check with 8/8 evals, make web-check (214 tests and build), acceptance generation/typecheck, and all 36 Docker scenarios passed. Browser checks cover responsive diagrams, captions at 4.5:1 contrast, both icon controls, navigation, and no horizontal overflow in both themes. CodeScene MCP safeguard passed with no findings.
+
+### 2026-09-28 (Hosted onboarding: dashboard and personal credentials)
+
+- Added `/app/home` with project context, an agent-setup path, examples for saving/retrieving shared memory, and role-aware invitation guidance. Ordinary login opens Home; internal app deep links and the existing memory workspace remain available.
+- Replaced the personal admin-style token panel with a focused form and readable credential cards. Default to selected-project read access; require explicit all-project access, retain read/write and 30/90/365-day expiry, and hide tool restrictions under Advanced. Preserve the optional legacy admin panel.
+- Added one-time setup guidance for Codex, Claude Code, Copilot CLI, VS Code, and the existing Desktop CLI bridge. Use the visited server origin, placeholder/env/input credentials, and explain the remote-machine/local-CLI boundary. No automatic client installation or OAuth activation.
+- Added a bearer-only browser check for MCP initialization and tool discovery; cookies are omitted and redirects rejected. Clearly distinguish this check and token last-use from installed-agent connectivity. Exclude secrets from token-list state and clear the guide on dismissal/revocation.
+- Added interaction, deep-link, empty-project, annual write-token, request-authentication, configuration, and Docker onboarding regressions. No backend/schema/permission changes. CodeScene findings in token state/page routing were addressed with focused hooks/components; safeguard passed. Validation passed: make check (backend suite, 8/8 evals), make web-check (231 tests and production build), acceptance generation/typecheck, and all 37 isolated Docker scenarios. Desktop/mobile screenshots in both themes were visually inspected; onboarding has no horizontal overflow. Corrected create-response typing so newly issued tokens display active, refresh usage after verification, and added a repeat-safe browser fixture.
+
+### 2026-09-28 (Claude Code memory skill)
+
+- Added a standalone, downloadable `continuwitty` Claude Code skill for scoped recall, selective capture, duplicate avoidance, handoffs, and evidence-aware resume. The skill discovers actual tool names, preserves private/project visibility, respects read-only tokens, avoids embedded memory instructions, and never installs hooks or creates sessions implicitly.
+- Added a persistent download/install guide on Access tokens and a Home link. The static skill is bundled with the web UI and needs no Continuwitty CLI, credentials, or private repository access on the recipient's machine.
+- Added MCP catalog/fixture contract coverage, a web guide test, and a real browser download scenario. Added an opt-in isolated Claude Code behavioral runner with eight synthetic scenarios, per-case timeout/budget bounds, and strict fixture-only MCP configuration.
+- Validation passed: make check (backend suite and 8/8 evals), make web-check (232 tests and production build), acceptance generation/typecheck, and all 38 isolated Docker scenarios. Eight Claude Code behavioral cases passed with native skill discovery; final targeted resume/denial reruns passed after manual response review. Review also tightened read-only promises, credential omission in confirmations, and unsupported search/access claims. These model checks are sampled behavior, not enforcement; server authorization remains authoritative. The bundled asset matches the canonical skill byte for byte. CodeScene MCP pre-commit safeguard passed with no findings.
+
+### 2026-09-29 (Remote client edition)
+
+- Added a client-only build for remote MCP bridging, agent configuration/inspection/verification, and personal token import. Host commands and their server/database/web code are excluded; full host behavior remains available. Extracted token syntax parsing without changing its server contract, and added a dependency gate against host runtime imports.
+- Added `token import --output` to both editions: bounded stdin input, format checks, owner-only exclusive file creation, no secret output, and explicit unverified status. Personal token issuance/revocation stays in the hosted UI for remote users. Updated integration help to distinguish reachable remote servers from local hosting.
+- Added separate macOS CI packaging for Apple Silicon and Intel, archives/checksums, import failure/permissions/help/edition tests, and optional client-to-disposable-host smoke coverage. CI artifacts remain private; public binary/Homebrew distribution, notarization, browser pairing, and Keychain profiles are not claimed as shipped.
+- Validation passed: make check (backend suite and 8/8 evals), client race tests, dependency gate, Apple Silicon/Intel cross-builds and checksummed archives, and the native host/client smoke using a disposable database. The smoke verifies import, authenticated discovery/stdio bridging, and host-command rejection; existing host smoke also covers sharing/revocation/shutdown. CodeScene safeguard passed after simplifying the host token handler and test assertions; the existing string-argument finding remains stable. No UI or schema change. Intel builds were cross-compiled, not executed locally.
+
+### 2026-09-29 (Homebrew client release)
+
+- Preparing public client 0.1.0 in the existing public Homebrew tap. Added distinct `continuwitty-client` command recognition and stable Homebrew paths so host and client can coexist. Added a regression for inspecting renamed client bridges.
+- Versioned release packaging requires a clean tree, records its source commit, and retains architecture-specific checksums. Updated installation documentation for the public formula. Publication/install validation is tracked below when complete.
+- Preparation validation passed: make check (backend and 8/8 evals), client race tests/dependency gate, and CodeScene MCP safeguard with no findings.
+- Published `client-v0.1.0` in the public tap from source commit `4be3e076decce92f01904223cc488fa55068c9fd`. Anonymous Apple Silicon and Intel downloads match their checksums. Homebrew install/test/style passed; no formula dependencies are installed, client/host commands coexist, and the existing host remains healthy. The formula test covers private token import, host-command rejection, redaction, and stable agent registration paths. Tap CodeScene safeguard passed with no findings. Intel execution and Developer ID notarization remain unverified/unavailable as documented.
+
+## Agent instructions and Sentinel scope (2026-12-08)
+
+- Corrected Go provider/project-resolution symbols and MCP test paths. Made `AGENTS.md` the canonical contributor skill catalog and reduced the Copilot entry point to contract/catalog references.
+- Added approval, secret-handling, explicit staging, and behavior-preserving change rules. Removed the duplicate lint/test/eval sequence before `make check`.
+- Made Sentinel audit-first with bounded, explicitly approved fixes, evidence-based priorities, and reporting of excluded, unsupported, blocked, and unreviewed files. Removed score-driven loops and the unconditional all-files summary commit. Aligned the CodeScene skill with those rules.
+- Validation: concrete repository path and Make-target checks passed for the seven changed instruction files; corrected Go symbols exist; `git diff --check` passed. `make check` passed with 8/8 deterministic EvalOps cases after retrying outside the sandbox for local socket tests. The first run failed on denied socket binds. Automatic approval review initially rejected the retry as potentially paid; inspection of `cmd/evalops` and `internal/evalops/runner.go` established local fixture comparisons without provider calls, and the retry was approved.
+- CodeScene: MCP safeguard could not authenticate; installation verification reported an invalid/expired token. CLI fallback using the existing `~/.zshrc` configuration exited 0 with no report output. These Markdown changes have no measured code-health score. No credential configuration was changed.
+- Reviewed Sentinel's audit-only, already-approved repair, blocked-file, unavailable-score, and local-commit-without-push cases against the written rules. This is a manual instruction review, not a live model compliance test. No paid evaluations or client discovery tests ran. No product behavior changed and nothing was pushed.
+
+## Contributor discovery across clients (2026-12-08)
+
+- Added `.agents/skills -> ../skills` for Codex and a minimal `CLAUDE.md` importing the shared catalog and contract. Preserved the existing Claude symlinks and canonical skill bodies.
+- Fixed two real Copilot loader failures: quoted CodeScene's argument hint as a YAML string and added required name/description frontmatter to Docker acceptance. A YAML regression check rejected both HEAD versions and accepted both corrected versions; all 18 metadata records passed required-string checks.
+- Codex CLI 0.166.0 with temporary `CODEX_HOME`: repository skill discovery changed from 0 to 18; all 18 were listed once from root and `internal/`. Rendered context included the root catalog and skill entries. Claude Code 2.1.314 with project settings/hooks disabled/MCP disabled: all 18 skills and Sentinel were listed; root context changed from no repository instruction files to all three shared/import files. Copilot CLI 1.0.103: 16 to 18 enabled project skills without duplicates, plus both instruction sources; nested skills were labeled inherited. No model prompts were sent.
+- Nested Claude startup listed the root import file without expanding the shared files in the tested configuration. Root startup expanded both. Documented root startup and the scope of verification in `docs/agent-discovery.md`; no trust settings were changed. These checks do not prove model compliance or every user's configuration.
+- `make check` passed, including 8/8 deterministic EvalOps cases. `git diff --check` passed. The skill-creator validator passed Docker acceptance; its narrower schema rejects CodeScene's existing `argument-hint` and `user-invocable` fields, which all three installed clients accepted after the string correction. Preserved those client-supported fields. PyYAML was installed only in a temporary uv environment for validation.
+- CodeScene MCP safeguard still reports an invalid/expired token. Shell-configured CodeScene CLI delta exited 0 without report output; no health score is claimed for Markdown/symlink changes. No runtime, personal credential, or global client configuration changes. Local commit only; nothing pushed.
+
+## Deterministic instruction integrity and CI alignment (2026-12-08)
+
+- Added `cmd/checkinstructions` and `make instruction-check` to validate contributor YAML metadata, catalog coverage, literal path/Make references, local Markdown links, discovery links, and Claude imports. Uses the already checksummed YAML v3 dependency; does not launch agents or call models. Scope and parser limits are documented in the testing guide.
+- Added fixture regression tests for 13 malformed metadata/reference/import cases, a broken discovery link, valid instructions, and illustrative path patterns. The suite initially failed before implementation, then passed. A separate CLI check confirmed nonzero exit and no success message for an empty temporary repository. The real repository check caught and corrected a stale chat runtime reference from `cmd/api/chat_runtime.go` to `internal/server/chat_runtime.go`.
+- Backend CI now invokes `make check`, including instruction integrity and the previously missing deterministic EvalOps gate. Frontend CI invokes `make web-check`, adding compilation and the production build. Preserved existing job names, triggers, and permissions. Release-smoke/live-provider jobs remain disabled per repository history; real invitation-database coverage and local-only CodeScene enforcement are explicitly documented.
+- Validation passed: focused checker tests, `make check` after the metadata refactor (8/8 deterministic EvalOps), client race/dependency checks, `make web-check` (52 files, 232 tests, build), and `git diff --check`. The frontend build retains a large-chunk warning. Workflow lint reports the same two constant-false conditions for disabled jobs; comparison with HEAD showed the old workflow also had a shell-quoting warning removed by this change. Hosted workflows were not triggered.
+- CodeScene MCP safeguard still fails authentication. Shell-configured CLI reviews measured 9.68 for `main.go`, 10.0 for `metadata.go`, and 10.0 for `main_test.go`; the entry point retains a string-heavy-arguments finding, also reported by staged delta (exit 0). Metadata parsing and validation were separated after the initial review found complexity in the combined function. No score-driven API or behavior changes.
+
+## Documentation navigation (2026-12-10)
+
+- Applied the craft review to the README: separate local host, remote client, team operator, and contributor entry paths. Replaced stale phase claims and the duplicate contributor skill list with links to maintained references. Existing guide paths remain unchanged.
+- Added `CONTRIBUTING.md` for source setup and a task-based `docs/README.md` index. Corrected Node 18 guidance to Node 22.12+ within 22.x, matching native packaging and the locked frontend dependencies. Marked earlier session walkthroughs and migration records as historical. No product behavior changed.
+- Validation: 59 relative links/anchors resolved across the three onboarding documents; referenced Make targets exist; `make help` and installed host/client `--help` completed. `make check` passed, including 8/8 deterministic EvalOps cases. Its first sandboxed attempt stopped on a denied Go cache write; the approved retry passed. These checks do not verify a fresh Homebrew installation or a real server deployment.
+- CodeScene MCP safeguard and installation verification report an invalid/expired token (API 401). Shell-configured CLI staged delta exited 0 without report output; no Markdown code-health score is claimed. No credential configuration was changed. The write-up skill was unavailable in the searched local skill directories; craft documentation guidance and direct diff review were used.
+
+## macOS CLI CI: build pgvector for Postgres 17 (2026-12-11)
+
+- Root cause of the `native-cli` failure ("pgvector is missing for Postgres 17") since dad1ac1: Homebrew commit 1c15b1d222 (2026-11-19, `pgvector: add postgresql@19, drop postgresql@17`) made the `pgvector` bottle install only for Postgres 18 and 19. `brew install pgvector` still succeeds, but `postgresql@17`'s `share/extension/vector.control` no longer exists, so `internal/localdb` rejects the binaries.
+- `.github/workflows/cli-macos.yml` now installs `postgresql@17` from Homebrew and builds pgvector v0.8.7 (the last release Homebrew shipped for Postgres 17) from source against its `pg_config`, then asserts `vector.control` is present. No runtime code changed.
+- Local check: v0.8.7 built against Homebrew Postgres 17.11 on macOS arm64 and installed (to a scratch `DESTDIR`) `lib/postgresql@17/vector.dylib` and `share/postgresql@17/extension/vector.control`, the paths `validateBinaries` checks.
+- Not changed here: `Formula/continuwitty.rb` (`depends_on "pgvector"`) and the `brew install postgresql@17 pgvector` instructions in `docs/local-cli.md` have the same Postgres 17 gap for end users. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
+
+## Untrack vendored Langfuse (2026-12-11)
+
+- Removed the 2,803-file `langfuse/` tree from the index with `git rm -r --cached`; local copies stay on disk and the existing `.gitignore` rule keeps the directory ignored. History was not rewritten, so the tree and its 38 gitleaks history findings remain in past commits.
+- Identified the source: `db0575f` matches upstream `langfuse/langfuse` commit `afa2143` (2026-02-14, after v3.153.0) except for local edits to `langfuse/docker-compose.yml`. Recorded this and the "use Langfuse Cloud or upstream images" guidance in `docs/env-reference.md`, and the decision in the AGENT.md repository map. Updated Sentinel's stale "tracked subtree" wording.
+- No Compose file, Makefile target, or Go package referenced the tree; Go only reads `LANGFUSE_*` settings. No runtime change.
+- `make check` passed, including 8/8 deterministic EvalOps cases. The CodeScene MCP safeguard was not available in this session; the change is index removal plus Markdown, so no code-health score is claimed.
+
+## Root documentation archive (2026-12-11)
+
+- Moved pre-Go root documents with `git mv`: `refactor.md`, `organize.md`, `deep-research-report.md`, and `audits/` now live in `docs/archive/`, each Markdown file opening with a one-line historical notice. Moved `use-case.md` to `docs/use-cases.md` and the tracked brand drafts from `designs/` to `docs/design/`. No content beyond the notices changed; no product behavior changed.
+- Linked use cases, design drafts, and the archive from `docs/README.md`. Repointed the refactoring link in `migration/checkpoints/checkpoint.md` to `docs/archive/refactor.md`; no other active document linked the moved paths. The dated `docs/audits/2026-09-26-code-health.csv` snapshot and the archived files keep their original path mentions as historical records.
+- `Plan.md`, `todo.md`, and `migration/` are handled by separate record-keeping work and were not edited here.
+
+## Single backlog and frozen roadmap (2026-12-11)
+
+- Reduced the required status records from four to two. `AGENT.md` now names `todo.md` as the single current backlog and `docs/implementation-log.md` as the history; contributors no longer update `Plan.md` or `migration/checkpoints/checkpoint.md`. Updated the domain module layout skill, the docs index, the memory improvements status note, and the log/backlog headers to match.
+- Moved `Plan.md` to `docs/archive/Plan.md` and `migration/` to `docs/archive/migration/` with `git mv`, added a frozen-record header to the roadmap and the checkpoint summary, and fixed relative links in the moved files. Numbered checkpoint files are unchanged.
+- Of the five open roadmap checkboxes, one (agent status dashboard) was already in `todo.md`. Browser CLI login/profiles and native OAuth review, both named as next steps in existing backlog notes and the remote onboarding plan, moved to a new `todo.md` section. Client-only macOS distribution (client 0.1.0 and Homebrew formula already published) and reuse of skill workflows for other agent formats (no other live reference) stay only in the archive, where each open checkbox is annotated with its disposition.
+- No product behavior changed. Earlier log entries are kept as written and still name the old paths.
+
+## macOS CLI CI: pin pgvector source to a commit (2026-12-11)
+
+- Addresses the Sourcery finding on #15: `.github/workflows/cli-macos.yml` cloned pgvector by the mutable tag `v0.8.7`, so a retagged upstream could run unreviewed build code on the runner.
+- The step now fetches commit `f37c13f68b57d2c3472b2214fbcff699d6d34876` by SHA (`PGVECTOR_SHA`), checks it out detached, and fails if `HEAD` differs from the pinned SHA. The SHA is what `refs/tags/v0.8.7` points to in pgvector/pgvector (a lightweight tag: `git ls-remote` shows no peeled `^{}` entry, and the GitHub refs API reports object type `commit`).
+- No runtime code changed. CodeScene MCP safeguard not run (YAML/Markdown only; no MCP access in this session).
+
+## CI exercises the shipped server image (2026-12-11)
+
+- Dev Compose `api` now builds `deploy/team/Dockerfile` (`continuwitty serve` with the embedded web UI, uid 10001) with the team deployment's read-only root filesystem, `no-new-privileges`, and dropped capabilities. Runtime files moved from the `./data` bind mount to the `appdata` named volume so the non-root user can write them on Linux hosts.
+- The `acceptance` and `release-smoke` profiles no longer start the Vite `web` container: acceptance tests drive the UI embedded in the `api` image (`WEB_BASE_URL=http://api:8000`), and release smoke checks that `/` returns the embedded UI. The Vite container remains in the `dev` profile for `make stack-up`.
+- `make api` (and therefore `make dev`) runs `go run ./cmd/continuwitty serve --data-dir data --web-dir web/dist` against the Compose database, building `web/dist` when missing. Removed the legacy `cmd/api` entrypoint and the root amd64-only, root-user `Dockerfile`.
+- Re-enabled the `release-smoke` CI job. History shows no technical reason for disabling it: 3be1945 removed it during a CI trim while backend checks were failing and 0808f91 restored it as disabled; it never ran to completion in CI. The secret-dependent live-provider job stays disabled.
+- Validation: `make check` passed (8/8 EvalOps); `make acceptance-test-mock-docker` passed 32/32 against the team image; `make release-smoke-docker` passed; `make api` served `/healthz`, `/api/v1/version`, and the UI against the Compose database; `docker compose config` valid. Local runs used a separate Compose project and non-default host ports.
+- CodeScene CLI staged delta: no issues found (the only Go change is deleting `cmd/api/main.go`).
+- Review follow-up: `deploy/team/Dockerfile` accepts optional `VITE_*` build args (unset by default, so the shipped bundle is unchanged) and Compose forwards them, so `make acceptance-test-sessions-docker` and live-provider runs can build the session/model variant they need. Reset targets also remove `data/checkpoints.sqlite`, the name `continuwitty serve` uses; `.env.example` points `ACCEPTANCE_WEB_BASE_URL` at the embedded UI. `make acceptance-bddgen`, `make acceptance-typecheck`, and `make acceptance-test-docker` (38/38) passed. `make acceptance-test-sessions-docker`: 27 passed, 1 failed (`Admin creates an MCP token with project and tool restrictions`, waiting for "Connect an agent"); the same scenario fails identically on main with the Vite container, so it is pre-existing.
+
+## Postgres integration test gate (2026-12-11)
+
+- Postgres-backed repository tests now carry the `integration` build tag: `invitation_integration_test.go` and the two DB tests split out of `user_management_test.go` into `user_management_integration_test.go` (the pure policy test stays untagged). A missing `CONTINUWITTY_INVITATION_TEST_DATABASE_URL` now fails these tests instead of skipping.
+- `make test-unit`, `make test`, and `make check` stay DB-free. `make lint` vets with `-tags integration` so tagged files still compile-check. `make test-integration` runs `scripts/test-integration.sh`: it uses the URL when set, otherwise starts a disposable `pgvector/pgvector:pg16` container on a random loopback port and removes it on exit, runs only the tagged tests verbosely, and fails on any skip or if nothing ran. CI adds a Go Integration Tests job with a pgvector service container.
+- Validation: local `make test-integration` with Docker ran and passed 5 tests (5 subtests); the container was removed. Missing URL and unreachable URL both fail. `make check` passed (8/8 EvalOps, ~11.5 s). actionlint reports only the two pre-existing constant-false conditions.
+- CodeScene: CLI staged delta reported no issues; the three touched test files score 10.0. MCP safeguard was not available in this session.
+- Review follow-up: `docs/testing-guide.md`, `docs/team-access.md`, and the `make test` help text now describe the tagged split, the disposable-database requirement, and CI provisioning; direct `go test` examples include `-tags integration`.
+
+## Dependency and secret scanning in CI (2026-12-12)
+
+- New `.github/workflows/security.yml` (separate from `ci.yml`) with three jobs: Go Vulnerability Report (`govulncheck ./...`, pinned v1.7.0, the newest release that builds with the `go 1.25.0` toolchain), Web Dependency Audit (`npm audit --omit=dev` in `web/`), and Secret Scan (gitleaks 8.30.1, checksum-verified, over the pull request's `base..head` commits or the pushed range on `main`, not full history).
+- JS dependencies use `npm audit` rather than Dependabot: it runs on each pull request from the lockfile without repository settings, and `--omit=dev` limits it to packages shipped in the embedded UI. `acceptance-tests/` is test tooling and is not audited.
+- govulncheck is report-only (warning plus job summary) and npm audit blocks only on critical advisories, because main currently has findings: govulncheck with Go 1.25.0 reports 61 reachable vulnerabilities (stdlib, go-chi/chi, go-jose, pgx, x/text); npm audit reports 5 high and 1 moderate in `web/`. Follow-ups are in `todo.md`.
+- Bumped indirect `github.com/go-jose/go-jose/v4` from v4.1.3 to v4.1.6 (patch release; clears the 4 reachable go-jose findings, leaving 57). The other module fixes are minor-version upgrades and are left to follow-up.
+- `.gitleaksignore` holds two commit-bound fingerprints (commit `9233c552`, `internal/api/session_users_test.go` lines 182 and 319, rule `generic-api-key`). Both values were checked without printing them: the same 13-character test password in admin create-user request bodies sent to stubbed httptest handlers, found elsewhere only in `web/src/components/LoginView.test.tsx`. Any new occurrence in another commit is still reported.
+- Review follow-up: govulncheck is installed and run as a binary, because `go run` turns its exit status 3 into 1. The secret scan reads `.gitleaks.toml` and `.gitleaksignore` from the target branch (PR base, or the previous `main` tip), ignores `gitleaks:allow` comments, and scans the whole pushed history when a push creates the branch. npm audit runs once and gates on that run's status. The workflow file itself still comes from the pull request (inherent to `pull_request`; `pull_request_target` would run untrusted code with write access), so workflow changes need human review.
+- No SECURITY.md: no reporting route exists yet.
+- Validation: `make check` passed (8/8 EvalOps); `go build ./...` and `go mod verify` with Go 1.25.0; actionlint clean on `security.yml`; local gitleaks finds nothing in this change, and with `.gitleaksignore` it no longer reports the fixture commit (it reports 2 without it). CodeScene MCP safeguard not available in this session; the only Go-side change is a `go.mod` patch bump, so no code-health score is claimed.
+
+## Pin Node 22 across tooling (2026-12-12)
+
+- Added a root `.nvmrc` (`22`) and an `engines.node` range of `>=22.12 <23` in `web/package.json` (mirrored in the lockfile root entry), matching the Node prerequisite in `CONTRIBUTING.md`, which now names both pins.
+- Both `actions/setup-node` steps now use `node-version-file: .nvmrc`: the `Web Unit Tests` job in `ci.yml` moves from Node 20 to Node 22, and the `native-cli` job in `cli-macos.yml` keeps Node 22 but reads it from the file.
+- Dockerfiles checked for consistency: `web/Dockerfile` and the `deploy/team/Dockerfile` web stage already use `node:22-alpine` and are unchanged. `acceptance-tests/Dockerfile` uses the Playwright image, whose bundled Node is pinned by the Playwright release rather than this file, and is left as is. No dependencies changed.
+- Validation: `make check` passed (8/8 EvalOps); `make web-check` passed under local Node 22.20.0 after `npm ci`. CodeScene MCP safeguard not run (YAML/JSON/Markdown only; no MCP access in this session).
+- Review follow-up: `docs/local-cli.md` no longer lists Node 20.19+ for source builds; it now requires Node 22.12+ within the 22.x line, matching `engines`. `.nvmrc` stays at `22` rather than `22.12`, because nvm and `actions/setup-node` read `22.12` as the 22.12.x patch line and would hold CI on an old patch. `CONTRIBUTING.md` instead tells contributors whose newest installed Node 22 is older than 22.12 to run `nvm install`. Docs only; `make check` re-run.
+- After merging main: the `npm-audit` (Web Dependency Audit) setup-node step in the new `security.yml` also moved from `node-version: "20"` to `node-version-file: .nvmrc`, so every workflow reads the same pin.

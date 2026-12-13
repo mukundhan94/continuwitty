@@ -1,0 +1,71 @@
+name: macOS CLI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  remote-client:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test client edition without host dependencies
+        run: make client-test
+      - name: Package both macOS architectures
+        run: make client-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: continuwitty-client-macos
+          path: bin/client-release/
+  native-cli:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Native database dependencies
+        env:
+          PGVECTOR_SHA: f37c13f68b57d2c3472b2214fbcff699d6d34876
+        run: |
+          brew install postgresql@17
+          PG_CONFIG="$(brew --prefix postgresql@17)/bin/pg_config"
+          git init --quiet "$RUNNER_TEMP/pgvector"
+          git -C "$RUNNER_TEMP/pgvector" fetch --quiet --depth 1 https://github.com/pgvector/pgvector.git "$PGVECTOR_SHA"
+          git -C "$RUNNER_TEMP/pgvector" checkout --quiet --detach FETCH_HEAD
+          actual="$(git -C "$RUNNER_TEMP/pgvector" rev-parse HEAD)"
+          if [ "$actual" != "$PGVECTOR_SHA" ]; then
+            echo "::error::pgvector HEAD $actual does not match pinned $PGVECTOR_SHA"
+            exit 1
+          fi
+          make -C "$RUNNER_TEMP/pgvector" PG_CONFIG="$PG_CONFIG"
+          make -C "$RUNNER_TEMP/pgvector" install PG_CONFIG="$PG_CONFIG"
+          test -f "$("$PG_CONFIG" --sharedir)/extension/vector.control"
+      - name: Native lifecycle and CLI tests
+        run: CONTINUWITTY_TEST_POSTGRES_BIN="$(brew --prefix postgresql@17)/bin" go test -race ./internal/localdb ./internal/localstate ./internal/cli ./internal/server
+      - name: Native menu bar tests and bundle
+        run: make menubar-test menubar-build
+      - name: Build bundled CLI
+        run: make cli-build client-build
+      - name: End-to-end native server and MCP smoke
+        run: python3 scripts/cli-smoke.py
+        env:
+          CONTINUWITTY_SMOKE_CLIENT: bin/client/continuwitty
+      - uses: actions/upload-artifact@v4
+        with:
+          name: continuwitty-macos-${{ runner.arch }}
+          path: |
+            bin/continuwitty
+            bin/Continuwitty.app

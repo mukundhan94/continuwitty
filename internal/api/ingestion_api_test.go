@@ -20,7 +20,8 @@ import (
 )
 
 type fakeIngestionService struct {
-	ingestTextFn func(
+	readDocumentFn func(context.Context, ingestion.ReadDocumentRequest) (*models.DocumentDetail, error)
+	ingestTextFn   func(
 		ctx context.Context,
 		request IngestionTextRouteRequest,
 	) (ingestion.DocumentIngestResponse, error)
@@ -479,4 +480,11 @@ func newIngestFileMultipartRequest(t *testing.T, input ingestFileMultipartReques
 	request := httptest.NewRequest(http.MethodPost, input.path, body)
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	return request
+}
+
+func (service fakeIngestionService) ReadDocument(ctx context.Context, request ingestion.ReadDocumentRequest) (*models.DocumentDetail, error) {
+	if service.readDocumentFn == nil {
+		return nil, ingestion.ServiceError{Detail: "Document not found", StatusCode: 404}
+	}
+	return service.readDocumentFn(ctx, request)
 }

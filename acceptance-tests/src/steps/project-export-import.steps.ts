@@ -162,6 +162,11 @@ async function ensureProjectTransferPage(page: Page): Promise<void> {
 }
 
 async function setWorkspaceProject(page: Page, projectId: string): Promise<void> {
+  if (await page.getByRole('link', { name: 'Memories', exact: true }).isVisible()) {
+    await ensureProjectTransferPage(page)
+    await page.getByTestId('export-project-id').fill(projectId)
+    return
+  }
   await ensureSessionCreatorVisible(page)
   await page.getByTestId('session-project-id-input').fill(projectId)
   await expect(page.getByTestId('session-project-id-input')).toHaveValue(projectId)

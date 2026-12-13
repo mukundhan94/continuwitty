@@ -17,6 +17,8 @@ import type {
   ProjectRecord,
   UserProfile,
 } from './api/types'
+import { AcceptInvitationPage } from './components/library/AcceptInvitationPage'
+import { LibraryApp } from './components/library/LibraryApp'
 import { AdminMemoryPage } from './components/AdminMemoryPage'
 import { AdminMcpTokenPanel } from './components/AdminMcpTokenPanel'
 import { AdminObservabilityPage } from './components/AdminObservabilityPage'
@@ -104,6 +106,8 @@ const APP_ROUTE_PATTERNS = [
   APP_ROUTES.adminCollections,
   APP_ROUTES.adminCuration,
   APP_ROUTES.adminContradictions,
+  APP_ROUTES.users,
+  APP_ROUTES.invitations,
   APP_ROUTES.adminTokens,
   APP_ROUTES.adminObservability,
 ] as const
@@ -267,12 +271,6 @@ interface ProjectDirectoryState {
 }
 
 interface ProjectDirectoryPaneProps {
-  projectsLoading: boolean
-  projectsError: string | null
-  projectSearch: string
-  directoryState: ProjectDirectoryState
-  onProjectSearchChange: (value: string) => void
-  onRefreshProjects: () => Promise<void>
   onUseProject: (projectId: string) => void
   onOpenMembers: (projectId: string) => void
   onOpenAudit: (projectId: string) => void
@@ -297,21 +295,48 @@ function buildProjectDirectoryState(projects: ProjectRecord[], projectSearch: st
 }
 
 function ProjectDirectoryPane({
-  projectsLoading,
-  projectsError,
-  projectSearch,
-  directoryState,
-  onProjectSearchChange,
-  onRefreshProjects,
   onUseProject,
   onOpenMembers,
   onOpenAudit,
 }: ProjectDirectoryPaneProps) {
+  const [projectsLoading, setProjectsLoading] = useState(false)
+  const [projectsError, setProjectsError] = useState<string | null>(null)
+  const [projects, setProjects] = useState<ProjectRecord[]>([])
+  const [projectSearch, setProjectSearch] = useState('')
+  const [revision, setRevision] = useState(0)
+  const directoryState = buildProjectDirectoryState(projects, projectSearch)
+
+  useEffect(() => {
+    let cancelled = false
+    const loadProjects = async () => {
+      setProjectsLoading(true)
+      setProjectsError(null)
+      try {
+        const loaded = await listProjects(false)
+        if (!cancelled) {
+          setProjects(loaded)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setProjectsError(describeError(error))
+        }
+      } finally {
+        if (!cancelled) {
+          setProjectsLoading(false)
+        }
+      }
+    }
+    void loadProjects()
+    return () => {
+      cancelled = true
+    }
+  }, [revision])
+
   return (
     <GlassPane>
       <PaneHeader>
         <h2>Available Projects</h2>
-        <button type="button" onClick={() => void onRefreshProjects()} disabled={projectsLoading}>
+        <button type="button" onClick={() => setRevision((value) => value + 1)} disabled={projectsLoading}>
           {projectsLoading ? 'Refreshing…' : 'Refresh'}
         </button>
       </PaneHeader>
@@ -319,7 +344,7 @@ function ProjectDirectoryPane({
       <input
         id="project-search"
         value={projectSearch}
-        onChange={(event) => onProjectSearchChange(event.target.value)}
+        onChange={(event) => setProjectSearch(event.target.value)}
         placeholder="Search by id, name, or description"
       />
       <SessionMeta>
@@ -624,22 +649,18 @@ function AppScreen() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([])
   const [documentsError, setDocumentsError] = useState<string | null>(null)
   const [pinnedDocuments, setPinnedDocuments] = useState<PinnedDocumentRecord[]>([])
-  const [projectsLoading, setProjectsLoading] = useState(false)
-  const [projectsError, setProjectsError] = useState<string | null>(null)
-  const [projects, setProjects] = useState<ProjectRecord[]>([])
-  const [projectSearch, setProjectSearch] = useState('')
-
   const [saveModalOpen, setSaveModalOpen] = useState(false)
   const [saveSubmitting, setSaveSubmitting] = useState(false)
 
   const [notice, setNotice] = useState<string | null>(null)
 
-  const selectedSessionId = sessionRouteInfo?.sessionId ?? selectedSessionIdState
+  const requestedSessionId = sessionRouteInfo?.sessionId ?? selectedSessionIdState
 
   const selectedSession = useMemo(
-    () => sessions.find((item) => item.session_id === selectedSessionId) || null,
-    [selectedSessionId, sessions],
+    () => sessions.find((item) => item.session_id === requestedSessionId) || null,
+    [requestedSessionId, sessions],
   )
+  const selectedSessionId = selectedSession?.session_id ?? null
 
   useEffect(() => {
     setUsedEngramIds([])
@@ -842,47 +863,11 @@ function AppScreen() {
   }, [adminTokenActions, isAdmin, isAdminTokenRoute])
 
   useEffect(() => {
-    if (!user || workspaceSection !== 'projects') {
-      return
-    }
-    let cancelled = false
-    const loadProjects = async () => {
-      setProjectsLoading(true)
-      setProjectsError(null)
-      try {
-        const loaded = await listProjects(false)
-        if (!cancelled) {
-          setProjects(loaded)
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setProjectsError(describeError(error))
-        }
-      } finally {
-        if (!cancelled) {
-          setProjectsLoading(false)
-        }
-      }
-    }
-    void loadProjects()
-    return () => {
-      cancelled = true
-    }
-  }, [user, workspaceSection])
-
-  useEffect(() => {
-    if (!sessionRouteInfo || sessionsLoading) {
-      return
-    }
-    if (sessions.length === 0) {
-      return
-    }
-    const routeSessionExists = sessions.some((item) => item.session_id === sessionRouteInfo.sessionId)
-    if (routeSessionExists) {
+    if (!user || authChecking || sessionsLoading || !sessionRouteInfo || selectedSession) {
       return
     }
     navigate(APP_ROUTES.sessions, { replace: true })
-  }, [navigate, sessionRouteInfo, sessions, sessionsLoading])
+  }, [authChecking, navigate, selectedSession, sessionRouteInfo, sessionsLoading, user])
 
   useEffect(() => {
     if (!selectedSessionId) {
@@ -918,8 +903,10 @@ function AppScreen() {
   }
 
   const handleRouteContinue = async () => {
-    await handleContinueSession()
-    navigate(APP_ROUTES.sessions)
+    const continuedId = await handleContinueSession()
+    if (continuedId) {
+      navigate(`/app/sessions/${continuedId}/chat`)
+    }
   }
 
   const handleRouteSave = async (payload: {
@@ -1044,7 +1031,7 @@ function AppScreen() {
         onSend={handleSend}
         onRetry={handleRetry}
         onOpenSaveModal={() => setSaveModalOpen(true)}
-        onContinueSession={handleContinueSession}
+        onContinueSession={handleRouteContinue}
       />
     )
   }
@@ -1236,20 +1223,6 @@ function AppScreen() {
   )
 
   const renderProjectsWorkspace = () => {
-    const directoryState = buildProjectDirectoryState(projects, projectSearch)
-
-    const refreshProjects = async () => {
-      setProjectsLoading(true)
-      setProjectsError(null)
-      try {
-        setProjects(await listProjects(false))
-      } catch (error) {
-        setProjectsError(describeError(error))
-      } finally {
-        setProjectsLoading(false)
-      }
-    }
-
     return (
       <ProjectsGrid>
         <GlassPane>
@@ -1283,12 +1256,7 @@ function AppScreen() {
         </GlassPane>
 
         <ProjectDirectoryPane
-          projectsLoading={projectsLoading}
-          projectsError={projectsError}
-          projectSearch={projectSearch}
-          directoryState={directoryState}
-          onProjectSearchChange={setProjectSearch}
-          onRefreshProjects={refreshProjects}
+          key={user?.user_id}
           onUseProject={setProjectId}
           onOpenMembers={(projectIdValue) => navigate(`/app/projects/${projectIdValue}/members`)}
           onOpenAudit={(projectIdValue) => navigate(`/app/projects/${projectIdValue}/audit`)}
@@ -1484,6 +1452,7 @@ function AppScreen() {
 }
 
 export default function App() {
+  const Screen = WEB_CONFIG.sessionsEnabled ? AppScreen : LibraryApp
   return (
     <Routes>
       <Route element={<MarketingLayout />}>
@@ -1495,10 +1464,13 @@ export default function App() {
         <Route path={MARKETING_ROUTES.pricing} element={<PricingPage />} />
       </Route>
 
-      <Route path={MARKETING_ROUTES.login} element={<AppScreen />} />
-      <Route path="/app" element={<Navigate to={APP_ROUTES.workspace} replace />} />
+      <Route path="/invite" element={<AcceptInvitationPage />} />
+      <Route path={MARKETING_ROUTES.login} element={<Screen />} />
+      <Route path={APP_ROUTES.tokens} element={<LibraryApp />} />
+      <Route path="/app/home" element={<LibraryApp />} />
+      <Route path="/app" element={<Navigate to="/app/home" replace />} />
       {APP_ROUTE_PATTERNS.map((path) => (
-        <Route key={path} path={path} element={<AppScreen />} />
+        <Route key={path} path={path} element={<Screen />} />
       ))}
 
       <Route path="/admin/memory" element={<Navigate to={LEGACY_REDIRECTS.adminMemory} replace />} />

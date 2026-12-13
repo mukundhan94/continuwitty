@@ -12,13 +12,22 @@ description: Use this skill when implementing or modifying MCP personal access t
 - Updating OAuth compatibility flows that mint MCP-compatible bearer tokens.
 
 ## Core Rules
-- Never store plaintext token secrets at rest.
+- Server/database token records must never store plaintext token secrets.
+- CLI clients may explicitly save issued secrets with `token create --output` to
+  owner-only files; integration configs reference their paths, never copy secrets.
 - Generate token as `engram_mcp_<token_id_hex>_<secret>` and store only hashed secret + hint.
 - Keep token auth additive: bearer preferred, session-cookie fallback retained.
 - Keep OAuth compatibility additive: `.well-known` metadata and `/oauth/*` flows must reuse the same MCP authorization guards.
 - Enforce authorization before MCP dispatch.
 - Return structured JSON-RPC errors for scope/allowlist/project policy violations.
 - Keep `initialize` and `tools/list` usable for token-authenticated clients.
+
+## Personal Token Management
+- Active session users may create/list/revoke only their own tokens; derive ownership from the session.
+- Non-admin API expiry is 1–365 days; preserve the existing admin API maximum of 3650 days. UI maximum is 365 days.
+- Use `/app/tokens` for personal access; default library redirects the legacy admin token URL.
+- Empty allowlists never bypass the owner's current resource permissions. Bearer authentication reloads account status and role for each request.
+- Cover non-admin UI, cross-owner isolation, permission removal, scope, revocation, expiry, and account deactivation.
 
 ## Scope Model
 - `read`: read-only tools (`chat.list_*`, `chat.get_*`, `engram.query`, `engram.rehydrate`, `user.*`).
@@ -43,7 +52,7 @@ description: Use this skill when implementing or modifying MCP personal access t
 - `internal/api/mcp_stream*.go`
 - `internal/oauth/*.go`
 - `internal/api/oauth_*.go`
-- `cmd/api/main.go` + `cmd/api/mcp_*_adapter.go`
+- `internal/server/main.go` + `internal/server/mcp_*_adapter.go`
 - `db/init/001_schema.sql`
 - `web/src/api/mcpTokens.ts`
 - `web/src/components/AdminMcpTokenPanel.tsx`

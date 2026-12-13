@@ -16,7 +16,7 @@ description: Use this skill when implementing or operating engram creation, quer
 3. Update persistence in `internal/repository/engram*.go` and related repository modules.
 4. Route write-time project fallback through project service resolution helpers.
 5. Update REST handlers in `internal/api/session_engrams*.go` and MCP dispatch in `internal/mcp`.
-6. Update runtime adapters in `cmd/api` when dependency wiring changes.
+6. Update runtime adapters in `internal/server` when dependency wiring changes.
 7. Add/extend tests for auth, visibility, and behavior.
 
 ## Rules

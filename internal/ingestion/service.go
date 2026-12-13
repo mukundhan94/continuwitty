@@ -113,6 +113,7 @@ type fileMetadataDetails struct {
 }
 
 type serviceDeps struct {
+	readDocument             func(context.Context, repository.Queryer, uuid.UUID, uuid.UUID) (*models.DocumentDetail, error)
 	ensureProjectExists      func(ctx context.Context, db repository.Queryer, input repository.ProjectEnsureInput) (*models.ProjectRecord, error)
 	upsertDocumentWithChunks func(ctx context.Context, db repository.Queryer, input repository.DocumentUpsertInput) (*models.DocumentRecord, error)
 	listDocuments            func(ctx context.Context, db repository.Queryer, input repository.DocumentListInput) ([]models.DocumentRecord, error)
@@ -123,6 +124,7 @@ type serviceDeps struct {
 
 func defaultServiceDeps() serviceDeps {
 	return serviceDeps{
+		readDocument:             repository.ReadDocument,
 		ensureProjectExists:      repository.EnsureProjectExists,
 		upsertDocumentWithChunks: repository.UpsertDocumentWithChunks,
 		listDocuments:            repository.ListDocuments,
@@ -510,6 +512,7 @@ func (service *Service) buildChunksForDocument(
 	}
 	documentID := BuildDocumentID(request.actorUserID, request.projectID, request.title, contentHash)
 	chunks := ChunkDocumentText(ChunkDocumentInput{
+		DocumentID:        documentID,
 		ContentHash:       contentHash,
 		Text:              request.normalizedText,
 		ChunkSizeChars:    request.chunkSizeChars,

@@ -41,22 +41,52 @@ jobs:
       - name: Download modules
         run: go mod download
 
-      - name: Verify formatting
-        run: |
-          set -euo pipefail
-          files="$(find cmd internal -name '*.go' -type f)"
-          unformatted="$(gofmt -l $files)"
-          if [ -n "$unformatted" ]; then
-            echo "Go files require formatting:"
-            echo "$unformatted"
-            exit 1
-          fi
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.11.0
+          install-only: true
 
-      - name: Run vet
-        run: go vet ./...
+      - name: Run instruction integrity and backend quality gates
+        run: make check
 
-      - name: Run unit tests
-        run: go test ./... -count=1
+      - name: Report errcheck and gosec findings (non-blocking)
+        run: make lint-report
+
+  go-integration:
+    name: Go Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: continuwitty_test
+          POSTGRES_PASSWORD: continuwitty_test
+          POSTGRES_DB: continuwitty_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U continuwitty_test -d continuwitty_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CONTINUWITTY_INVITATION_TEST_DATABASE_URL: postgres://continuwitty_test:continuwitty_test@localhost:5432/continuwitty_test?sslmode=disable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download modules
+        run: go mod download
+
+      - name: Run Postgres integration tests
+        run: make test-integration
 
   web-frontend:
     name: Web Unit Tests
@@ -68,7 +98,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           cache: "npm"
           cache-dependency-path: web/package-lock.json
 
@@ -76,13 +106,8 @@ jobs:
         working-directory: web
         run: npm ci
 
-      - name: Run lint
-        working-directory: web
-        run: npm run lint
-
-      - name: Run unit tests
-        working-directory: web
-        run: npm run test
+      - name: Run frontend quality gates
+        run: make web-check
 
   acceptance-mock:
     name: Acceptance Tests
@@ -103,7 +128,6 @@ jobs:
     needs:
       - go-backend
       - web-frontend
-    if: ${{ false }} # Disabled for now; keep workflow definition in place.
     steps:
       - name: Checkout
         uses: actions/checkout@v4

@@ -1,0 +1,101 @@
+[
+  {
+    "name": "project_list",
+    "description": "List accessible projects",
+    "inputSchema": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    }
+  },
+  {
+    "name": "project_get_default",
+    "description": "Get the configured default project",
+    "inputSchema": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    }
+  },
+  {
+    "name": "engram_query",
+    "description": "Search project memories",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "top_k": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "engram_rehydrate",
+    "description": "Read full context for a memory",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "engram_id"
+      ],
+      "properties": {
+        "engram_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  },
+  {
+    "name": "engram_create",
+    "description": "Save a memory",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "title",
+        "detailed_summary_markdown"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "abstract": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "detailed_summary_markdown": {
+          "type": "string"
+        },
+        "visibility_scope": {
+          "type": "string",
+          "enum": [
+            "private",
+            "project"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+]

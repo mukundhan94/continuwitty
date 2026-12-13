@@ -161,18 +161,15 @@ describe('mcp token api', () => {
     expectMcpMethodCalled('tools/list')
   })
 
-  it('lists available project ids from MCP stream result and sorts values', async () => {
-    mockMcpResult(
-      {
-        project_ids: ['engram-b', '', 'engram-a', '  ', 1],
-      },
-      'projects-1',
-    )
-
-    const projects = await listAvailableMcpProjects()
-
-    expect(projects).toEqual(['engram-a', 'engram-b'])
-    expectMcpMethodCalled('user.list_projects')
+  it('lists canonical projects even before they contain memories', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(mockJsonResponse([
+      { project_id: 'empty-project', is_archived: false },
+      { project_id: 'active-project', is_archived: false },
+      { project_id: 'archived-project', is_archived: true },
+    ]))
+    expect(await listAvailableMcpProjects()).toEqual(['active-project', 'empty-project'])
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/v1/projects')
+    expect(mcpClientMocks.streamMcpCall).not.toHaveBeenCalled()
   })
 
   it('throws when MCP stream returns an error frame', async () => {
@@ -186,8 +183,8 @@ describe('mcp token api', () => {
       },
     })
 
-    await expect(listAvailableMcpProjects()).rejects.toThrow(
-      'MCP user.list_projects failed: forbidden',
+    await expect(listAvailableMcpTools()).rejects.toThrow(
+      'MCP tools/list failed: forbidden',
     )
   })
 })

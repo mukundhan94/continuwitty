@@ -1,3 +1,4 @@
+@sessions
 Feature: Session workflow layout stability
   Keep the chat workspace stable while session count grows.
 

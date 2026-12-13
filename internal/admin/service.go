@@ -21,7 +21,7 @@ var (
 	// ErrCollectionNotFound indicates a requested collection does not exist.
 	ErrCollectionNotFound = errors.New("collection not found")
 	// ErrEngramStale indicates expected update time no longer matches current row state.
-	ErrEngramStale = errors.New("engram was updated by another operation")
+	ErrEngramStale = repository.ErrEngramStale
 	// ErrCollectionStale indicates expected update time no longer matches current row state.
 	ErrCollectionStale = errors.New("collection was updated by another operation")
 	// ErrProjectResolverNotConfigured indicates a write operation requiring project resolution cannot proceed.
@@ -548,6 +548,7 @@ func (s *Service) UpdateEngram(ctx context.Context, engramID, actorUserID uuid.U
 		s.db,
 		repository.AdminEngramUpdateInput{
 			EngramID:                engramID,
+			ExpectedUpdatedAt:       payload.ExpectedUpdatedAt,
 			ActorUserID:             actorUserID,
 			Title:                   payload.Title,
 			Abstract:                payload.Abstract,

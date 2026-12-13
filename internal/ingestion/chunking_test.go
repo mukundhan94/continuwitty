@@ -15,6 +15,7 @@ func TestChunkDocumentTextIsDeterministicForSameInput(t *testing.T) {
 	}, "\n\n")
 	contentHash := BuildContentHash(text)
 	input := ChunkDocumentInput{
+		DocumentID:        BuildDocumentID(uuid.New(), "project", "Guide", contentHash),
 		ContentHash:       contentHash,
 		Text:              text,
 		ChunkSizeChars:    90,

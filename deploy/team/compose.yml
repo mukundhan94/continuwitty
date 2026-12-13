@@ -1,0 +1,80 @@
+services:
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      TEAM_DOMAIN: ${TEAM_DOMAIN:?Run manage.py init first}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/team/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      DATABASE_URL: postgresql://continuwitty:${POSTGRES_PASSWORD:?Required}@db:5432/continuwitty
+      APP_ENV: production
+      APP_SESSION_SECRET: ${APP_SESSION_SECRET:?Required}
+      UI_DEMO_USERNAME: ${TEAM_ADMIN_USERNAME:?Required}
+      UI_DEMO_PASSWORD: ${TEAM_ADMIN_PASSWORD:?Required}
+      MCP_TOKEN_PEPPER: ${MCP_TOKEN_PEPPER:?Required}
+      OAUTH_CLIENT_SECRET_PEPPER: ${OAUTH_CLIENT_SECRET_PEPPER:?Required}
+      OAUTH_ENABLED: "false"
+      OAUTH_REQUIRE_PROTECTED_REGISTRATION: "true"
+      OAUTH_ISSUER_URL: https://${TEAM_DOMAIN:?Required}
+      EMBEDDING_DIM: "256"
+    volumes:
+      - app_data:/srv/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: continuwitty
+      POSTGRES_DB: continuwitty
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U continuwitty -d continuwitty"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+volumes:
+  pgdata:
+  app_data:
+  caddy_data:
+  caddy_config:

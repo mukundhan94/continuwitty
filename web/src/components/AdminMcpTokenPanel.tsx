@@ -407,7 +407,7 @@ function TokenCreationForm({ creating, availableTools, availableProjects, onCrea
             aria-label="Expiry Days"
             type="number"
             min={1}
-            max={3650}
+            max={365}
             value={expiresInDays}
             onChange={(event) => setExpiresInDays(Number(event.target.value || DEFAULT_EXPIRY_DAYS))}
           />
@@ -438,7 +438,7 @@ function TokenCreationForm({ creating, availableTools, availableProjects, onCrea
         addButtonTestId="admin-add-project-chip"
         addButtonLabel="Add Projects"
         emptyOptionLabel="No projects available"
-        emptyChipLabel="No project restrictions selected."
+        emptyChipLabel="All projects you can access (including future memberships)."
         removeLabelPrefix="Remove project"
         availableChoices={availableProjectChoices}
         pendingValues={effectivePendingProjects}
@@ -539,7 +539,7 @@ export function AdminMcpTokenPanel({
         <div>
           <h2 className="font-display text-xl font-semibold tracking-tight text-ink">MCP Tokens</h2>
           <Hint>
-            Admin-only workspace for issuing scoped tokens for external MCP clients. Token values are shown only
+            Issue personal tokens for external MCP clients, valid for up to one year. Token values are shown only
             once after creation.
           </Hint>
         </div>

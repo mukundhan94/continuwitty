@@ -1,4 +1,5 @@
 import { apiJson } from './http'
+import { listProjects } from './projects'
 import {
   finalMcpErrorFrame,
   finalMcpResultFrame,
@@ -64,12 +65,6 @@ export async function listAvailableMcpTools(): Promise<string[]> {
 }
 
 export async function listAvailableMcpProjects(): Promise<string[]> {
-  const result = await mcpResult('user.list_projects')
-  const projectsRaw = result.project_ids
-  if (!Array.isArray(projectsRaw)) {
-    return []
-  }
-  return projectsRaw
-    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    .sort()
+  const projects = await listProjects()
+  return projects.filter(project => !project.is_archived).map(project => project.project_id).sort()
 }
