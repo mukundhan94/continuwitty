@@ -273,8 +273,9 @@ Then('lifecycle timeline should show {int} autosave snapshots', async ({ page },
   const url = page.url()
   const sessionMatch = url.match(/\/app\/sessions\/([^/]+)\//)
   if (sessionMatch && !url.includes('/lifecycle')) {
-    await page.goto(`/app/sessions/${sessionMatch[1]}/lifecycle`, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('link', { name: 'Lifecycle', exact: true }).click()
   }
+  await expect(page.getByTestId('chat-panel').getByText('Lifecycle Timeline', { exact: true })).toBeVisible()
   const timeline = page.getByTestId('chat-panel').locator('li').filter({ hasText: /Autosave Snapshot/i })
   await expect(timeline).toHaveCount(expectedCount)
 })

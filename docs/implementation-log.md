@@ -12,6 +12,7 @@
 - Split the optional session workspace into routed views. Kept the default Memories workspace and its project transfer flow intact.
 - Validate session URLs against loaded sessions, navigate to newly continued chats, and discard project directory state on exit or account change. Added route and directory regression tests.
 - Aligned session creation and lifecycle acceptance steps with the routed UI. No schema or API changes. CodeScene MCP pre-commit safeguard unavailable.
+- Review follow-up: discard late chat loads, link timeline and lifecycle details in-app, and check snapshots only after refresh. Search all project pages, show default-save errors, and open the selected project's access and audit views. CodeScene MCP safeguard remained unavailable.
 
 ### 2026-12-12 (golangci-lint: unused code removed, unused/staticcheck gated)
 

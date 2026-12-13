@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 
@@ -6,6 +6,8 @@ import { ThemeModeProvider } from './styles/themeMode'
 import ThemedApp from './ThemedApp'
 
 const listProjects = vi.hoisted(() => vi.fn())
+const listProjectMembers = vi.hoisted(() => vi.fn())
+const listProjectAuditEvents = vi.hoisted(() => vi.fn())
 const listSessionMessages = vi.hoisted(() => vi.fn())
 
 vi.mock('./config', async (importOriginal) => {
@@ -18,6 +20,9 @@ vi.mock('./api/auth', () => ({
 vi.mock('./api/projects', () => ({
   getDefaultProject: async () => ({ default_project_id: null }),
   listProjects,
+  listProjectMembers,
+  listProjectAuditEvents,
+  setDefaultProject: async () => { throw new Error('Cannot save this default') },
 }))
 vi.mock('./api/chat', () => ({ listChatSessions: async () => [], listSessionMessages }))
 vi.mock('./api/ingestion', () => ({ listProjectDocuments: async () => [] }))
@@ -48,4 +53,31 @@ it('does not show the previous project directory while a new visit is loading', 
   await act(() => router.navigate('/app/projects'))
   await screen.findByText('Loading projects...')
   expect(screen.queryByText('previous-project')).not.toBeInTheDocument()
+})
+
+it('searches later pages and opens project-specific members and activity', async () => {
+  const project = { project_id: 'target', name: 'Target project', owner_user_id: 'user' }
+  listProjects
+    .mockResolvedValueOnce(Array.from({ length: 500 }, (_, i) => ({ project_id: `first-${i}` })))
+    .mockResolvedValue([project])
+  listProjectMembers.mockResolvedValue([])
+  listProjectAuditEvents.mockResolvedValue([])
+  const router = openWorkspace('/app/projects')
+  const search = await screen.findByPlaceholderText('Search by id, name, or description')
+  await waitFor(() => expect(listProjects).toHaveBeenCalledWith(false, 500))
+  fireEvent.change(search, { target: { value: 'target' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Members' }))
+  await screen.findByText('Project access')
+  expect(listProjectMembers).toHaveBeenCalledWith(expect.objectContaining({ project_id: 'target' }))
+  await act(() => router.navigate('/app/projects'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Audit' }))
+  await screen.findByText('No activity yet.')
+  expect(listProjectAuditEvents).toHaveBeenCalledWith({ project_id: 'target' })
+})
+
+it('shows default project save failures on the projects page', async () => {
+  listProjects.mockResolvedValue([])
+  openWorkspace('/app/projects')
+  fireEvent.click(await screen.findByRole('button', { name: 'Set as Default' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cannot save this default')
 })

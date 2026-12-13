@@ -79,11 +79,11 @@ function isPresentQueryValue(value: string | number | boolean | undefined): bool
   return value !== undefined && value !== null && value !== ''
 }
 
-export async function listProjects(includeArchived = false): Promise<ProjectRecord[]> {
+export async function listProjects(includeArchived = false, offset = 0): Promise<ProjectRecord[]> {
   const query = new URLSearchParams({
     include_archived: includeArchived ? 'true' : 'false',
     limit: '500',
-    offset: '0',
+    offset: String(offset),
   })
   return apiJson<ProjectRecord[]>(`/api/v1/projects?${query.toString()}`)
 }

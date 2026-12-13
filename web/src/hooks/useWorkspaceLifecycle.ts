@@ -85,8 +85,8 @@ function useProjectWorkspaceRefresh(config: WorkspaceLifecycleConfig) {
 
 function useSessionWorkspaceRefresh(config: WorkspaceLifecycleConfig) {
   useEffect(() => {
+    resetSessionDetails(config)
     if (!config.user || !config.selectedSessionId) {
-      resetSessionDetails(config)
       return
     }
     void config.loadSessionData(config.selectedSessionId, config.projectId)

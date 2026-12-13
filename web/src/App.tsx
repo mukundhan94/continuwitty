@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { listProjects } from './api/projects'
+import { listProjectAuditEvents, listProjects } from './api/projects'
 import type {
   ChatDebugTrace,
   ChatMessage,
@@ -14,11 +14,13 @@ import type {
   EngramSummary,
   EngramTracePath,
   PinnedDocumentRecord,
+  ProjectAuditEventRecord,
   ProjectRecord,
   UserProfile,
 } from './api/types'
 import { AcceptInvitationPage } from './components/library/AcceptInvitationPage'
 import { LibraryApp } from './components/library/LibraryApp'
+import { ProjectAccess } from './components/library/ProjectAccess'
 import { AdminMemoryPage } from './components/AdminMemoryPage'
 import { AdminMcpTokenPanel } from './components/AdminMcpTokenPanel'
 import { AdminObservabilityPage } from './components/AdminObservabilityPage'
@@ -271,6 +273,7 @@ interface ProjectDirectoryState {
 }
 
 interface ProjectDirectoryPaneProps {
+  user: UserProfile
   onUseProject: (projectId: string) => void
   onOpenMembers: (projectId: string) => void
   onOpenAudit: (projectId: string) => void
@@ -294,12 +297,43 @@ function buildProjectDirectoryState(projects: ProjectRecord[], projectSearch: st
   }
 }
 
+function ProjectAudit({ projectId }: { projectId: string }) {
+  const [events, setEvents] = useState<ProjectAuditEventRecord[] | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    listProjectAuditEvents({ project_id: projectId }).then(
+      (items) => { if (!cancelled) setEvents(items) },
+      (reason) => { if (!cancelled) setError(describeError(reason)) },
+    )
+    return () => { cancelled = true }
+  }, [projectId])
+  return (
+    <>
+      <h2>Recent activity for {projectId}</h2>
+      {error ? <p role="alert">{error}</p> : !events ? <MutedText>Loading activity…</MutedText> : null}
+      {events?.length === 0 ? <MutedText>No activity yet.</MutedText> : null}
+      {events?.map((event) => (
+        <ProjectCard key={event.event_id}>
+          <strong>{event.event_type}</strong>
+          <SessionMeta>{event.actor_user_id} · {new Date(event.created_at).toLocaleString()}</SessionMeta>
+          <MutedText>{event.target_type}: {event.target_user_id ?? event.target_engram_id}</MutedText>
+        </ProjectCard>
+      ))}
+    </>
+  )
+}
+
 function ProjectDirectoryPane({
+  user,
   onUseProject,
   onOpenMembers,
   onOpenAudit,
 }: ProjectDirectoryPaneProps) {
-  const [projectsLoading, setProjectsLoading] = useState(false)
+  const members = useMatch(APP_ROUTES.projectMembers)
+  const audit = useMatch(APP_ROUTES.projectAudit)
+  const navigate = useNavigate()
+  const [projectsLoading, setProjectsLoading] = useState(true)
   const [projectsError, setProjectsError] = useState<string | null>(null)
   const [projects, setProjects] = useState<ProjectRecord[]>([])
   const [projectSearch, setProjectSearch] = useState('')
@@ -312,7 +346,12 @@ function ProjectDirectoryPane({
       setProjectsLoading(true)
       setProjectsError(null)
       try {
-        const loaded = await listProjects(false)
+        const loaded: ProjectRecord[] = []
+        while (!cancelled) {
+          const page = await listProjects(false, loaded.length)
+          loaded.push(...page)
+          if (page.length < 500) break
+        }
         if (!cancelled) {
           setProjects(loaded)
         }
@@ -331,6 +370,26 @@ function ProjectDirectoryPane({
       cancelled = true
     }
   }, [revision])
+
+  if (members || audit) {
+    const id = members?.params.projectId ?? audit?.params.projectId
+    const project = projects.find((item) => item.project_id === id)
+    const close = () => navigate(APP_ROUTES.projects)
+    return (
+      <GlassPane>
+        <ProjectsList>
+          <button type="button" onClick={close}>Back to projects</button>
+          {projectsLoading ? <MutedText>Loading projects...</MutedText> : !project ? (
+            <p role="alert">{projectsError ?? 'Project unavailable.'}</p>
+          ) : members ? (
+            <ProjectAccess project={project} user={user} onClose={close} />
+          ) : (
+            <ProjectAudit key={project.project_id} projectId={project.project_id} />
+          )}
+        </ProjectsList>
+      </GlassPane>
+    )
+  }
 
   return (
     <GlassPane>
@@ -673,6 +732,7 @@ function AppScreen() {
   const adminTokenActions = useAdminTokenActions({ isAdmin, setNotice, describeError })
 
   const workspaceDataLoaders = useWorkspaceDataLoaders({
+    selectedSessionId,
     projectId,
     normalizeProjectId,
     describeError,
@@ -1019,7 +1079,10 @@ function AppScreen() {
         engramTracePaths={engramTracePaths}
         debugTrace={chatDebugTrace}
         timelineEvents={timelineEvents}
-        showTimeline={sessionRouteInfo?.action === 'timeline' || sessionRouteInfo?.action === 'lifecycle'}
+        showTimeline={
+          !chatSending && workspaceDataLoaders.detailsReady &&
+          (sessionRouteInfo?.action === 'timeline' || sessionRouteInfo?.action === 'lifecycle')
+        }
         showDebugTrace={sessionRouteInfo?.action === 'lifecycle'}
         linkRecallEnabled={linkRecallEnabled}
         linkRecallDepth={linkRecallDepth}
@@ -1095,6 +1158,12 @@ function AppScreen() {
               >
                 Document Pins
               </button>
+              {selectedSessionId && (
+                <>
+                  <button type="button" onClick={() => navigate(`/app/sessions/${selectedSessionId}/timeline`)}>Timeline</button>
+                  <button type="button" onClick={() => navigate(`/app/sessions/${selectedSessionId}/lifecycle`)}>Lifecycle</button>
+                </>
+              )}
             </SplitGrid>
           </RouteActionStrip>
 
@@ -1223,6 +1292,7 @@ function AppScreen() {
   )
 
   const renderProjectsWorkspace = () => {
+    if (!user) return null
     return (
       <ProjectsGrid>
         <GlassPane>
@@ -1232,6 +1302,7 @@ function AppScreen() {
               {settingDefaultProject ? 'Saving…' : 'Set as Default'}
             </button>
           </PaneHeader>
+          {chatError ? <p role="alert">{chatError}</p> : null}
           <label htmlFor="active-project-id">Project ID</label>
           <input
             id="active-project-id"
@@ -1256,7 +1327,8 @@ function AppScreen() {
         </GlassPane>
 
         <ProjectDirectoryPane
-          key={user?.user_id}
+          key={user.user_id}
+          user={user}
           onUseProject={setProjectId}
           onOpenMembers={(projectIdValue) => navigate(`/app/projects/${projectIdValue}/members`)}
           onOpenAudit={(projectIdValue) => navigate(`/app/projects/${projectIdValue}/audit`)}
@@ -1430,6 +1502,7 @@ function AppScreen() {
   const appContent = (
     <AppShell>
       <WorkspaceTopNav
+        selectedSessionId={selectedSessionId}
         user={user}
         isAdmin={isAdmin}
         mode={mode}
