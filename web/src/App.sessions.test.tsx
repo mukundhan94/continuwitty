@@ -37,6 +37,19 @@ function openWorkspace(path: string) {
   return router
 }
 
+it('pins both chat docks and releases them together with Focus Chat', async () => {
+  openWorkspace('/app/sessions')
+  const sessions = await screen.findByTestId('dock-toggle-sessions')
+  const actions = screen.getByTestId('dock-toggle-actions')
+  fireEvent.click(sessions)
+  fireEvent.click(actions)
+  expect(sessions).toHaveAttribute('aria-pressed', 'true')
+  expect(actions).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Focus Chat' }))
+  expect(sessions).toHaveAttribute('aria-pressed', 'false')
+  expect(actions).toHaveAttribute('aria-pressed', 'false')
+})
+
 it('replaces a stale session route after an empty list loads without fetching that chat', async () => {
   const router = openWorkspace('/app/sessions/stale/chat')
   await waitFor(() => expect(router.state.location.pathname).toBe('/app/sessions'))

@@ -18,6 +18,7 @@ docs/rendered/
 langfuse/
 backup/
 backups/
+output/
 /bin/
 /graphify-out/
 

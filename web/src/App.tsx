@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { listProjectAuditEvents, listProjects } from './api/projects'
+import { listProjects } from './api/projects'
 import type {
   ChatDebugTrace,
   ChatMessage,
@@ -14,13 +14,13 @@ import type {
   EngramSummary,
   EngramTracePath,
   PinnedDocumentRecord,
-  ProjectAuditEventRecord,
   ProjectRecord,
   UserProfile,
 } from './api/types'
+import { AgentRunsPage } from './components/AgentRunsPage'
 import { AcceptInvitationPage } from './components/library/AcceptInvitationPage'
 import { LibraryApp } from './components/library/LibraryApp'
-import { ProjectAccess } from './components/library/ProjectAccess'
+import { canManageProject } from './components/library/accessPolicy'
 import { AdminMemoryPage } from './components/AdminMemoryPage'
 import { AdminMcpTokenPanel } from './components/AdminMcpTokenPanel'
 import { AdminObservabilityPage } from './components/AdminObservabilityPage'
@@ -29,6 +29,7 @@ import { DocumentIngestionPanel } from './components/DocumentIngestionPanel'
 import { LinkedEngramPanel } from './components/LinkedEngramPanel'
 import { LoginView } from './components/LoginView'
 import { PinnedEngramPanel } from './components/PinnedEngramPanel'
+import { ProjectGovernancePage } from './components/ProjectGovernancePage'
 import { ProjectTransferPage } from './components/ProjectTransferPage'
 import { SaveEngramModal } from './components/SaveEngramModal'
 import { SessionSidebar } from './components/SessionSidebar'
@@ -52,6 +53,14 @@ import {
 } from './routes/constants'
 import { AuthGuard } from './routes/guards/AuthGuard'
 import { AdminGuard } from './routes/guards/AdminGuard'
+import {
+  parseAgentThreadRoute,
+  parseProjectRoute,
+  parseSessionRoute,
+  resolveAppRouteMeta,
+  resolveWorkspaceSection,
+  type AppSurfaceMode,
+} from './routes/appRouteMeta'
 import { AdminLayout } from './routes/layouts/AdminLayout'
 import { AppLayout } from './routes/layouts/AppLayout'
 import { MarketingLayout } from './routes/layouts/MarketingLayout'
@@ -79,6 +88,8 @@ import { PROJECT_ID_STORAGE_KEY, initialProjectId, normalizeProjectId } from './
 
 const APP_ROUTE_PATTERNS = [
   APP_ROUTES.workspace,
+  APP_ROUTES.agents,
+  APP_ROUTES.agentRunDetail,
   APP_ROUTES.sessions,
   APP_ROUTES.sessionsNew,
   APP_ROUTES.sessionChat,
@@ -159,25 +170,171 @@ const WorkspaceHomeTitle = styled.h3`
   color: var(--color-ink);
 `
 
-const WorkspaceSplit = styled.div`
+const SessionDockWorkspace = styled.div`
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
-  gap: 0.9rem;
+  height: 100%;
+  position: relative;
+  border: 1px solid var(--surface-glass-border);
+  border-radius: 20px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  isolation: isolate;
 
   @media (max-width: 1180px) {
-    grid-template-columns: 1fr;
+    height: auto;
+    display: grid;
+    gap: 0.8rem;
+    padding: 0.85rem;
+    overflow: visible;
   }
 `
 
-const WorkspaceMain = styled.div`
-  min-height: 0;
+const SessionDockControls = styled.div`
+  position: absolute;
+  top: 0.62rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.36rem 0.46rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+
+  button {
+    font-size: 0.74rem;
+    padding: 0.36rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-ink-muted);
+  }
+
+  button[aria-pressed='true'] {
+    border-color: var(--session-active-border);
+    color: var(--color-ink);
+    background: var(--session-active-bg);
+  }
+
+  @media (max-width: 1180px) {
+    position: static;
+    top: auto;
+    left: auto;
+    transform: none;
+    justify-self: start;
+    z-index: auto;
+    max-width: 100%;
+  }
+`
+
+const SessionDockHotZone = styled.div<{ $side: 'left' | 'right' }>`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  z-index: 9;
+  ${({ $side }) => ($side === 'left' ? 'left: 0;' : 'right: 0;')}
+
+  @media (max-width: 1180px) {
+    display: none;
+  }
+`
+
+const SessionDockPanel = styled.aside<{ $side: 'left' | 'right'; $visible: boolean }>`
+  position: absolute;
+  top: 0.62rem;
+  bottom: 0.62rem;
+  ${({ $side }) => ($side === 'left' ? 'left: 0;' : 'right: 0;')}
+  width: min(25rem, 35vw);
+  min-width: 300px;
+  padding: 0.8rem;
+  z-index: 11;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-glass) 96%, transparent);
+  border: 1px solid var(--surface-glass-border);
+  border-left: ${({ $side }) => ($side === 'right' ? '1px solid var(--surface-glass-border)' : 'none')};
+  border-right: ${({ $side }) => ($side === 'left' ? '1px solid var(--surface-glass-border)' : 'none')};
+  border-radius: ${({ $side }) => ($side === 'left' ? '0 20px 20px 0' : '20px 0 0 20px')};
+  pointer-events: ${({ $visible }) => ($visible ? 'auto' : 'none')};
+  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
+  visibility: ${({ $visible }) => ($visible ? 'visible' : 'hidden')};
+  transform: ${({ $side, $visible }) =>
+    $side === 'left'
+      ? $visible
+        ? 'translateX(0)'
+        : 'translateX(-100%)'
+      : $visible
+        ? 'translateX(0)'
+        : 'translateX(100%)'};
+  transition:
+    transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 220ms ease,
+    visibility 0ms linear ${({ $visible }) => ($visible ? '0ms' : '220ms')};
+
+  @media (max-width: 1180px) {
+    position: static;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
+`
+
+const SessionDockPanelBody = styled.div`
+  min-height: 100%;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.8rem;
+`
+
+const SessionChatStage = styled.div`
+  min-height: 0;
+  height: 100%;
+  padding: 3.45rem 1rem 1rem;
+  display: grid;
+
+  @media (max-width: 1180px) {
+    height: auto;
+    padding: 0;
+  }
+`
+
+const SessionPrimaryColumn = styled.div`
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  align-content: start;
   gap: 0.9rem;
 
   @media (max-width: 1180px) {
-    grid-template-rows: auto;
+    height: auto;
+  }
+`
+
+const SessionPrimarySurface = styled.div`
+  min-height: 0;
+  height: 100%;
+  display: grid;
+
+  > * {
+    min-height: 0;
+  }
+
+  @media (max-width: 1180px) {
+    height: auto;
   }
 `
 
@@ -229,35 +386,7 @@ const ProjectActionRow = styled.div`
   flex-wrap: wrap;
 `
 
-type AppSurfaceMode = 'workspace' | 'transfer' | 'admin' | 'adminTokens' | 'observability' | 'saveEngram'
-type WorkspaceSection = 'home' | 'sessions' | 'engrams' | 'documents' | 'projects'
 const MAX_VISIBLE_PROJECTS = 180
-
-type SessionRouteAction =
-  | 'chat'
-  | 'lifecycle'
-  | 'timeline'
-  | 'save-engram'
-  | 'continue'
-  | 'pins-engrams'
-  | 'pins-documents'
-
-interface SessionRouteInfo {
-  sessionId: string
-  action: SessionRouteAction
-}
-
-interface AppRouteMeta {
-  title: string
-  description: string
-  mode: AppSurfaceMode
-  adminOnly: boolean
-}
-
-interface AppRouteMetaRule {
-  matches: (pathname: string) => boolean
-  meta: AppRouteMeta
-}
 
 interface SaveModalVisibilityState {
   saveModalOpen: boolean
@@ -273,6 +402,7 @@ interface ProjectDirectoryState {
 }
 
 interface ProjectDirectoryPaneProps {
+  onNotice: (message: string) => void
   user: UserProfile
   onUseProject: (projectId: string) => void
   onOpenMembers: (projectId: string) => void
@@ -297,34 +427,8 @@ function buildProjectDirectoryState(projects: ProjectRecord[], projectSearch: st
   }
 }
 
-function ProjectAudit({ projectId }: { projectId: string }) {
-  const [events, setEvents] = useState<ProjectAuditEventRecord[] | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let cancelled = false
-    listProjectAuditEvents({ project_id: projectId }).then(
-      (items) => { if (!cancelled) setEvents(items) },
-      (reason) => { if (!cancelled) setError(describeError(reason)) },
-    )
-    return () => { cancelled = true }
-  }, [projectId])
-  return (
-    <>
-      <h2>Recent activity for {projectId}</h2>
-      {error ? <p role="alert">{error}</p> : !events ? <MutedText>Loading activity…</MutedText> : null}
-      {events?.length === 0 ? <MutedText>No activity yet.</MutedText> : null}
-      {events?.map((event) => (
-        <ProjectCard key={event.event_id}>
-          <strong>{event.event_type}</strong>
-          <SessionMeta>{event.actor_user_id} · {new Date(event.created_at).toLocaleString()}</SessionMeta>
-          <MutedText>{event.target_type}: {event.target_user_id ?? event.target_engram_id}</MutedText>
-        </ProjectCard>
-      ))}
-    </>
-  )
-}
-
 function ProjectDirectoryPane({
+  onNotice,
   user,
   onUseProject,
   onOpenMembers,
@@ -381,10 +485,19 @@ function ProjectDirectoryPane({
           <button type="button" onClick={close}>Back to projects</button>
           {projectsLoading ? <MutedText>Loading projects...</MutedText> : !project ? (
             <p role="alert">{projectsError ?? 'Project unavailable.'}</p>
-          ) : members ? (
-            <ProjectAccess project={project} user={user} onClose={close} />
+          ) : members && !canManageProject(project, user) ? (
+            <MutedText>Only the project owner or an administrator can manage access.</MutedText>
           ) : (
-            <ProjectAudit key={project.project_id} projectId={project.project_id} />
+            <ProjectGovernancePage
+              key={project.project_id + (members ? '/members' : '/audit')}
+              action={members ? 'members' : 'audit'}
+              isAdmin={user.role === 'admin'}
+              projectId={project.project_id}
+              project={project}
+              projectSuggestions={projects.map((item) => item.project_id)}
+              onProjectChange={members ? onOpenMembers : onOpenAudit}
+              onNotice={onNotice}
+            />
           )}
         </ProjectsList>
       </GlassPane>
@@ -475,156 +588,6 @@ function useLinkedTraceState() {
   }
 }
 
-function parseSessionRoute(pathname: string): SessionRouteInfo | null {
-  const directMatch = pathname.match(
-    /^\/app\/sessions\/([^/]+)\/(chat|lifecycle|timeline|save-engram|continue)$/,
-  )
-  if (directMatch) {
-    return {
-      sessionId: directMatch[1],
-      action: directMatch[2] as SessionRouteAction,
-    }
-  }
-
-  const pinMatch = pathname.match(/^\/app\/sessions\/([^/]+)\/pins\/(engrams|documents)$/)
-  if (pinMatch) {
-    return {
-      sessionId: pinMatch[1],
-      action: pinMatch[2] === 'engrams' ? 'pins-engrams' : 'pins-documents',
-    }
-  }
-
-  return null
-}
-
-const SAVE_ENGRAM_ROUTE_PATTERN = /^\/app\/sessions\/[^/]+\/save-engram$/
-
-const DEFAULT_APP_ROUTE_META: AppRouteMeta = {
-  title: 'Memory Continuity Workspace',
-  description: 'Coordinate sessions, context retrieval, and memory actions in one command surface.',
-  mode: 'workspace',
-  adminOnly: false,
-}
-
-const APP_ROUTE_META_RULES: AppRouteMetaRule[] = [
-  {
-    matches: (pathname) => pathname === APP_ROUTES.adminTokens,
-    meta: {
-      title: 'MCP Token Administration',
-      description: 'Create, scope, and revoke MCP access tokens in a dedicated admin control plane.',
-      mode: 'adminTokens',
-      adminOnly: true,
-    },
-  },
-  {
-    matches: (pathname) => pathname === APP_ROUTES.adminObservability,
-    meta: {
-      title: 'Observability and Runtime Health',
-      description: 'Inspect request metrics and release metadata for this running environment.',
-      mode: 'observability',
-      adminOnly: true,
-    },
-  },
-  {
-    matches: (pathname) => pathname.startsWith('/app/admin'),
-    meta: {
-      title: 'Memory Administration',
-      description:
-        'Manage sessions, engrams, collections, curation, contradictions, members, and security controls.',
-      mode: 'admin',
-      adminOnly: true,
-    },
-  },
-  {
-    matches: (pathname) => pathname.startsWith('/app/projects/transfer'),
-    meta: {
-      title: 'Project Export and Import',
-      description: 'Move continuity bundles across workspaces with deterministic conflict policies.',
-      mode: 'transfer',
-      adminOnly: false,
-    },
-  },
-  {
-    matches: (pathname) => pathname === APP_ROUTES.sessionsNew,
-    meta: {
-      title: 'Create Session',
-      description: 'Configure provider, model, and lifecycle defaults for a new memory session.',
-      mode: 'workspace',
-      adminOnly: false,
-    },
-  },
-  {
-    matches: (pathname) => pathname === APP_ROUTES.sessions,
-    meta: {
-      title: 'Session Workspace',
-      description: 'Browse and continue previous chat sessions with durable memory continuity.',
-      mode: 'workspace',
-      adminOnly: false,
-    },
-  },
-  {
-    matches: (pathname) => SAVE_ENGRAM_ROUTE_PATTERN.test(pathname),
-    meta: {
-      title: 'Save Session as Engram',
-      description: 'Promote this conversation into durable memory with title, abstract, visibility, and tags.',
-      mode: 'saveEngram',
-      adminOnly: false,
-    },
-  },
-  {
-    matches: (pathname) => pathname.startsWith('/app/engrams'),
-    meta: {
-      title: 'Engram Retrieval and Graph',
-      description: 'Search, inspect, trace, and curate memory artifacts with provenance-first workflows.',
-      mode: 'workspace',
-      adminOnly: false,
-    },
-  },
-  {
-    matches: (pathname) => pathname.startsWith('/app/documents'),
-    meta: {
-      title: 'Document Ingestion and Pinning',
-      description: 'Ingest source documents and pin evidence for active sessions.',
-      mode: 'workspace',
-      adminOnly: false,
-    },
-  },
-  {
-    matches: (pathname) => pathname.startsWith('/app/projects'),
-    meta: {
-      title: 'Project Collaboration Controls',
-      description: 'Manage project scope, members, defaults, and audit trails.',
-      mode: 'workspace',
-      adminOnly: false,
-    },
-  },
-]
-
-function resolveAppRouteMeta(pathname: string): AppRouteMeta {
-  for (const routeMetaRule of APP_ROUTE_META_RULES) {
-    if (routeMetaRule.matches(pathname)) {
-      return routeMetaRule.meta
-    }
-  }
-  return DEFAULT_APP_ROUTE_META
-}
-
-function resolveWorkspaceSection(pathname: string): WorkspaceSection {
-  if (pathname === APP_ROUTES.workspace) {
-    return 'home'
-  }
-  if (pathname.startsWith('/app/sessions')) {
-    return 'sessions'
-  }
-  if (pathname.startsWith('/app/engrams')) {
-    return 'engrams'
-  }
-  if (pathname.startsWith('/app/documents')) {
-    return 'documents'
-  }
-  return 'projects'
-}
-
 function shouldShowSaveModal(state: SaveModalVisibilityState): boolean {
   return state.saveModalOpen && state.appMode === 'workspace' && !state.isSaveRoute
 }
@@ -652,6 +615,8 @@ function AppScreen() {
     [location.pathname],
   )
   const sessionRouteInfo = useMemo(() => parseSessionRoute(location.pathname), [location.pathname])
+  const agentThreadId = useMemo(() => parseAgentThreadRoute(location.pathname), [location.pathname])
+  const projectRouteInfo = useMemo(() => parseProjectRoute(location.pathname), [location.pathname])
   const isLoginRoute = location.pathname === MARKETING_ROUTES.login
   const isAppRoute = location.pathname.startsWith('/app')
   const isAdminTokenRoute = location.pathname === APP_ROUTES.adminTokens
@@ -671,6 +636,9 @@ function AppScreen() {
   const [creatingSession, setCreatingSession] = useState(false)
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [selectedSessionIdState, setSelectedSessionId] = useState<string | null>(null)
+  const [leftDockPinned, setLeftDockPinned] = useState(false)
+  const [rightDockPinned, setRightDockPinned] = useState(false)
+  const [hoveredDockSide, setHoveredDockSide] = useState<'left' | 'right' | null>(null)
 
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [pendingUserText, setPendingUserText] = useState<string | null>(null)
@@ -714,6 +682,8 @@ function AppScreen() {
   const [notice, setNotice] = useState<string | null>(null)
 
   const requestedSessionId = sessionRouteInfo?.sessionId ?? selectedSessionIdState
+  const leftDockVisible = leftDockPinned || hoveredDockSide === 'left'
+  const rightDockVisible = rightDockPinned || hoveredDockSide === 'right'
 
   const selectedSession = useMemo(
     () => sessions.find((item) => item.session_id === requestedSessionId) || null,
@@ -727,9 +697,14 @@ function AppScreen() {
     setEngramTracePaths([])
   }, [selectedSessionId, setUsedEngramIds, setUsedEngramLinkIds, setEngramTracePaths])
 
+  if (workspaceSection !== 'sessions' && hoveredDockSide !== null) {
+    setHoveredDockSide(null)
+  }
+
   const defaultSaveAbstract = useMemo(() => buildDefaultSaveAbstract(messages), [messages])
   const isAdmin = user?.role === 'admin'
   const adminTokenActions = useAdminTokenActions({ isAdmin, setNotice, describeError })
+  const refreshAdminTokenPanel = adminTokenActions.handleRefreshAdminTokenPanel
 
   const workspaceDataLoaders = useWorkspaceDataLoaders({
     selectedSessionId,
@@ -758,6 +733,11 @@ function AppScreen() {
     normalizeProjectId,
     storageKey: PROJECT_ID_STORAGE_KEY,
   })
+
+  const routeProjectId = projectRouteInfo && normalizeProjectId(projectRouteInfo.projectId)
+  if (routeProjectId && routeProjectId !== projectId) {
+    setProjectId(routeProjectId)
+  }
 
   useWorkspaceLifecycle({
     projectId,
@@ -919,8 +899,8 @@ function AppScreen() {
     if (!isAdmin || !isAdminTokenRoute) {
       return
     }
-    void adminTokenActions.handleRefreshAdminTokenPanel()
-  }, [adminTokenActions, isAdmin, isAdminTokenRoute])
+    void refreshAdminTokenPanel()
+  }, [isAdmin, isAdminTokenRoute, refreshAdminTokenPanel])
 
   useEffect(() => {
     if (!user || authChecking || sessionsLoading || !sessionRouteInfo || selectedSession) {
@@ -989,6 +969,57 @@ function AppScreen() {
     }
   }
 
+  const revealDockPanel = (side: 'left' | 'right') => {
+    setHoveredDockSide(side)
+  }
+
+  const hideDockHover = (side: 'left' | 'right') => {
+    setHoveredDockSide((active) => (active === side ? null : active))
+  }
+
+  const toggleDockPanel = (side: 'left' | 'right') => {
+    const isLeftSide = side === 'left'
+    const currentlyPinned = isLeftSide ? leftDockPinned : rightDockPinned
+    const nextPinnedState = !currentlyPinned
+
+    if (isLeftSide) {
+      setLeftDockPinned(nextPinnedState)
+    } else {
+      setRightDockPinned(nextPinnedState)
+    }
+
+    if (nextPinnedState) {
+      setHoveredDockSide(side)
+      return
+    }
+    hideDockHover(side)
+  }
+
+  const focusChatOnly = () => {
+    setLeftDockPinned(false)
+    setRightDockPinned(false)
+    setHoveredDockSide(null)
+  }
+
+  const openEngramPinsWorkspace = () => {
+    if (selectedSessionId) {
+      navigate(`/app/sessions/${selectedSessionId}/pins/engrams`)
+      return
+    }
+    navigate(APP_ROUTES.engrams)
+  }
+
+  const openDocumentPinsWorkspace = () => {
+    if (selectedSessionId) {
+      navigate(`/app/sessions/${selectedSessionId}/pins/documents`)
+      return
+    }
+    navigate(APP_ROUTES.documents)
+  }
+
+  const leftDockToggleLabel = leftDockPinned ? 'Hide Sessions Panel' : 'Show Sessions Panel'
+  const rightDockToggleLabel = rightDockPinned ? 'Hide Actions Panel' : 'Show Actions Panel'
+
   const renderWorkspaceHome = () => (
     <WorkspaceHomeGrid>
       <WorkspaceHomeCard>
@@ -1015,6 +1046,14 @@ function AppScreen() {
         <SessionMeta>{documents.length} project documents</SessionMeta>
         <button type="button" onClick={() => navigate(APP_ROUTES.documents)}>
           Open Documents
+        </button>
+      </WorkspaceHomeCard>
+      <WorkspaceHomeCard>
+        <WorkspaceHomeTitle>Agent Runs</WorkspaceHomeTitle>
+        <MutedText>Checkpoint long-running agents, inspect thread state, and resume with durable memory.</MutedText>
+        <SessionMeta>Thread-based workflows with optional auto-persisted engrams</SessionMeta>
+        <button type="button" onClick={() => navigate(APP_ROUTES.agents)}>
+          Open Agents
         </button>
       </WorkspaceHomeCard>
       <WorkspaceHomeCard>
@@ -1099,92 +1138,152 @@ function AppScreen() {
     )
   }
 
-  const renderSessionsWorkspace = () => (
-    <WorkspaceSplit>
-      <SessionSidebar
-        sessions={sessions}
+  const renderSessionDockControls = () => (
+    <SessionDockControls>
+      <button
+        type="button"
+        data-testid="dock-toggle-sessions"
+        aria-pressed={leftDockPinned}
+        onClick={() => toggleDockPanel('left')}
+      >
+        {leftDockToggleLabel}
+      </button>
+      <button
+        type="button"
+        data-testid="dock-toggle-actions"
+        aria-pressed={rightDockPinned}
+        onClick={() => toggleDockPanel('right')}
+      >
+        {rightDockToggleLabel}
+      </button>
+      <button
+        type="button"
+        data-testid="dock-focus-chat"
+        aria-pressed={!leftDockPinned && !rightDockPinned}
+        onClick={focusChatOnly}
+      >
+        Focus Chat
+      </button>
+    </SessionDockControls>
+  )
+
+  const renderSessionActionDock = () => (
+    <SessionDockPanelBody>
+      {isContinueRoute ? (
+        <RouteActionStrip>
+          <p>Continue this thread as a fresh session while carrying your pinned continuity context.</p>
+          <button type="button" onClick={() => void handleRouteContinue()} disabled={!selectedSessionId}>
+            Continue Session Now
+          </button>
+        </RouteActionStrip>
+      ) : null}
+      <RouteActionStrip>
+        <p>
+          Primary chat stays centered. Memory actions and panel routes are placed in this dock so the transcript
+          has more working space.
+        </p>
+        <SplitGrid>
+          <button type="button" onClick={openEngramPinsWorkspace}>
+            Engram Pins
+          </button>
+          <button type="button" onClick={openDocumentPinsWorkspace}>
+            Document Pins
+          </button>
+          {selectedSessionId && (
+            <>
+              <button type="button" onClick={() => navigate(`/app/sessions/${selectedSessionId}/timeline`)}>Timeline</button>
+              <button type="button" onClick={() => navigate(`/app/sessions/${selectedSessionId}/lifecycle`)}>Lifecycle</button>
+            </>
+          )}
+        </SplitGrid>
+      </RouteActionStrip>
+
+      <LinkedEngramPanel
         selectedSessionId={selectedSessionId}
-        projectId={projectId}
-        defaultProjectId={defaultProjectId}
-        settingDefaultProject={settingDefaultProject}
-        defaultProvider={WEB_CONFIG.defaultProvider}
-        defaultVisibilityScope={WEB_CONFIG.defaultVisibility}
-        modelDefaults={WEB_CONFIG.defaultModelByProvider}
-        loading={sessionsLoading}
-        creating={creatingSession}
-        onProjectChange={(value) => setProjectId(normalizeProjectId(value))}
-        onSetDefaultProject={handleSetDefaultProject}
-        onSelectSession={handleSelectSession}
-        onCreateSession={handleCreateSessionAndRoute}
+        loading={linkedEngramLoading}
+        error={linkedEngramError}
+        sourceEngramIds={linkedSourceEngramIds}
+        links={linkedEngramLinks}
+        suggestions={linkedEngramSuggestions}
+        pendingSuggestionKeys={pendingSuggestionKeys}
+        availableEngrams={availableEngrams}
+        sourceReferences={sourceReferences}
+        tracePaths={engramTracePaths}
+        onRefresh={refreshLinkInsights}
+        onAcceptSuggestion={handleAcceptSuggestion}
+        onRejectSuggestion={handleRejectSuggestion}
+      />
+    </SessionDockPanelBody>
+  )
+
+  const renderSessionsWorkspace = () => (
+    <SessionDockWorkspace onMouseLeave={() => setHoveredDockSide(null)}>
+      {renderSessionDockControls()}
+
+      <SessionDockHotZone
+        $side="left"
+        data-testid="dock-hotzone-left"
+        onMouseEnter={() => revealDockPanel('left')}
+      />
+      <SessionDockHotZone
+        $side="right"
+        data-testid="dock-hotzone-right"
+        onMouseEnter={() => revealDockPanel('right')}
       />
 
-      <WorkspaceMain>
-        <WorkspaceSingleColumn>
-          {isContinueRoute ? (
-            <RouteActionStrip>
-              <p>Continue this thread as a fresh session while carrying your pinned continuity context.</p>
-              <button type="button" onClick={() => void handleRouteContinue()} disabled={!selectedSessionId}>
-                Continue Session Now
-              </button>
-            </RouteActionStrip>
-          ) : null}
-          {renderSessionPrimarySurface()}
-        </WorkspaceSingleColumn>
-
-        <WorkspaceSupportGrid>
-          <RouteActionStrip>
-            <p>
-              Chat is intentionally focused. Memory graph, timeline, and pins are available via dedicated
-              routes and this quick-action strip.
-            </p>
-            <SplitGrid>
-              <button
-                type="button"
-                onClick={() =>
-                  selectedSessionId
-                    ? navigate(`/app/sessions/${selectedSessionId}/pins/engrams`)
-                    : navigate(APP_ROUTES.engrams)
-                }
-              >
-                Engram Pins
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  selectedSessionId
-                    ? navigate(`/app/sessions/${selectedSessionId}/pins/documents`)
-                    : navigate(APP_ROUTES.documents)
-                }
-              >
-                Document Pins
-              </button>
-              {selectedSessionId && (
-                <>
-                  <button type="button" onClick={() => navigate(`/app/sessions/${selectedSessionId}/timeline`)}>Timeline</button>
-                  <button type="button" onClick={() => navigate(`/app/sessions/${selectedSessionId}/lifecycle`)}>Lifecycle</button>
-                </>
-              )}
-            </SplitGrid>
-          </RouteActionStrip>
-
-          <LinkedEngramPanel
+      <SessionDockPanel
+        $side="left"
+        $visible={leftDockVisible}
+        data-testid="dock-panel-left"
+        onMouseEnter={() => revealDockPanel('left')}
+        onMouseLeave={() => hideDockHover('left')}
+      >
+        <SessionDockPanelBody>
+          <SessionSidebar
+            sessions={sessions}
             selectedSessionId={selectedSessionId}
-            loading={linkedEngramLoading}
-            error={linkedEngramError}
-            sourceEngramIds={linkedSourceEngramIds}
-            links={linkedEngramLinks}
-            suggestions={linkedEngramSuggestions}
-            pendingSuggestionKeys={pendingSuggestionKeys}
-            availableEngrams={availableEngrams}
-            sourceReferences={sourceReferences}
-            tracePaths={engramTracePaths}
-            onRefresh={refreshLinkInsights}
-            onAcceptSuggestion={handleAcceptSuggestion}
-            onRejectSuggestion={handleRejectSuggestion}
+            projectId={projectId}
+            defaultProjectId={defaultProjectId}
+            settingDefaultProject={settingDefaultProject}
+            defaultProvider={WEB_CONFIG.defaultProvider}
+            defaultVisibilityScope={WEB_CONFIG.defaultVisibility}
+            modelDefaults={WEB_CONFIG.defaultModelByProvider}
+            loading={sessionsLoading}
+            creating={creatingSession}
+            onProjectChange={(value) => setProjectId(normalizeProjectId(value))}
+            onSetDefaultProject={handleSetDefaultProject}
+            onSelectSession={handleSelectSession}
+            onCreateSession={handleCreateSessionAndRoute}
           />
-        </WorkspaceSupportGrid>
-      </WorkspaceMain>
-    </WorkspaceSplit>
+        </SessionDockPanelBody>
+      </SessionDockPanel>
+
+      <SessionDockPanel
+        $side="right"
+        $visible={rightDockVisible}
+        data-testid="dock-panel-right"
+        onMouseEnter={() => revealDockPanel('right')}
+        onMouseLeave={() => hideDockHover('right')}
+      >
+        {renderSessionActionDock()}
+      </SessionDockPanel>
+
+      <SessionChatStage>
+        <SessionPrimaryColumn>
+          <SessionPrimarySurface>{renderSessionPrimarySurface()}</SessionPrimarySurface>
+        </SessionPrimaryColumn>
+      </SessionChatStage>
+    </SessionDockWorkspace>
+  )
+
+  const renderAgentsWorkspace = () => (
+    <AgentRunsPage
+      projectId={projectId}
+      onProjectChange={(value) => setProjectId(normalizeProjectId(value))}
+      selectedThreadId={agentThreadId}
+      onThreadSelect={(threadId) => navigate(`/app/agents/runs/${encodeURIComponent(threadId)}`)}
+      onNotice={(message) => setNotice(message)}
+    />
   )
 
   const renderEngramsWorkspace = () => (
@@ -1294,40 +1393,41 @@ function AppScreen() {
   const renderProjectsWorkspace = () => {
     if (!user) return null
     return (
-      <ProjectsGrid>
-        <GlassPane>
-          <PaneHeader>
-            <h2>Active Project Scope</h2>
-            <button type="button" onClick={() => void handleSetDefaultProject()} disabled={settingDefaultProject}>
-              {settingDefaultProject ? 'Saving…' : 'Set as Default'}
-            </button>
-          </PaneHeader>
-          {chatError ? <p role="alert">{chatError}</p> : null}
-          <label htmlFor="active-project-id">Project ID</label>
-          <input
-            id="active-project-id"
-            value={projectId}
-            onChange={(event) => setProjectId(normalizeProjectId(event.target.value))}
-            placeholder="project-id"
-          />
-          <MutedText>
-            Default project: <strong>{defaultProjectId || 'not configured'}</strong>
-          </MutedText>
-          <RouteActionStrip>
-            <p>Project routes are now dedicated pages so governance actions do not interrupt chat.</p>
-            <SplitGrid>
-              <button type="button" onClick={() => navigate(APP_ROUTES.transferExport)}>
-                Export Project
+      <ProjectsGrid style={projectRouteInfo ? { gridTemplateColumns: '1fr' } : undefined}>
+        {!projectRouteInfo && <GlassPane>
+            <PaneHeader>
+              <h2>Active Project Scope</h2>
+              <button type="button" onClick={() => void handleSetDefaultProject()} disabled={settingDefaultProject}>
+                {settingDefaultProject ? 'Saving…' : 'Set as Default'}
               </button>
-              <button type="button" onClick={() => navigate(APP_ROUTES.transferImport)}>
-                Import Bundle
-              </button>
-            </SplitGrid>
-          </RouteActionStrip>
-        </GlassPane>
+            </PaneHeader>
+            {chatError ? <p role="alert">{chatError}</p> : null}
+            <label htmlFor="active-project-id">Project ID</label>
+            <input
+              id="active-project-id"
+              value={projectId}
+              onChange={(event) => setProjectId(normalizeProjectId(event.target.value))}
+              placeholder="project-id"
+            />
+            <MutedText>
+              Default project: <strong>{defaultProjectId || 'not configured'}</strong>
+            </MutedText>
+            <RouteActionStrip>
+              <p>Project routes are now dedicated pages so governance actions do not interrupt chat.</p>
+              <SplitGrid>
+                <button type="button" onClick={() => navigate(APP_ROUTES.transferExport)}>
+                  Export Project
+                </button>
+                <button type="button" onClick={() => navigate(APP_ROUTES.transferImport)}>
+                  Import Bundle
+                </button>
+              </SplitGrid>
+            </RouteActionStrip>
+        </GlassPane>}
 
         <ProjectDirectoryPane
           key={user.user_id}
+          onNotice={setNotice}
           user={user}
           onUseProject={setProjectId}
           onOpenMembers={(projectIdValue) => navigate(`/app/projects/${projectIdValue}/members`)}
@@ -1340,6 +1440,9 @@ function AppScreen() {
   const renderWorkspaceSurface = () => {
     if (workspaceSection === 'home') {
       return renderWorkspaceHome()
+    }
+    if (workspaceSection === 'agents') {
+      return renderAgentsWorkspace()
     }
     if (workspaceSection === 'sessions') {
       return renderSessionsWorkspace()

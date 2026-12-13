@@ -121,6 +121,7 @@ export function WorkspaceTopNav({
       <TopNavUserBlock>
         <NavStrip>
           <NavLink to={APP_ROUTES.workspace}>Workspace</NavLink>
+          <NavLink to={APP_ROUTES.agents}>Agents</NavLink>
           <NavLink to={APP_ROUTES.sessions}>Sessions</NavLink>
           {selectedSessionId && <NavLink to={`/app/sessions/${selectedSessionId}/timeline`}>Timeline</NavLink>}
           {selectedSessionId && <NavLink to={`/app/sessions/${selectedSessionId}/lifecycle`}>Lifecycle</NavLink>}

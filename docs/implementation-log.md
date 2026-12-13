@@ -7,6 +7,12 @@
 
 ## Implementation Log
 
+### 2026-12-13 (session chat docks and governance routes)
+
+- Added hoverable and pinnable session and action panels, header recall controls, and dedicated agent run, project access and audit routes in the session-enabled workspace. Kept the default Memories workspace unchanged.
+- Preserved project pagination, access checks and confirmation prompts. Only editor and viewer roles are assignable; owners and revoked rows are read-only. Added dock and membership regression tests.
+- Stabilized admin token refresh and sign-out in acceptance flows. No schema or API changes. CodeScene MCP safeguard unavailable; ran local CodeScene CLI delta against main instead.
+
 ### 2026-12-13 (session-enabled workspace routes)
 
 - Split the optional session workspace into routed views. Kept the default Memories workspace and its project transfer flow intact.
