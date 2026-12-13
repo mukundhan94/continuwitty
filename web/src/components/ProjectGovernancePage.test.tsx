@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'styled-components'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProjectAuditEventRecord, ProjectMemberRecord, ProjectRecord } from '../api/types'
 import { lightTheme } from '../styles/theme'
@@ -78,7 +78,10 @@ function renderGovernancePage(action: 'members' | 'audit') {
 }
 
 describe('ProjectGovernancePage', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   beforeEach(() => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.clearAllMocks()
     projectApiMocks.listProjectMembers.mockResolvedValue([memberRecord])
     projectApiMocks.addProjectMember.mockResolvedValue({ ...memberRecord, user_id: 'user-2', role: 'viewer' })
@@ -129,6 +132,32 @@ describe('ProjectGovernancePage', () => {
     })
 
     expect(onNotice).toHaveBeenCalled()
+  })
+
+  it('keeps membership intact when removal is cancelled', async () => {
+    vi.mocked(window.confirm).mockReturnValue(false)
+    renderGovernancePage('members')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(window.confirm).toHaveBeenCalledOnce()
+    expect(projectApiMocks.removeProjectMember).not.toHaveBeenCalled()
+  })
+
+  it('offers only assignable roles and keeps owners and revoked members read-only', async () => {
+    projectApiMocks.listProjectMembers.mockResolvedValue([
+      memberRecord,
+      { ...memberRecord, user_id: 'owner-1', role: 'owner' },
+      { ...memberRecord, user_id: 'former', revoked_at: '2026-03-08T10:00:00Z' },
+    ])
+    renderGovernancePage('members')
+
+    const owner = within(await screen.findByTestId('project-member-owner-1'))
+    expect(owner.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(owner.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'owner' })).not.toBeInTheDocument()
+    const former = within(screen.getByTestId('project-member-former'))
+    expect(former.getByRole('combobox')).toBeDisabled()
+    expect(former.getByRole('button', { name: 'Save Role' })).toBeDisabled()
+    expect(former.getByRole('button', { name: 'Remove' })).toBeDisabled()
   })
 
   it('renders project audit events on a dedicated page', async () => {

@@ -80,12 +80,12 @@ describe('ChatPanel keyboard behavior', () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 
-  it('disables composer actions when no session is selected', () => {
+  it('shows a useful starting point when no session is selected', () => {
     renderPanel({ session: null })
 
-    expect(screen.getByPlaceholderText(/create a session first/i)).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^send$/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /retry last prompt/i })).toBeDisabled()
+    expect(screen.getByRole('heading', { name: /where would you like to continue/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /browse saved memories/i })).toHaveAttribute('href', '/app/engrams')
+    expect(screen.queryByRole('button', { name: /^send$/i })).not.toBeInTheDocument()
   })
 })
 

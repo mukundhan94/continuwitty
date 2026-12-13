@@ -69,6 +69,8 @@
 | `LANGFUSE_PUBLIC_KEY` | - | Langfuse public key |
 | `LANGFUSE_SECRET_KEY` | - | Langfuse secret key |
 
+Langfuse is an external service. Continuwitty only publishes traces to it over HTTP and does not build, run, or vendor it. Use Langfuse Cloud or self-host it from the upstream project, [langfuse/langfuse](https://github.com/langfuse/langfuse), following its self-hosting guide and official images with a pinned tag. Commit `db0575f` (2026-02-16) committed a copy of upstream commit [`afa2143`](https://github.com/langfuse/langfuse/commit/afa2143e8a10560088a2080a0d2f308f339c94fa) (2026-02-14, after release v3.153.0) under `langfuse/`; its tree matches upstream except for local edits to `langfuse/docker-compose.yml`. The copy was removed from the index on 2026-12-11, remains in git history, and `langfuse/` stays ignored by `.gitignore`.
+
 ## Providers
 
 | Variable | Default | Description |
@@ -120,6 +122,7 @@
 | `WEB_PORT` | `5173` | Web dev server port |
 | `VITE_API_PROXY_TARGET` | `http://localhost:8000` | API proxy target for Vite dev server |
 | `VITE_ALLOWED_HOSTS` | - | Allowed hostnames for Vite dev server |
+| `VITE_ENABLE_SESSIONS` | `false` | Build-time opt-in to the previous chat/session workbench; default app is the memory library. Rebuild the web bundle after changing it. |
 | `VITE_DEFAULT_*` | - | Frontend default configuration values |
 
 ## Acceptance Tests
@@ -128,7 +131,7 @@
 |----------|---------|-------------|
 | `ACCEPTANCE_WEB_BASE_URL` | - | Base URL for acceptance test web target |
 | `ACCEPTANCE_API_BASE_URL` | - | Base URL for acceptance test API target |
-| `ACCEPTANCE_BDD_TAGS` | - | BDD tag filter for acceptance runs |
+| `ACCEPTANCE_BDD_TAGS` | `not @bedrock-live and not @sessions` | Default library suite. For the optional session workbench, set `VITE_ENABLE_SESSIONS=true` and use `not @bedrock-live and not @library`. |
 | `BEDROCK_LIVE_EXPECTED_MODEL` | - | Expected model ID for Bedrock live tests |
 | `BEDROCK_LIVE_PROMPT` | - | Prompt for Bedrock live test scenario |
 | `BEDROCK_LIVE_MIN_RESPONSE_CHARS` | - | Minimum response length for Bedrock validation |

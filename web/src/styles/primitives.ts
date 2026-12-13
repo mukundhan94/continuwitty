@@ -93,6 +93,11 @@ export const AppShell = styled.div`
   flex-direction: column;
   gap: 0.65rem;
   overflow: hidden;
+  @media (max-width: 1180px) {
+    height: auto;
+    overflow: visible;
+  }
+
 `
 
 export const TopNavShell = styled.header`
@@ -125,7 +130,7 @@ export const WorkspaceGrid = styled.main`
     grid-template-columns: 1fr;
     grid-template-rows: none;
     min-height: auto;
-    overflow: auto;
+    overflow: visible;
   }
 `
 

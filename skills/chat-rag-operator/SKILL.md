@@ -33,7 +33,7 @@ description: Use this skill when implementing chat sessions, context assembly wi
 - `internal/chat/lifecycle_policy.go`: autosave/retention/timeline pure-policy helpers.
 - `internal/api/chat_api*.go`: REST transport handlers.
 - `internal/mcp/compatibility_dispatch_chat*.go`: MCP tool routing.
-- `cmd/api/chat_runtime.go`: runtime dependency wiring.
+- `internal/server/chat_runtime.go`: runtime dependency wiring.
 - `web/src/api/chat*.ts`: typed frontend API client contracts.
 
 ## Continuity Pattern

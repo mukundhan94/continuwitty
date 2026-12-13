@@ -264,7 +264,7 @@ func ListDocuments(
 	db Queryer,
 	input DocumentListInput,
 ) ([]models.DocumentRecord, error) {
-	accessClause := buildMembershipReadClause(membershipReadClauseInput{ownerColumn: "owner_user_id", visibilityColumn: "visibility_scope", projectColumn: "project_id", actorPlaceholder: "$1", includeOwnerless: false})
+	accessClause := buildMembershipReadClause(membershipReadClauseInput{ownerColumn: "d.owner_user_id", visibilityColumn: "d.visibility_scope", projectColumn: "d.project_id", actorPlaceholder: "$1", includeOwnerless: false})
 	query := fmt.Sprintf(`
 		SELECT
 			document_id,
@@ -279,7 +279,7 @@ func ListDocuments(
 			chunk_count,
 			created_at,
 			updated_at
-		FROM documents
+		FROM documents d
 		WHERE %s
 	`, accessClause)
 	params := []any{input.ActorUserID}
@@ -487,13 +487,13 @@ func insertDocumentChunk(
 
 func scanDocumentRecord(row interface {
 	Scan(dest ...any) error
-}) (models.DocumentRecord, error) {
+}, extra ...any) (models.DocumentRecord, error) {
 	var (
 		record          models.DocumentRecord
 		sourceType      string
 		visibilityScope string
 	)
-	err := row.Scan(
+	targets := []any{
 		&record.DocumentID,
 		&record.OwnerUserID,
 		&record.ProjectID,
@@ -506,7 +506,8 @@ func scanDocumentRecord(row interface {
 		&record.ChunkCount,
 		&record.CreatedAt,
 		&record.UpdatedAt,
-	)
+	}
+	err := row.Scan(append(targets, extra...)...)
 	if err != nil {
 		return models.DocumentRecord{}, err
 	}

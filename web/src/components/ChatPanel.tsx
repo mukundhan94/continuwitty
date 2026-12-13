@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import styled from 'styled-components'
+import { EmptyChatState } from './EmptyChatState'
 
 import type {
   ChatDebugTrace,
@@ -897,6 +898,7 @@ function ComposerSection({
   return (
     <ComposerForm onSubmit={(event) => void onSubmit(event)}>
       <ComposerTextarea
+        aria-label="Message"
         value={composerText}
         onChange={(event) => onComposerChange(event.target.value)}
         onKeyDown={onComposerKeyDown}
@@ -1037,6 +1039,8 @@ export function ChatPanel({
 
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) =>
     handleComposerEnterSubmit(event, { hasSession, sending, composerText, onSend })
+
+  if (!hasSession) return <EmptyChatState />
 
   return (
     <GlassPane data-testid="chat-panel">

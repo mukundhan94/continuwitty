@@ -14,14 +14,14 @@ description: Use this skill when introducing new domains to keep Go modules, pac
 - `internal/repository/<domain>*.go`: DB access and persistence.
 - `internal/api/<domain>*.go`: REST transport handlers and request/response contracts.
 - `internal/mcp/compatibility_dispatch_<domain>*.go`: MCP tool routing/dispatch wiring.
-- `cmd/api/<domain>*.go`: runtime dependency wiring and adapters.
+- `internal/server/<domain>*.go`: runtime dependency wiring and adapters.
 - `internal/models/*.go`: shared contracts used across packages.
 
 ## Rules
 - No raw SQL in route handlers or MCP dispatch modules.
 - No provider SDK calls outside `internal/providers` and `internal/embeddings`.
 - Keep shared contract types explicit and documented.
-- Update `AGENT.md` and `Plan.md` when adding major new module boundaries.
+- Update `AGENT.md` and record the change in `docs/implementation-log.md` when adding major new module boundaries.
 
 ## Validation
 - Add or update tests for every new domain module.

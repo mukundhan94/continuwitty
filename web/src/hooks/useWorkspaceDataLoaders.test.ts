@@ -107,6 +107,33 @@ function buildConfig(overrides: Partial<Parameters<typeof useWorkspaceDataLoader
 }
 
 describe('useWorkspaceDataLoaders', () => {
+  it('discards late details from the previously selected chat', async () => {
+    const config = buildConfig()
+    let finish!: (messages: unknown[]) => void
+    chatMocks.listSessionMessages
+      .mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+      .mockResolvedValueOnce([{ message_id: 'new' }])
+    chatMocks.listPinnedEngrams.mockResolvedValue([])
+    chatMocks.listPinnedDocuments.mockResolvedValue([])
+    chatMocks.listEngrams.mockResolvedValue([])
+    chatMocks.listSessionTimeline.mockResolvedValue([])
+    const { result, rerender } = renderHook(
+      (id) => useWorkspaceDataLoaders({ ...config, selectedSessionId: id }),
+      { initialProps: 'old' },
+    )
+    let pending!: Promise<void>
+    act(() => { pending = result.current.loadSessionData('old', config.projectId) })
+    rerender('new')
+    await act(() => result.current.loadSessionData('new', config.projectId))
+    await act(async () => {
+      finish([{ message_id: 'old' }])
+      await pending
+    })
+    expect(config.setMessages).toHaveBeenCalledTimes(1)
+    expect(config.setMessages).toHaveBeenCalledWith([{ message_id: 'new' }])
+    expect(result.current.detailsReady).toBe(true)
+  })
+
   it('loads default project and backfills empty project input', async () => {
     projectMocks.getDefaultProject.mockResolvedValue({ default_project_id: 'engram-vault' })
     const setProjectId = vi.fn()

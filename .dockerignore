@@ -12,3 +12,6 @@ acceptance-tests/.features-gen/
 api/.venv/
 api/.pytest_cache/
 api/.ruff_cache/
+
+deploy/team/.env
+deploy/team/backups/

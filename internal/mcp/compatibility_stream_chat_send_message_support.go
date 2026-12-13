@@ -214,11 +214,6 @@ func emitFrame(ctx context.Context, frames chan<- Frame, frame Frame) bool {
 	}
 }
 
-func invalidParamErrorFrame(requestID any, field string) Frame {
-	dispatchError := invalidParamError(field)
-	return errorFrame(requestID, dispatchError.code, dispatchError.message, dispatchError.data)
-}
-
 func chatSendErrorFrame(requestID any, err error) Frame {
 	dispatchError := mapChatSendError(err)
 	return errorFrame(requestID, dispatchError.code, dispatchError.message, dispatchError.data)

@@ -72,7 +72,7 @@ func (dependencies sessionAuthDependencies) handleListUsers(writer http.Response
 	if _, ok := dependencies.requireAdminAPIActor(writer, request); !ok {
 		return
 	}
-	if dependencies.listUsers == nil {
+	if dependencies.listUsers == nil && dependencies.searchUsers == nil {
 		writeSessionUserDependenciesError(writer)
 		return
 	}
@@ -96,7 +96,11 @@ func (dependencies sessionAuthDependencies) handleListUsers(writer http.Response
 		return
 	}
 
-	users, err := dependencies.listUsers(request.Context(), limit, offset)
+	filter, ok := decodeUserDirectoryQuery(writer, request, limit, offset)
+	if !ok {
+		return
+	}
+	users, err := dependencies.queryUserDirectory(request.Context(), filter)
 	if err != nil {
 		writeJSON(writer, http.StatusInternalServerError, map[string]string{"detail": "internal error"})
 		return
@@ -223,6 +227,10 @@ func (dependencies sessionAuthDependencies) executeUpdateUserOperation(
 	operation updateUserOperationRequest,
 ) {
 	updated, err := dependencies.updateUser(request.Context(), operation.userID, operation.updateInput)
+	if errors.Is(err, repository.ErrLastActiveAdmin) {
+		writeJSON(writer, http.StatusConflict, map[string]string{"detail": err.Error()})
+		return
+	}
 	if err != nil {
 		writeJSON(writer, http.StatusInternalServerError, map[string]string{"detail": "internal error"})
 		return

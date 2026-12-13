@@ -189,20 +189,6 @@ func scoreLinkQuality(link models.EngramLinkRecord) float64 {
 	return clampFloat(score, 0.0, 1.0)
 }
 
-func scoreLinkRecency(link models.EngramLinkRecord) float64 {
-	return scoreLinkRecencyAt(time.Now().UTC(), link)
-}
-
-func truncateUUIDs(ids []uuid.UUID, limit int) []uuid.UUID {
-	if limit <= 0 {
-		return []uuid.UUID{}
-	}
-	if len(ids) <= limit {
-		return append([]uuid.UUID(nil), ids...)
-	}
-	return append([]uuid.UUID(nil), ids[:limit]...)
-}
-
 func containsUUID(ids []uuid.UUID, value uuid.UUID) bool {
 	for _, item := range ids {
 		if item == value {

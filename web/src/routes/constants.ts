@@ -1,4 +1,4 @@
-import type { BreadcrumbSpec, PricingPlanTeaser } from './types'
+import type { BreadcrumbSpec } from './types'
 
 export const MARKETING_ROUTES = {
   landing: '/',
@@ -43,6 +43,9 @@ export const APP_ROUTES = {
   adminCollections: '/app/admin/collections',
   adminCuration: '/app/admin/curation',
   adminContradictions: '/app/admin/contradictions',
+  users: '/app/admin/users',
+  invitations: '/app/admin/invitations',
+  tokens: '/app/tokens',
   adminTokens: '/app/admin/tokens',
   adminObservability: '/app/admin/observability',
 } as const
@@ -55,39 +58,12 @@ export const LEGACY_REDIRECTS = {
   uiAdmin: '/app/admin/sessions',
 } as const
 
-export const PRICING_PLAN_TEASERS: PricingPlanTeaser[] = [
-  {
-    id: 'starter',
-    name: 'Starter',
-    headline: 'For solo builders who want durable AI memory.',
-    audience: 'Individual developers and operators',
-    cta: 'Join waitlist',
-    points: ['Single workspace', 'Session continuity tools', 'Core memory retrieval'],
-  },
-  {
-    id: 'team',
-    name: 'Team',
-    headline: 'For small teams shipping with shared agent memory.',
-    audience: 'Product and engineering teams',
-    cta: 'Talk to us',
-    points: ['Role-aware projects', 'Audit timelines', 'Document + engram blending'],
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    headline: 'For governed AI memory at organizational scale.',
-    audience: 'Platform and security organizations',
-    cta: 'Book architecture review',
-    points: ['Scoped MCP tokens', 'Policy controls', 'Operational observability'],
-  },
-]
-
 export const MARKETING_TOP_NAV: ReadonlyArray<{ label: string; to: string }> = [
   { label: 'Product', to: MARKETING_ROUTES.product },
   { label: 'How It Works', to: MARKETING_ROUTES.howItWorks },
-  { label: 'For Enterprise', to: MARKETING_ROUTES.forEnterprise },
-  { label: 'For Developers', to: MARKETING_ROUTES.forDevelopers },
-  { label: 'Pricing', to: MARKETING_ROUTES.pricing },
+  { label: 'For teams', to: MARKETING_ROUTES.forEnterprise },
+  { label: 'Agent setup', to: MARKETING_ROUTES.forDevelopers },
+  { label: 'Hosting', to: MARKETING_ROUTES.pricing },
 ]
 
 export function buildAppBreadcrumb(pathname: string): BreadcrumbSpec[] {

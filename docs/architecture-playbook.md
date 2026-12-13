@@ -770,3 +770,143 @@ Use these patterns for high reuse value:
 - **Rehydration Bundle**: compact context package for quickly restoring prior memory to a model.
 - **Provider Adapter**: normalized integration layer for OpenAI/Anthropic/Bedrock.
 - **MCP SSE**: JSON-RPC over Server-Sent Events transport surface for tool-driven clients.
+
+## Bundled local CLI (2026-09-26)
+
+`cmd/continuwitty` delegates to `internal/cli`; `serve` uses `internal/server`
+(the shared server runtime, also used by the team image and dev Compose) and serves embedded React assets alongside API/auth
+routes. React deep links receive index.html, missing assets return 404, and API
+errors are not replaced by HTML. The schema is embedded from `db/init`.
+Each agent launches its own stdio bridge, which forwards requests to the shared
+HTTP MCP endpoint. All bridges see the same Postgres records subject to existing
+actor, project, and token permissions. See [local CLI](local-cli.md).
+
+### Native macOS database management
+
+Without DATABASE_URL, the CLI locks its local state directory and starts Postgres
+17 through `internal/localdb`, using Homebrew binaries and pgvector. Private Unix
+sockets replace a TCP database listener. `internal/localstate` persists generated
+credentials and client token files with owner-only access. The managed bootstrap
+explicitly replaces the schema's development admin password; external database
+startup preserves existing credential behavior. HTTP token management reuses the
+API's session authentication and token authorization. Client setup delegates to
+installed client CLIs; it does not rewrite their full configuration files.
+
+### Local MCP verification
+
+`integrate verify` reuses the CLI stdio bridge for sequential initialization and
+tool discovery under a total timeout. It returns protocol status independently
+of client registration/observation and calls no memory tools. The native setup
+window consumes its JSON result. Tokens remain in private files; backend error
+bodies are not included in diagnostics.
+
+### User-level agent setup inventory
+
+`integrate status` joins installation discovery with read-only configuration
+adapters in `internal/agentconfig`. CLI inspection validates only supported stdio
+entry structure, executable presence, endpoint syntax, and private token-file
+syntax; it never starts configured commands. Native setup/status windows consume
+structured summaries without raw settings or secrets. Workspace/profile overrides,
+persistent intent/drift tracking, and authenticated presence are separate follow-ups.
+
+### Direct agent verification from the menu bar
+
+Hover **Connect agents**, then an agent, to see installation, user-level configuration, and the latest session-local MCP test result with its time. Choose **Verify MCP connection…** to open the detailed report immediately. Missing or unsupported registration produces a configuration failure with guidance. **Set up agents…** remains available in the parent menu. Inventory refreshes asynchronously when the menu opens; a failed refresh marks displayed information as potentially outdated.
+
+`continuwitty integrate verify --agent codex --json` reads the saved user-level registration and tests its endpoint/token through this CLI's bridge. Supports the same five clients as `integrate status`. Cannot combine `--agent` with `--url` or `--token-file`. No configured command is executed and no settings are changed. A passing diagnostic is not proof of an active agent session; live presence remains pending.
+
+### Default memory library
+
+`App` selects `LibraryApp` unless the build-time sessions flag is true. The default branch never mounts the legacy workbench hooks. `LibraryApp` handles authentication and project loading; `LibraryPage` selects one task-specific page. Memory list/query/create/rehydration calls live in `api/memories.ts` and preserve server-side visibility enforcement. Admin pages are guarded independently. Old session routes redirect to the library without fetching chats. The previous workbench remains available behind the flag for future use.
+
+### Library memory maintenance
+
+The default library gates Edit/Archive/Archived memories by the authenticated admin role and uses the existing `/api/v1/admin/memory/engrams` routes, which independently enforce admin authorization. The edit form first loads a full record with `include_deleted=false`, then PATCHes content plus `expected_updated_at`. The repository validates the requested version and compares the snapshot timestamp in the SQL UPDATE. A changed or concurrently archived row returns the existing stale conflict; the form retains its draft. Archive uses soft deletion; restore clears deletion metadata through the existing service. The archive walks project-scoped admin pages with `include_deleted=true`, displaying only deleted rows and providing further pagination when active rows fill a page. Canonical `/api/v1/projects` records now populate token project options, including empty projects.
+
+### Library project sharing and membership
+
+The default memory reader uses the rehydration response's project and owner IDs to display access and gate share/unshare controls. It invokes existing `/api/v1/engrams/{id}/share` and `/unshare` routes, then reloads both the reader and library; the project service remains the authoritative permission and audit boundary. The project access panel uses existing membership APIs only for owner/admin actors, protects the canonical owner, and supports viewer/editor membership. Administrators load account suggestions through the already admin-restricted `/api/v1/users`; other project owners use account IDs. Member pages are refreshed after mutations because insert/removal can change page offsets. No schema, role, public access, or MCP contract changes.
+
+### Document library reader
+
+The library browses `GET /api/v1/ingestion/documents` in pages of 48, searches ranked passages with `POST /api/v1/ingestion/query`, and opens full source text through `GET /api/v1/ingestion/documents/{document_id}`. The read route authenticates and validates the UUID, the ingestion service maps an absent result to 404, and repository SQL applies owner/admin/project visibility in the same query that selects stored content. Membership predicates explicitly use `d.project_id` to correlate the project_members subquery with its outer document. Metadata and text are read in one query. React renders text literally and copies the complete stored content. Existing ingestion clients keep their default 200-item list page unless they request another limit/offset.
+
+### Browser handoff composition
+
+Library Transfer delegates selected-context composition to `HandoffPage`/`useHandoff`. Source pickers use existing actor-scoped memory/document list and search APIs. `web/src/api/handoffs.ts` re-reads every selected item through memory rehydration or document detail and checks that its current project still matches the selected project. Preparation is all-or-nothing in the UI; existing backend APIs remain the authorization boundary. `handoffText.ts` creates a literal, fenced Markdown snapshot; copy and download use the exact reviewed string after acknowledgement. State is tab-local and the keyed project boundary discards it on an approved project switch. Existing JSON/ZIP project import/export contracts are unchanged.
+
+### Document-scoped chunk identity
+
+`Service.buildChunksForDocument` computes the existing owner/project/title/content-based document ID, then passes it into `ChunkDocumentText`. Chunk IDs include that document ID plus the content hash, chunk index, and character offsets. Identical source text in separate documents therefore gets independent globally unique chunk keys; repeated ingestion of the same document and chunk settings remains deterministic. No DDL or bulk backfill is needed: existing rows continue to read normally, and their chunk IDs transition only on re-ingestion. Historical copied chunk IDs can become stale after that replacement; document IDs remain stable.
+
+### Hosted team packaging
+
+`deploy/team/compose.yml` is independent of the development stack. Caddy terminates TLS and streams requests to the bundled non-root `continuwitty serve` image; Postgres and the app are reachable only inside the Compose network. The app uses production cookie/secret validation and an external Postgres volume. `manage.py` generates host-local configuration and quiesces the app during Postgres/app-volume backups. See `docs/team-deployment.md` for recovery, token ownership boundaries and the intentionally disabled OAuth flow. This package introduces no schema/authentication contract changes.
+
+
+### Personal MCP credentials (2026-09-28)
+
+Session authentication supplies the token owner for create/list/revoke. Any active
+account may use this lifecycle; callers cannot select another owner. Existing
+repository owner predicates and hashed-secret storage are retained. Non-admin
+issuance is limited to 365 days; the admin API retains its compatible 3650-day limit.
+The UI uses a personal `/app/tokens` route and a 365-day maximum.
+
+Bearer resolution reloads both token and user for every request. MCP dispatch
+intersects token scope/allowlists with the owner's current domain permissions.
+Membership removal removes shared-resource access, while ordinary owner rights
+remain governed by the resource service. No schema migration is required. Users,
+invitation acceptance, and service-account administration remain separate phases.
+
+
+### Atomic invitations (2026-09-28)
+
+`internal/invitations` validates new-account invitations and generates 256-bit
+random secrets. `internal/repository/invitation*.go` stores SHA-256 hashes and owns
+transactions; `internal/api/invitations.go` handles session-admin authorization and
+public secret-based acceptance. No email delivery or external identity verification
+is implied: possession of the privately shared link authorizes the account setup.
+
+Acceptance locks the invitation row, locks and rechecks the inviter and project,
+creates a viewer account, grants viewer/editor membership, sets its default project,
+and writes project audit events before commit. A second concurrent acceptance or
+revocation cannot also consume the link. Final consumption rechecks wall-clock
+expiry; all writes roll back on conflict or failure. Inviter demotion/deactivation
+and project archival make links unavailable while those conditions hold. Existing
+accounts are never modified by acceptance.
+
+The additive, indexed `invitations` table uses idempotent DDL. Public UI secrets
+travel in URL fragments (removed from the current address on load) and JSON bodies,
+not server request paths. Creation returns the secret once; list responses contain
+only metadata. Acceptance leaves login explicit and does not switch browser sessions.
+
+
+### Account directory and administrator preservation (2026-09-28)
+
+The admin Users page calls the existing user API with server-side username/status
+filters and stable pagination. `internal/repository/user_management.go` owns search
+SQL and protected account mutations. An additive `users_created_id_idx` supports
+ordered directory traversal; literal substring search is not an indexed text search.
+
+Role/status updates acquire a transaction-scoped advisory lock before reading the
+current account and checking for another active admin. Under the default READ
+COMMITTED isolation, the check sees prior serialized commits. The transaction
+updates the account and commits atomically; a last-admin conflict maps to HTTP 409.
+All runtime API mutations use this protected repository path. UI self-mutation
+controls are disabled, while API self-updates remain supported subject to the guard.
+Existing request-time account lookup applies role and active-status changes to
+subsequent sessions and MCP requests. Reactivation does not revoke credentials.
+
+### Browser onboarding and credential checks
+
+`LibraryApp` resolves ordinary login to `/app/home` while preserving internal
+app deep links. `HomePage` uses the existing authorized project list. Personal
+credential state is isolated in `usePersonalTokens`; the form and credential
+list do not reuse the administrator panel. Issued secrets are excluded from
+list state and held only for the temporary `AgentSetup` guide.
+
+`verifyMcpToken` calls the same-origin JSON MCP transport with an explicit bearer
+header, no session cookies, no redirects, and a bounded timeout. No server
+proxy, alternate token endpoint, schema, or authorization changes are involved.
+Client setup generators contain placeholders only. Browser verification and
+last token use must never be labeled as a live installed-agent connection.

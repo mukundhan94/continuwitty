@@ -142,7 +142,6 @@ describe('AdminMcpTokenPanel', () => {
       token: 'engram_mcp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_secret',
       allowed_tools: ['engram.query'],
       allowed_project_ids: ['engram-vault'],
-      is_active: true,
     }
 
     renderPanel({

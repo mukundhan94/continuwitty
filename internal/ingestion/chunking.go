@@ -36,6 +36,7 @@ type ChunkDraft struct {
 
 // ChunkDocumentInput captures chunking parameters.
 type ChunkDocumentInput struct {
+	DocumentID        uuid.UUID
 	ContentHash       string
 	Text              string
 	ChunkSizeChars    int
@@ -44,6 +45,7 @@ type ChunkDocumentInput struct {
 }
 
 type chunkDraftBuildInput struct {
+	documentID        uuid.UUID
 	contentHash       string
 	chunkIndex        int
 	chunkText         string
@@ -138,6 +140,7 @@ func ChunkDocumentText(input ChunkDocumentInput) []ChunkDraft {
 		chunkText := strings.TrimSpace(string(runes[start:end]))
 		if chunkText != "" {
 			chunks = append(chunks, buildChunkDraft(chunkDraftBuildInput{
+				documentID:        input.DocumentID,
 				contentHash:       input.ContentHash,
 				chunkIndex:        chunkIndex,
 				chunkText:         chunkText,
@@ -164,7 +167,7 @@ func ChunkDocumentText(input ChunkDocumentInput) []ChunkDraft {
 func buildChunkDraft(input chunkDraftBuildInput) ChunkDraft {
 	chunkID := uuid.NewSHA1(
 		chunkNamespace,
-		[]byte(fmt.Sprintf("%s:%d:%d:%d", input.contentHash, input.chunkIndex, input.charStart, input.charEnd)),
+		[]byte(fmt.Sprintf("%s:%s:%d:%d:%d", input.documentID, input.contentHash, input.chunkIndex, input.charStart, input.charEnd)),
 	)
 	return ChunkDraft{
 		ChunkID:    chunkID,

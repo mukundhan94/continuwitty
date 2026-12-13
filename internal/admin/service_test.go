@@ -276,6 +276,7 @@ func TestUpdateEngramUsesRepositoryRequestObject(t *testing.T) {
 	requireNoError(t, err)
 	requireEqual(t, current, updated)
 	requireEqual(t, engramID, captured.EngramID)
+	requireEqual(t, &now, captured.ExpectedUpdatedAt)
 	requireEqual(t, actorUserID, captured.ActorUserID)
 	requireEqual(t, "Updated", derefString(captured.Title))
 	requireEqual(t, "updated", derefString(captured.Abstract))

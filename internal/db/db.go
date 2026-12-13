@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	schema "engram/db/init"
 	"errors"
 	"fmt"
 	"os"
@@ -41,9 +42,10 @@ type PasswordHasher func(password string) (string, error)
 
 // SchemaInitializationOptions captures schema bootstrap inputs.
 type SchemaInitializationOptions struct {
-	Settings     config.Settings
-	SchemaPath   string
-	HashPassword PasswordHasher
+	HardenLocalCredentials bool
+	Settings               config.Settings
+	SchemaPath             string
+	HashPassword           PasswordHasher
 }
 
 type pgxTxAdapter struct {
@@ -218,17 +220,21 @@ func EnsureSchemaInitialized(
 	if hashPassword == nil {
 		return errors.New("hash password function is required")
 	}
-	if strings.TrimSpace(schemaPath) == "" {
-		schemaPath = DefaultSchemaPath()
-	}
-	schemaSQL, err := os.ReadFile(schemaPath)
-	if err != nil {
-		return fmt.Errorf("read schema file: %w", err)
+	schemaSQL := schema.SQL
+	if strings.TrimSpace(schemaPath) != "" {
+		var err error
+		schemaSQL, err = os.ReadFile(schemaPath)
+		if err != nil {
+			return fmt.Errorf("read schema file: %w", err)
+		}
 	}
 
 	return WithTransaction(ctx, beginner, func(tx Transaction) error {
 		if err := tx.Exec(ctx, string(schemaSQL)); err != nil {
 			return err
+		}
+		if options.HardenLocalCredentials {
+			settings.AppEnv = "production"
 		}
 		if err := hardenBootstrapAdminCredentials(ctx, tx, settings, hashPassword); err != nil {
 			return err

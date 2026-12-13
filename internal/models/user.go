@@ -46,3 +46,11 @@ type UserAuthRecord struct {
 	DefaultProjectID *string   `json:"default_project_id,omitempty"`
 	CreatedAt        time.Time `json:"created_at"`
 }
+
+// UserDirectoryQuery filters the administrator account directory before paging.
+type UserDirectoryQuery struct {
+	Query  string
+	Status string
+	Limit  int
+	Offset int
+}

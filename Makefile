@@ -1,5 +1,24 @@
 SHELL := /bin/bash
 
+.PHONY: cli-build cli-install
+cli-build: ## Build one CLI binary with the web UI and database schema embedded
+	cd web && npm ci && npm run build
+	go build -tags embedweb -trimpath -o bin/continuwitty ./cmd/continuwitty
+
+cli-install: cli-build ## Install bundled CLI into Go's bin directory
+	go install -tags embedweb ./cmd/continuwitty
+
+.PHONY: client-build client-test client-package
+client-build: ## Build the remote-only CLI without web, database, or server code
+	CGO_ENABLED=0 go build -tags client -trimpath -o bin/client/continuwitty ./cmd/continuwitty
+
+client-test: ## Test the client edition and enforce its dependency boundary
+	go test -race -tags client ./internal/cli ./internal/agentconfig
+	python3 scripts/check-client-deps.py
+
+client-package: ## Package Apple Silicon and Intel macOS client binaries with checksums
+	python3 scripts/package-client.py
+
 -include .env
 export
 
@@ -101,7 +120,7 @@ db-down: ## Stop the current compose stack
 db-reset: ## Recreate database from scratch (drops volumes + local checkpoint artifacts)
 	@printf '$(PROGRESS)Resetting database volumes and local artifacts...$(NC)\n'
 	@$(DOCKER_COMPOSE) down -v
-	@rm -f data/langgraph_checkpoints.sqlite data/audit_events.jsonl
+	@rm -f data/langgraph_checkpoints.sqlite data/checkpoints.sqlite data/audit_events.jsonl
 	@$(DOCKER_COMPOSE) up -d --build --force-recreate db
 	@printf '$(SUCCESS)✓ Database reset complete$(NC)\n'
 
@@ -109,7 +128,7 @@ db-logs: ## Tail database logs
 	@printf '$(PROGRESS)Tailing database logs (Ctrl+C to exit)...$(NC)\n'
 	@$(DOCKER_COMPOSE) logs -f db
 
-stack-up: ## Start db + api + web containers (build + force recreate)
+stack-up: ## Start db + api (shipped image, UI on API_PORT) + Vite web containers (build + force recreate)
 	@printf '$(PROGRESS)Starting db + api + web services...$(NC)\n'
 	@$(DOCKER_COMPOSE) up -d --build --force-recreate db api web
 	@printf '$(SUCCESS)✓ Stack started (db, api, web)$(NC)\n'
@@ -123,7 +142,7 @@ stack-down: ## Stop db + api + web containers
 stack-reset: ## Recreate full stack and wipe local checkpoints/artifacts
 	@printf '$(PROGRESS)Resetting full stack and local artifacts...$(NC)\n'
 	@$(DOCKER_COMPOSE) down -v
-	@rm -f data/langgraph_checkpoints.sqlite data/audit_events.jsonl
+	@rm -f data/langgraph_checkpoints.sqlite data/checkpoints.sqlite data/audit_events.jsonl
 	@$(DOCKER_COMPOSE) up -d --build --force-recreate db api web
 	@printf '$(SUCCESS)✓ Full stack reset complete$(NC)\n'
 
@@ -204,7 +223,7 @@ acceptance-test-docker: ## Run full acceptance suite inside docker compose profi
 acceptance-test-mock-docker: ## Run mock acceptance suite in docker (ACCEPTANCE_BDD_TAGS=@mock)
 	@printf '$(PROGRESS)Running mock acceptance suite in Docker...$(NC)\n'
 	@exit_code=0; \
-	ACCEPTANCE_BDD_TAGS='@mock' $(DOCKER_COMPOSE) --profile acceptance up --build --force-recreate --abort-on-container-exit acceptance-tests || exit_code=$$?; \
+	ACCEPTANCE_BDD_TAGS='@mock and not @sessions' $(DOCKER_COMPOSE) --profile acceptance up --build --force-recreate --abort-on-container-exit acceptance-tests || exit_code=$$?; \
 	$(DOCKER_COMPOSE) --profile acceptance down; \
 	exit $$exit_code
 	@printf '$(SUCCESS)✓ Docker mock acceptance suite completed$(NC)\n'
@@ -244,20 +263,44 @@ dev: ## Start DB (docker) + Go API + Web together in one terminal (Ctrl+C stops 
 	@printf '  $(INFO)API:$(NC) http://localhost:%s\n' "$${API_PORT:-8000}"
 	@printf '  $(INFO)WEB:$(NC) http://localhost:%s\n' "$${WEB_PORT:-5173}"
 	@trap 'printf "\n$(PROGRESS)Stopping local dev servers...$(NC)\n"; kill $$api_pid $$web_pid >/dev/null 2>&1 || true' INT TERM EXIT; \
-		(go run ./cmd/api 2>&1 | sed -e "s/^/[api] /") & api_pid=$$!; \
+		($(MAKE) --no-print-directory api 2>&1 | sed -e "s/^/[api] /") & api_pid=$$!; \
 		(cd web && npm run dev -- --host --port $${WEB_PORT:-5173} 2>&1 | sed -e "s/^/[web] /") & web_pid=$$!; \
 		wait $$api_pid $$web_pid
 
-api: ## Run Go API server in local dev mode
-	@printf '$(PROGRESS)Starting Go API server...$(NC)\n'
+api: ## Run `continuwitty serve` against the compose database (builds web/dist if missing)
+	@printf '$(PROGRESS)Starting continuwitty serve...$(NC)\n'
 	@printf '  $(INFO)Host:$(NC) %s\n' "$${API_HOST:-0.0.0.0}"
 	@printf '  $(INFO)Port:$(NC) %s\n' "$${API_PORT:-8000}"
-	@go run ./cmd/api
+	@test -f web/dist/index.html || (cd web && npm run build)
+	@DATABASE_URL="$${DATABASE_URL:-postgresql://$${POSTGRES_USER:-engram}:$${POSTGRES_PASSWORD:-engram}@localhost:$${POSTGRES_PORT:-5432}/$${POSTGRES_DB:-engram_vault}}" \
+		go run ./cmd/continuwitty serve --host "$${API_HOST:-0.0.0.0}" --port "$${API_PORT:-8000}" --data-dir data --web-dir web/dist
 
-lint: ## Run Go vet checks
+GOLANGCI_LINT_VERSION ?= v2.11.0
+GOLANGCI_LINT_VERSION_MARKER := version $(GOLANGCI_LINT_VERSION:v%=%) built
+GOLANGCI_LINT ?= $(if $(findstring $(GOLANGCI_LINT_VERSION_MARKER),$(shell golangci-lint version 2>/dev/null)),golangci-lint,$(CURDIR)/bin/golangci-lint)
+GOLANGCI_LINT_TAG_SETS := integration client
+
+.PHONY: golangci-lint-install lint-report
+
+golangci-lint-install: ## Install the pinned golangci-lint into bin/ unless that version is already on PATH
+	@"$(GOLANGCI_LINT)" version 2>/dev/null | grep -qF "$(GOLANGCI_LINT_VERSION_MARKER)" || { \
+		printf '$(PROGRESS)Installing golangci-lint $(GOLANGCI_LINT_VERSION) into bin/...$(NC)\n'; \
+		GOBIN="$(CURDIR)/bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION); \
+	}
+
+lint: golangci-lint-install ## Run go vet, golangci-lint (unused + staticcheck block; errcheck + gosec counts only)
 	@printf '$(PROGRESS)Running go vet checks...$(NC)\n'
-	@go vet ./...
-	@printf '$(SUCCESS)✓ go vet checks passed$(NC)\n'
+	@go vet -tags integration ./...
+	@printf '$(PROGRESS)Running golangci-lint (unused, staticcheck)...$(NC)\n'
+	@for tags in $(GOLANGCI_LINT_TAG_SETS); do \
+		"$(GOLANGCI_LINT)" run --enable-only unused,staticcheck --build-tags "$$tags" ./... || exit 1; \
+	done
+	@printf '$(PROGRESS)Counting errcheck and gosec findings (non-blocking; see make lint-report)...$(NC)\n'
+	@"$(GOLANGCI_LINT)" run --enable-only errcheck,gosec --build-tags integration --issues-exit-code 0 --output.text.path /dev/null ./...
+	@printf '$(SUCCESS)✓ Go lint checks passed$(NC)\n'
+
+lint-report: golangci-lint-install ## List existing errcheck and gosec findings without failing
+	@"$(GOLANGCI_LINT)" run --enable-only errcheck,gosec --build-tags integration --issues-exit-code 0 --output.text.print-issued-lines=false ./...
 
 format: ## Apply gofmt to backend Go files
 	@printf '$(PROGRESS)Applying gofmt...$(NC)\n'
@@ -274,19 +317,19 @@ format-check: ## Verify backend Go formatting without changing files
 	fi
 	@printf '$(SUCCESS)✓ Go format check passed$(NC)\n'
 
-test: ## Run full backend Go test suite
+test: ## Run DB-free backend Go test suite (integration-tagged tests run via test-integration)
 	@printf '$(PROGRESS)Running full backend Go test suite...$(NC)\n'
 	@go test ./... -count=1
 	@printf '$(SUCCESS)✓ Backend Go tests passed$(NC)\n'
 
-test-unit: ## Run backend Go unit test suite
+test-unit: ## Run backend Go unit test suite (DB-free; excludes integration-tagged tests)
 	@printf '$(PROGRESS)Running backend Go unit tests...$(NC)\n'
 	@go test ./... -count=1
 	@printf '$(SUCCESS)✓ Backend Go unit tests passed$(NC)\n'
 
-test-integration: ## Run backend Go integration test suite
+test-integration: ## Run Postgres-backed Go tests (tag integration) against a disposable pgvector container or CONTINUWITTY_INVITATION_TEST_DATABASE_URL
 	@printf '$(PROGRESS)Running backend Go integration tests...$(NC)\n'
-	@go test ./... -count=1
+	@./scripts/test-integration.sh
 	@printf '$(SUCCESS)✓ Backend Go integration tests passed$(NC)\n'
 
 coverage: ## Run backend Go coverage and write coverage.out
@@ -320,7 +363,11 @@ eval-report: ## Generate EvalOps run + trend report without enforcing delta gate
 		-enforce-delta-gate=false
 	@printf '$(SUCCESS)✓ EvalOps trend report updated$(NC)\n'
 
-check: lint format-check test eval ## Run backend Go quality gate (vet + format-check + tests + eval gate)
+.PHONY: instruction-check
+instruction-check: ## Validate contributor metadata, references, catalog, and discovery links
+	go run ./cmd/checkinstructions
+
+check: instruction-check lint format-check test eval ## Run instruction integrity and backend Go quality gates
 
 web-sync: ## Install web dependencies
 	@printf '$(PROGRESS)Installing web dependencies...$(NC)\n'
@@ -361,3 +408,13 @@ diagram-render-png: ## Render PlantUML diagrams to PNG
 	@printf '$(PROGRESS)Rendering PlantUML diagrams to PNG...$(NC)\n'
 	@./docs/render-plantuml.sh png $(DIAGRAM_PUML_FILES)
 	@printf '$(SUCCESS)✓ PNG diagrams generated$(NC)\n'
+
+menubar-build: ## Build the native macOS companion app (requires Swift/macOS 13+)
+	@./scripts/build-menubar.sh
+
+menubar-test: ## Run native companion model and subprocess tests
+	@swift run --package-path macos MenuCoreChecks
+
+.PHONY: acceptance-test-sessions-docker
+acceptance-test-sessions-docker: ## Test the optional legacy session workbench
+	VITE_ENABLE_SESSIONS=true ACCEPTANCE_BDD_TAGS='not @bedrock-live and not @library' $(MAKE) acceptance-test-docker

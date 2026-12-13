@@ -78,6 +78,7 @@ const NavStrip = styled.nav`
 `
 
 interface WorkspaceTopNavProps {
+  selectedSessionId?: string | null
   user: UserProfile
   isAdmin: boolean
   mode: ThemeMode
@@ -87,6 +88,7 @@ interface WorkspaceTopNavProps {
 }
 
 export function WorkspaceTopNav({
+  selectedSessionId,
   user,
   isAdmin,
   mode,
@@ -121,6 +123,8 @@ export function WorkspaceTopNav({
           <NavLink to={APP_ROUTES.workspace}>Workspace</NavLink>
           <NavLink to={APP_ROUTES.agents}>Agents</NavLink>
           <NavLink to={APP_ROUTES.sessions}>Sessions</NavLink>
+          {selectedSessionId && <NavLink to={`/app/sessions/${selectedSessionId}/timeline`}>Timeline</NavLink>}
+          {selectedSessionId && <NavLink to={`/app/sessions/${selectedSessionId}/lifecycle`}>Lifecycle</NavLink>}
           <NavLink to={APP_ROUTES.engrams}>Engrams</NavLink>
           <NavLink to={APP_ROUTES.documents}>Documents</NavLink>
           <NavLink to={APP_ROUTES.projects}>Projects</NavLink>

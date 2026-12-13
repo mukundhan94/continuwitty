@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import {
   listChatSessions,
@@ -20,6 +20,7 @@ import type {
 } from '../api/types'
 
 interface WorkspaceDataLoadersConfig {
+  selectedSessionId?: string | null
   projectId: string
   normalizeProjectId: (value: string) => string
   describeError: (error: unknown) => string
@@ -76,8 +77,22 @@ function useSessionsLoader(config: WorkspaceDataLoadersConfig) {
 }
 
 function useSessionDataLoader(config: WorkspaceDataLoadersConfig) {
-  return useCallback(
+  const generation = useRef(0)
+  const { selectedSessionId, setEngramLoading } = config
+  const active = useRef(selectedSessionId)
+  const [loadedId, setLoadedId] = useState<string | null>(null)
+  useLayoutEffect(() => {
+    active.current = selectedSessionId
+    generation.current++
+    setLoadedId(null)
+    setEngramLoading(false)
+  }, [selectedSessionId, setEngramLoading])
+
+  const loadSessionData = useCallback(
     async (sessionId: string, currentProjectId: string) => {
+      if (active.current !== undefined && active.current !== sessionId) return
+      const request = ++generation.current
+      setLoadedId(null)
       config.setEngramLoading(true)
       try {
         const [loadedMessages, loadedPinned, loadedPinnedDocuments, loadedEngrams, loadedTimeline] =
@@ -88,19 +103,22 @@ function useSessionDataLoader(config: WorkspaceDataLoadersConfig) {
             listEngrams(config.normalizeProjectId(currentProjectId)),
             listSessionTimeline(sessionId),
           ])
+        if (request !== generation.current) return
         config.setMessages(loadedMessages)
         config.setPinnedEngrams(loadedPinned)
         config.setPinnedDocuments(loadedPinnedDocuments)
         config.setAvailableEngrams(loadedEngrams)
         config.setTimelineEvents(loadedTimeline)
+        setLoadedId(sessionId)
       } catch (error) {
-        config.setChatError(config.describeError(error))
+        if (request === generation.current) config.setChatError(config.describeError(error))
       } finally {
-        config.setEngramLoading(false)
+        if (request === generation.current) config.setEngramLoading(false)
       }
     },
     [config],
   )
+  return { loadSessionData, detailsReady: loadedId !== null && loadedId === config.selectedSessionId }
 }
 
 function useProjectDocumentsLoader(config: WorkspaceDataLoadersConfig) {
@@ -136,11 +154,12 @@ function useSessionRefreshLoader(
 export function useWorkspaceDataLoaders(config: WorkspaceDataLoadersConfig) {
   const loadDefaultProject = useDefaultProjectLoader(config)
   const loadSessions = useSessionsLoader(config)
-  const loadSessionData = useSessionDataLoader(config)
+  const { loadSessionData, detailsReady } = useSessionDataLoader(config)
   const loadProjectDocuments = useProjectDocumentsLoader(config)
   const refreshFromSession = useSessionRefreshLoader(config.projectId, loadSessionData)
 
   return {
+    detailsReady,
     loadDefaultProject,
     loadSessions,
     loadSessionData,

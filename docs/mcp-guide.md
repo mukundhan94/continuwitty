@@ -667,3 +667,32 @@ with McpSseClient(
 
 - Source: `web/src/api/mcpClient.ts`
 - Provides `streamMcpCall`, frame parsers, and final-frame helpers
+
+## Hosted-user onboarding
+
+After signing in without a deep link, users land on `/app/home`. The Home page
+explains projects, memories, agent setup, and example prompts. `/app/workspace`
+continues to open the memory library. Safe `/login?next=/app/...` links retain
+their destination.
+
+Personal credentials live at `/app/tokens`. Connect an agent opens a focused
+form: name, read/read-write access, 30/90/365-day expiry, and named projects.
+Selected-project read access is the default. All-project access is explicit and
+includes future accessible projects; it never overrides current account or
+membership permissions. Individual tool restrictions are optional.
+
+The one-time guide offers Codex, Claude Code, Copilot CLI, VS Code, and a Claude
+Desktop local-bridge setup. Configuration uses the browser's current origin;
+open the app at an address reachable from the user's machine before copying.
+Native HTTP clients do not need a Continuwitty server/database locally. The
+Desktop bridge requires a local CLI and owner-only token file. The host's CLI
+cannot modify a remote user's client configuration. Client-only packaging and
+browser-authorized CLI login remain follow-up work.
+
+“Check credential” sends bearer-only initialize and tools/list requests to the
+same-origin MCP endpoint, with cookies omitted, redirects rejected, and a
+15-second timeout. It does not install clients, write memory, or prove a remote
+agent connection. Last token use includes these checks. Secrets are kept only
+in the temporary guide state, excluded from generated snippets, and cleared
+when dismissed, revoked, or the page is left. Environment references and VS
+Code's private input prompt avoid embedding a raw token in copied snippets.

@@ -9,11 +9,15 @@ All non-negotiable rules, architecture boundaries, and workflow standards are de
 
 ### sentinel
 - **File:** `agents/sentinel.md`
-- **Invocable:** yes (`/sentinel [path-or-scope]`)
-- **Description:** Full-codebase code health agent. Discovers hotspots, refactors
-  every file below a score of 9.5 using CodeScene MCP tools, runs tests after
-  every change, and commits each improvement atomically.
+- **Use:** Claude Code 2.1.314 discovered Sentinel as an agent in the local metadata check, not as a `/sentinel` skill command. Other clients can read the definition when explicitly requested. See `docs/agent-discovery.md` for checks and limits.
+- **Description:** Audits code health in a bounded scope. Refactoring and local commits require explicit authorization; findings include coverage and unresolved work.
 - **Depends on skill:** `skills/codescene/SKILL.md`
+
+## Client discovery
+
+See [Verify contributor discovery](docs/agent-discovery.md) for client entry points,
+root-directory startup checks, and tested versions. Keep shared skill content in
+`skills/`; client discovery directories link to it.
 
 ## Skills
 

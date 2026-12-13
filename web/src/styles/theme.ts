@@ -7,6 +7,7 @@ export interface ThemeColors {
   bgGlowSecondary: string
   ink: string
   inkMuted: string
+  onAccent: string
   accent: string
   accentAlt: string
   card: string
@@ -41,15 +42,15 @@ export interface ThemeColors {
 }
 
 export const fontTokens = {
-  display: "'Comfortaa', 'Quicksand', 'Nunito', sans-serif",
-  body: "'Nunito', 'Quicksand', sans-serif",
-  mono: "'JetBrains Mono', 'IBM Plex Mono', monospace",
+  display: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  body: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
 } as const
 
 export const radiusTokens = {
-  md: '14px',
-  lg: '20px',
-  xl: '20px',
+  md: '8px',
+  lg: '12px',
+  xl: '16px',
 } as const
 
 type ShadowTokens = {
@@ -60,38 +61,34 @@ type ShadowTokens = {
 }
 
 const lightShadowTokens: ShadowTokens = {
-  panel: '0 14px 36px rgba(4, 43, 57, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
-  nav: '0 16px 42px rgba(4, 43, 57, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.42)',
-  card: '0 20px 50px rgba(4, 43, 57, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.44)',
-  modal: '0 30px 80px rgba(2, 24, 33, 0.32)',
+  panel: '0 2px 8px rgba(25, 36, 30, 0.04)',
+  nav: 'none', card: '0 8px 24px rgba(25, 36, 30, 0.06)', modal: '0 24px 72px rgba(25, 36, 30, 0.18)',
 }
-
 const darkShadowTokens: ShadowTokens = {
-  panel: '0 22px 58px rgba(1, 7, 14, 0.64), 0 0 0 1px rgba(99, 226, 209, 0.07), 0 0 26px rgba(34, 199, 180, 0.08)',
-  nav: '0 24px 62px rgba(1, 7, 14, 0.68), 0 0 0 1px rgba(99, 226, 209, 0.09), 0 0 34px rgba(34, 199, 180, 0.09)',
-  card: '0 28px 74px rgba(1, 7, 14, 0.72), 0 0 0 1px rgba(99, 226, 209, 0.1), 0 0 38px rgba(34, 199, 180, 0.1)',
-  modal: '0 34px 90px rgba(1, 7, 14, 0.76), 0 0 0 1px rgba(99, 226, 209, 0.12), 0 0 44px rgba(34, 199, 180, 0.12)',
+  panel: '0 2px 8px rgba(0, 0, 0, 0.12)',
+  nav: 'none', card: '0 8px 24px rgba(0, 0, 0, 0.16)', modal: '0 24px 72px rgba(0, 0, 0, 0.4)',
 }
 
 const lightColors: ThemeColors = {
-  bgSoft: '#e6f1f0',
-  bgStrong: '#c6dad7',
-  bgGlowPrimary: 'rgba(14, 116, 144, 0.11)',
-  bgGlowSecondary: 'rgba(20, 184, 166, 0.12)',
-  ink: '#0f3a40',
-  inkMuted: '#2b5f6a',
-  accent: '#0f766e',
-  accentAlt: '#0b728c',
-  card: '#f4f9f8',
-  line: 'rgba(15, 118, 110, 0.24)',
-  success: '#0f766e',
-  error: '#fb923c',
-  surfaceGlass: 'rgba(246, 252, 251, 0.86)',
-  surfaceGlassBorder: 'rgba(111, 171, 166, 0.44)',
-  surfaceRaised: '#eef7f6',
-  surfaceRaisedBorder: 'rgba(15, 118, 110, 0.2)',
-  surfaceMute: 'rgba(227, 239, 237, 0.92)',
-  inputBg: '#f3f9f8',
+  bgSoft: '#f6f7f5',
+  bgStrong: '#f6f7f5',
+  bgGlowPrimary: 'transparent',
+  bgGlowSecondary: 'transparent',
+  ink: '#202a25',
+  inkMuted: '#5c6760',
+  onAccent: '#ffffff',
+  accent: '#286653',
+  accentAlt: '#286653',
+  card: '#ffffff',
+  line: '#dce2dd',
+  success: '#286653',
+  error: '#b33434',
+  surfaceGlass: '#ffffff',
+  surfaceGlassBorder: '#dce2dd',
+  surfaceRaised: '#ffffff',
+  surfaceRaisedBorder: '#dce2dd',
+  surfaceMute: '#eef1ed',
+  inputBg: '#ffffff',
   noticeBg: 'rgba(15, 118, 110, 0.12)',
   noticeBorder: 'rgba(15, 118, 110, 0.34)',
   bubbleUserStart: '#7ed8cc',
@@ -108,30 +105,31 @@ const lightColors: ThemeColors = {
   scrollbarTrack: 'rgba(146, 191, 185, 0.36)',
   scrollbarThumb: 'rgba(15, 118, 110, 0.52)',
   scrollbarThumbHover: 'rgba(12, 74, 110, 0.68)',
-  sessionActiveBg: 'rgba(15, 118, 110, 0.14)',
-  sessionActiveBorder: 'rgba(15, 118, 110, 0.72)',
-  sessionActiveShadow: 'rgba(15, 118, 110, 0.24)',
+  sessionActiveBg: '#e7f0e9',
+  sessionActiveBorder: '#286653',
+  sessionActiveShadow: 'rgba(40, 102, 83, 0.12)',
 }
 
 const darkColors: ThemeColors = {
-  bgSoft: '#06111d',
-  bgStrong: '#0b2f43',
-  bgGlowPrimary: 'rgba(45, 212, 191, 0.2)',
-  bgGlowSecondary: 'rgba(56, 189, 248, 0.18)',
-  ink: '#e8fbf8',
-  inkMuted: 'rgba(170, 232, 223, 0.76)',
-  accent: '#63e2d1',
-  accentAlt: '#22c7b4',
-  card: '#10384e',
-  line: 'rgba(99, 226, 209, 0.34)',
-  success: '#63e2d1',
-  error: '#fb923c',
-  surfaceGlass: 'rgba(7, 20, 33, 0.74)',
-  surfaceGlassBorder: 'rgba(99, 226, 209, 0.2)',
-  surfaceRaised: '#123f57',
-  surfaceRaisedBorder: 'rgba(99, 226, 209, 0.2)',
-  surfaceMute: 'rgba(9, 28, 44, 0.88)',
-  inputBg: 'rgba(6, 19, 31, 0.78)',
+  bgSoft: '#171c19',
+  bgStrong: '#171c19',
+  bgGlowPrimary: 'transparent',
+  bgGlowSecondary: 'transparent',
+  ink: '#edf1ed',
+  inkMuted: '#a5b2a9',
+  onAccent: '#14231c',
+  accent: '#9cd6bc',
+  accentAlt: '#9cd6bc',
+  card: '#202722',
+  line: '#374139',
+  success: '#9cd6bc',
+  error: '#ffaaa3',
+  surfaceGlass: '#202722',
+  surfaceGlassBorder: '#374139',
+  surfaceRaised: '#252e28',
+  surfaceRaisedBorder: '#374139',
+  surfaceMute: '#29332c',
+  inputBg: '#1b221d',
   noticeBg: 'rgba(45, 212, 191, 0.2)',
   noticeBorder: 'rgba(99, 226, 209, 0.44)',
   bubbleUserStart: 'rgba(45, 212, 191, 0.3)',
@@ -148,9 +146,9 @@ const darkColors: ThemeColors = {
   scrollbarTrack: 'rgba(12, 49, 67, 0.84)',
   scrollbarThumb: 'rgba(99, 226, 209, 0.62)',
   scrollbarThumbHover: 'rgba(167, 244, 231, 0.86)',
-  sessionActiveBg: 'rgba(45, 212, 191, 0.2)',
-  sessionActiveBorder: 'rgba(99, 226, 209, 0.84)',
-  sessionActiveShadow: 'rgba(45, 212, 191, 0.32)',
+  sessionActiveBg: '#2b3f33',
+  sessionActiveBorder: '#9cd6bc',
+  sessionActiveShadow: 'rgba(156, 214, 188, 0.12)',
 }
 
 export interface ThemeDefinition {

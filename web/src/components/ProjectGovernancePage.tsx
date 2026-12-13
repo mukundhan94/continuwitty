@@ -14,8 +14,9 @@ import type { ProjectAuditEventRecord, ProjectMemberRecord, ProjectMemberRole, P
 import { describeError } from '../utils/errors'
 import { ErrorText, GlassPane, MutedText, PaneHeader, ScrollColumn, SectionDivider, SessionMeta } from '../styles/primitives'
 import { SmartIdDropdown } from './SmartIdDropdown'
+import { useAccountDirectory } from './library/useAccountDirectory'
 
-const memberRoles: ProjectMemberRole[] = ['owner', 'editor', 'viewer']
+const memberRoles: ProjectMemberRole[] = ['editor', 'viewer']
 
 const Layout = styled.main`
   display: grid;
@@ -130,6 +131,7 @@ function formatAuditTarget(event: ProjectAuditEventRecord): string {
 }
 
 interface ProjectGovernancePageProps {
+  isAdmin?: boolean
   action: 'members' | 'audit'
   projectId: string
   project: ProjectRecord | null
@@ -139,6 +141,7 @@ interface ProjectGovernancePageProps {
 }
 
 export function ProjectGovernancePage({
+  isAdmin = false,
   action,
   projectId,
   project,
@@ -171,10 +174,15 @@ export function ProjectGovernancePage({
     setError(null)
     try {
       if (action === 'members') {
-        const records = await listProjectMembers({
-          project_id: projectId,
-          params: { include_revoked: true, limit: 200, offset: 0 },
-        })
+        const records: ProjectMemberRecord[] = []
+        for (;;) {
+          const page = await listProjectMembers({
+            project_id: projectId,
+            params: { include_revoked: true, limit: 200, offset: records.length },
+          })
+          records.push(...page)
+          if (page.length < 200) break
+        }
         setMembers(records)
         setDraftRoles(
           records.reduce<Record<string, ProjectMemberRole>>((accumulator, record) => {
@@ -184,10 +192,7 @@ export function ProjectGovernancePage({
         )
         setAuditEvents([])
       } else {
-        const records = await listProjectAuditEvents({
-          project_id: projectId,
-          params: { limit: 100, offset: 0 },
-        })
+        const records = await listProjectAuditEvents({ project_id: projectId })
         setAuditEvents(records)
         setMembers([])
       }
@@ -204,10 +209,15 @@ export function ProjectGovernancePage({
     void loadProjectSurface()
   }, [loadProjectSurface])
 
-  const memberOptions = useMemo(() => members.map((member) => member.user_id), [members])
+  const { accounts, directoryError } = useAccountDirectory(isAdmin && action === 'members')
+  const memberOptions = useMemo(() => members
+    .filter((member) => member.role !== 'owner' && member.user_id !== project?.owner_user_id)
+    .map((member) => member.user_id), [members, project])
 
   const handleAddMember = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (newMemberUserId.trim() === project?.owner_user_id) return
+    if (!window.confirm(`Grant ${newMemberRole} access? This account will be able to read all current and future project-shared context. Existing membership will be updated.`)) return
     setCreatingMember(true)
     setMemberError(null)
     try {
@@ -230,6 +240,7 @@ export function ProjectGovernancePage({
   }
 
   const handleUpdateMember = async (member: ProjectMemberRecord) => {
+    if (!window.confirm(`Change ${member.user_id} to ${draftRoles[member.user_id] ?? member.role}? This changes their project permissions.`)) return
     setSavingMemberId(member.user_id)
     setMemberError(null)
     try {
@@ -249,6 +260,7 @@ export function ProjectGovernancePage({
   }
 
   const handleRemoveMember = async (member: ProjectMemberRecord) => {
+    if (!window.confirm('Remove this member? They will lose project access. Copies they already saved cannot be recalled.')) return
     setRemovingMemberId(member.user_id)
     setMemberError(null)
     try {
@@ -277,7 +289,7 @@ export function ProjectGovernancePage({
         <PaneHeader>
           <div>
             <h2 className="font-display text-base font-semibold tracking-[0.02em] text-ink">
-              {action === 'members' ? 'Project Members' : 'Project Audit'}
+              {action === 'members' ? 'Project access' : 'Project Audit'}
             </h2>
             <MutedText>
               {action === 'members'
@@ -290,14 +302,13 @@ export function ProjectGovernancePage({
 
         <Field>
           Project ID
-          <SmartIdDropdown
+          <select
             value={projectId}
-            options={[projectId, ...projectSuggestions]}
-            onChange={onProjectChange}
-            inputTestId="project-governance-project-id"
-            optionsTestId="project-governance-project-options"
-            matchCountTestId="project-governance-project-matches"
-          />
+            onChange={(event) => onProjectChange(event.target.value)}
+            data-testid="project-governance-project-id"
+          >
+            {projectSuggestions.map((id) => <option key={id} value={id}>{id}</option>)}
+          </select>
         </Field>
 
         <SectionDivider>
@@ -310,6 +321,18 @@ export function ProjectGovernancePage({
 
         {action === 'members' ? (
           <FormStack onSubmit={handleAddMember}>
+            {directoryError && <MutedText>{directoryError}</MutedText>}
+            {accounts.length > 0 && (
+              <Field>
+                Account
+                <select value={newMemberUserId} onChange={(event) => setNewMemberUserId(event.target.value)}>
+                  <option value="">Choose an account…</option>
+                  {accounts.filter((item) => item.is_active && item.user_id !== project?.owner_user_id).map((item) => (
+                    <option key={item.user_id} value={item.user_id}>{item.username}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field>
               User ID
               <SmartIdDropdown
@@ -336,7 +359,7 @@ export function ProjectGovernancePage({
             </Field>
             {memberError ? <ErrorText>{memberError}</ErrorText> : null}
             <ActionRow>
-              <button type="submit" disabled={creatingMember || !projectId.trim() || !newMemberUserId.trim()}>
+              <button type="submit" disabled={creatingMember || !projectId.trim() || !newMemberUserId.trim() || newMemberUserId.trim() === project?.owner_user_id}>
                 {creatingMember ? 'Adding…' : 'Add Member'}
               </button>
               <SubtleButton type="button" onClick={() => void loadProjectSurface()} disabled={loading}>
@@ -375,7 +398,7 @@ export function ProjectGovernancePage({
             <MutedText>No members found for this project.</MutedText>
           ) : null}
           {!loading && !error && action === 'audit' && auditEvents.length === 0 ? (
-            <MutedText>No audit events recorded for this project yet.</MutedText>
+            <MutedText>No activity yet.</MutedText>
           ) : null}
 
           {action === 'members'
@@ -391,39 +414,44 @@ export function ProjectGovernancePage({
                   <SessionMeta>
                     Added by {member.added_by_user_id || 'system'} · Status {formatWhen(member.revoked_at)}
                   </SessionMeta>
-                  <RoleRow>
-                    <Field>
-                      Role
-                      <select
-                        data-testid={`project-member-role-${member.user_id}`}
-                        value={draftRoles[member.user_id] ?? member.role}
-                        onChange={(event) =>
-                          setDraftRoles((current) => ({
-                            ...current,
-                            [member.user_id]: event.target.value as ProjectMemberRole,
-                          }))
-                        }
+                  {member.role === 'owner' || member.user_id === project?.owner_user_id ? (
+                    <MutedText>Owner · manages project access</MutedText>
+                  ) : (
+                    <RoleRow>
+                      <Field>
+                        Role
+                        <select
+                          data-testid={`project-member-role-${member.user_id}`}
+                          disabled={Boolean(member.revoked_at)}
+                          value={draftRoles[member.user_id] ?? member.role}
+                          onChange={(event) =>
+                            setDraftRoles((current) => ({
+                              ...current,
+                              [member.user_id]: event.target.value as ProjectMemberRole,
+                            }))
+                          }
+                        >
+                          {memberRoles.map((role) => (
+                            <option key={role} value={role}>{role}</option>
+                          ))}
+                        </select>
+                      </Field>
+                      <SubtleButton
+                        type="button"
+                        onClick={() => void handleUpdateMember(member)}
+                        disabled={Boolean(member.revoked_at) || savingMemberId === member.user_id}
                       >
-                        {memberRoles.map((role) => (
-                          <option key={role} value={role}>{role}</option>
-                        ))}
-                      </select>
-                    </Field>
-                    <SubtleButton
-                      type="button"
-                      onClick={() => void handleUpdateMember(member)}
-                      disabled={savingMemberId === member.user_id}
-                    >
-                      {savingMemberId === member.user_id ? 'Saving…' : 'Save Role'}
-                    </SubtleButton>
-                    <SubtleButton
-                      type="button"
-                      onClick={() => void handleRemoveMember(member)}
-                      disabled={Boolean(member.revoked_at) || removingMemberId === member.user_id}
-                    >
-                      {removingMemberId === member.user_id ? 'Removing…' : 'Remove'}
-                    </SubtleButton>
-                  </RoleRow>
+                        {savingMemberId === member.user_id ? 'Saving…' : 'Save Role'}
+                      </SubtleButton>
+                      <SubtleButton
+                        type="button"
+                        onClick={() => void handleRemoveMember(member)}
+                        disabled={Boolean(member.revoked_at) || removingMemberId === member.user_id}
+                      >
+                        {removingMemberId === member.user_id ? 'Removing…' : 'Remove'}
+                      </SubtleButton>
+                    </RoleRow>
+                  )}
                 </RecordCard>
               ))
             : auditEvents.map((event) => (

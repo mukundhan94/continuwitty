@@ -31,9 +31,10 @@ This document started as a blueprint. The baseline implementation is now shipped
 
 Canonical implementation status now lives in:
 
-- `Plan.md` (phase-level completion + scope)
-- `migration/checkpoints/checkpoint.md` (milestone tracker)
+- `todo.md` (current backlog)
 - `docs/implementation-log.md` (chronological evidence)
+
+The former `Plan.md` roadmap and milestone checkpoints are frozen in `docs/archive/`.
 
 ---
 

@@ -62,7 +62,7 @@ function signInButton(page: Page) {
 }
 
 function logoutButton(page: Page) {
-  return page.getByRole('button', { name: /^Logout$/i })
+  return page.getByRole('button', { name: /^(Logout|Sign out)$/i })
 }
 
 async function clickIfVisible(locator: Locator, timeout: number): Promise<boolean> {

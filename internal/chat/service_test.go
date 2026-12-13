@@ -3,7 +3,6 @@ package chat
 import (
 	"context"
 	"errors"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -795,13 +794,6 @@ func eventKinds(events []StreamEvent) []string {
 		kinds = append(kinds, event.Type)
 	}
 	return kinds
-}
-
-func requireEqualAnyService(t *testing.T, expected any, actual any) {
-	t.Helper()
-	if !reflect.DeepEqual(expected, actual) {
-		t.Fatalf("expected %v, got %v", expected, actual)
-	}
 }
 
 func requireSingleProviderRequest(
